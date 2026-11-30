@@ -41,6 +41,15 @@
     'link-2': "<path d='M9 17H7A5 5 0 0 1 7 7h2'/> <path d='M15 7h2a5 5 0 1 1 0 10h-2'/> <line x1='8' x2='16' y1='12' y2='12'/>",
     trash: "<path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/><path d='M3 6h18'/><path d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/>",
     'circle-check': "<circle cx='12' cy='12' r='10'/><path d='m16 9-5.5 5.5L8 12'/>",
+    // (Update Pack 9, Edit layout: Undo / Redo, Duplicate, Move to area, Delete, the In use chip's lock)
+    'undo-2': "<path d='M9 14 4 9l5-5'/><path d='M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11'/>",
+    'redo-2': "<path d='m15 14 5-5-5-5'/><path d='M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13'/>",
+    copy: "<rect width='14' height='14' x='8' y='8' rx='2' ry='2'/><path d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/>",
+    'log-out': "<path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/><polyline points='16 17 21 12 16 7'/><line x1='21' x2='9' y1='12' y2='12'/>",
+    'trash-2': "<path d='M3 6h18'/><path d='M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6'/><path d='M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2'/><line x1='10' x2='10' y1='11' y2='17'/><line x1='14' x2='14' y1='11' y2='17'/>",
+    lock: "<rect width='18' height='11' x='3' y='11' rx='2' ry='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>",
+    // (our own: Set up your floor, F00: tables seen from above, two rectangles, a round one and another rectangle)
+    'floor-setup': "<rect x='2.5' y='4' width='8.5' height='6.5' rx='2'/><rect x='13' y='4' width='8.5' height='6.5' rx='2'/><circle cx='6.75' cy='16.75' r='3.4'/><rect x='13' y='13.5' width='8.5' height='6.5' rx='2'/>",
     plus: "<path d='M5 12h14'/><path d='M12 5v14'/>",
     minus: "<path d='M5 12h14'/>",
     // (ours) two tables side by side: Merge and Unmerge (MM1–MM6b, their buttons and pop-ups), as drawn

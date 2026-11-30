@@ -115,7 +115,7 @@ html[data-nav="bar"] .bk-form{bottom:calc(24 * var(--fu))}
 .bk-tile{position:relative;flex:none;width:calc(124 * var(--fu));height:calc(70 * var(--fu));box-sizing:border-box;display:grid;place-items:center;padding-top:calc(2 * var(--fu));border:calc(3 * var(--fu)) solid #2F6FDE;border-radius:calc(14 * var(--fu));background:#FFFFFF;
   box-shadow:0 0 0 calc(5 * var(--fu)) rgba(47,111,222,.14);font-style:normal}
 .bk-tile.square,.bk-tile.round{width:calc(70 * var(--fu))}
-.bk-tile.round{border-radius:50%}
+.bk-tile.round,.bk-tile.oval{border-radius:50%}
 .bk-tile b{font-size:calc(26 * var(--fu));font-weight:800;line-height:1;color:#1C1917}
 .bk-tile em{position:absolute;right:calc(-12 * var(--fu));top:calc(-12 * var(--fu));width:calc(31 * var(--fu));height:calc(31 * var(--fu));box-sizing:border-box;display:grid;place-items:center;border:calc(2 * var(--fu)) solid #FFFFFF;border-radius:50%;background:#2F6FDE;color:#FFFFFF}
 .bk-tile.round em{right:calc(-4 * var(--fu));top:calc(-4 * var(--fu))}

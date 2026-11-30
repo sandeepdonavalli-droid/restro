@@ -52,7 +52,7 @@
 .fl-canvas{position:absolute;left:0;right:0;top:calc(72 * var(--fu));bottom:0;touch-action:pan-y}
 .fl-t{position:absolute;box-sizing:border-box;display:flex!important;align-items:center;justify-content:center;border-radius:calc(24 * var(--fu))!important;background:#FFFFFF!important;
   box-shadow:inset 0 0 0 calc(2 * var(--fu)) #D3CFCA,0 calc(3 * var(--fu)) calc(6 * var(--fu)) rgba(28,25,23,.06),0 calc(10 * var(--fu)) calc(22 * var(--fu)) rgba(28,25,23,.07);color:#1C1917;text-align:center}
-.fl-t.round{border-radius:50%!important}
+.fl-t.round,.fl-t.oval{border-radius:50%!important} /* (Update Pack 9: an oval table, its own shape) */
 .fl-t:active{transform:scale(.985)}
 .fl-in{display:flex;flex-direction:column;align-items:center}
 .fl-no{display:block;font-size:calc(36 * var(--fu));font-weight:800;line-height:calc(40 * var(--fu));letter-spacing:-.01em}
@@ -95,12 +95,12 @@
 .fl-srv{position:absolute;right:calc(14 * var(--fu));top:calc(14 * var(--fu));height:calc(30 * var(--fu));min-width:calc(46 * var(--fu));box-sizing:border-box;padding:0 calc(10 * var(--fu));display:grid;place-items:center;border-radius:999px;background:#FFFFFF;
   box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #86AAED,0 calc(1 * var(--fu)) calc(4 * var(--fu)) rgba(15,23,42,.14);font-size:calc(13 * var(--fu));font-style:normal;font-weight:800;color:#1E4FB8}
 .fl-t.bill .fl-srv{box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #E3C04E,0 calc(1 * var(--fu)) calc(4 * var(--fu)) rgba(15,23,42,.14);color:#836604}
-.fl-t.round .fl-srv{right:50%;top:calc(-10 * var(--fu));transform:translateX(50%)}
+.fl-t.round .fl-srv,.fl-t.oval .fl-srv{right:50%;top:calc(-10 * var(--fu));transform:translateX(50%)}
 /* A call from the table (Help bell): white with a soft red edge, centred at the top */
 .fl-call{position:absolute;left:50%;top:calc(14 * var(--fu));height:calc(30 * var(--fu));box-sizing:border-box;padding:0 calc(11.5 * var(--fu)) 0 calc(12.4 * var(--fu));display:flex;align-items:center;gap:calc(7 * var(--fu));border-radius:999px;background:#FFFFFF;
   box-shadow:inset 0 0 0 calc(1 * var(--fu)) #EBA3A6,0 calc(1 * var(--fu)) calc(4 * var(--fu)) rgba(15,23,42,.14);transform:translateX(-50%);font-size:calc(14.2 * var(--fu));font-style:normal;font-weight:700;color:#C62828;white-space:nowrap}
 .fl-call .fi{width:calc(12.8 * var(--fu));height:calc(12.8 * var(--fu));stroke-width:2.4}
-.fl-t.round .fl-call{top:calc(-10 * var(--fu))}
+.fl-t.round .fl-call,.fl-t.oval .fl-call{top:calc(-10 * var(--fu))}
 /* (B6, F08) the next booking within the hour on an occupied table: a small grey tag on its bottom edge */
 .fl-next{position:absolute;left:50%;bottom:calc(-13 * var(--fu));height:calc(32 * var(--fu));box-sizing:border-box;padding:0 calc(13 * var(--fu)) 0 calc(14 * var(--fu));display:flex;align-items:center;gap:calc(6 * var(--fu));border-radius:999px;background:#E1DFDB;
   box-shadow:inset 0 0 0 calc(1 * var(--fu)) #B7B1AB,0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(28,25,23,.14);transform:translateX(-50%);font-size:calc(14.2 * var(--fu));font-style:normal;font-weight:700;color:#36312D;white-space:nowrap}
@@ -284,7 +284,7 @@ html[data-nav="bar"] .fl-sums{right:calc(30 * var(--fu))}
 .fl-t.rs.ok .fl-ln.seat .fi{width:calc(14 * var(--fu));height:calc(14 * var(--fu))}
 .fl-t.rs.sel{box-shadow:inset 0 0 0 calc(3 * var(--fu)) #2F6FDE,0 0 0 calc(6 * var(--fu)) #E2EBFA,0 calc(6 * var(--fu)) calc(14 * var(--fu)) rgba(30,79,184,.08)}
 .fl-tick{position:absolute;right:calc(-10 * var(--fu));top:calc(-10 * var(--fu));width:calc(33 * var(--fu));height:calc(33 * var(--fu));box-sizing:border-box;display:grid;place-items:center;border:calc(2.5 * var(--fu)) solid #FFFFFF;border-radius:50%;background:#2F6FDE;color:#FFFFFF;font-style:normal}
-.fl-t.round .fl-tick{right:calc(10 * var(--fu));top:calc(4 * var(--fu))}
+.fl-t.round .fl-tick,.fl-t.oval .fl-tick{right:calc(10 * var(--fu));top:calc(4 * var(--fu))}
 .fl-tick .fi{width:calc(17 * var(--fu));height:calc(17 * var(--fu));stroke-width:3}
 .fl-t.rs.na{border:calc(2 * var(--fu)) dashed #C9C4BE;background:#F5F4F2!important;box-shadow:none}
 .fl-t.rs.na .fl-no,.fl-t.rs.na .fl-ln{color:#A8A29E}
@@ -345,7 +345,7 @@ html[data-nav="bar"] .fl-seat{right:calc(28 * var(--fu))}
 .fl-t.lock,.fl-t.from{opacity:.43;cursor:default}
 .fl-t.lock:active,.fl-t.from:active{transform:none}
 .fl-from{position:absolute;right:calc(14 * var(--fu));top:calc(14 * var(--fu));height:calc(25 * var(--fu));box-sizing:border-box;padding:0 calc(12.5 * var(--fu));display:grid;place-items:center;border-radius:999px;background:#1C1917;font-size:calc(14 * var(--fu));font-style:normal;font-weight:800;color:#FFFFFF}
-.fl-t.round .fl-from{right:50%;top:calc(-12 * var(--fu));transform:translateX(50%)}
+.fl-t.round .fl-from,.fl-t.oval .fl-from{right:50%;top:calc(-12 * var(--fu));transform:translateX(50%)}
 /* the bottom: what is picked (bold, then grey; another area's name small and lighter; "+" between areas), the page
    dots, Move · Merge (greyed when they don't apply) */
 .fl-mmsel{position:absolute;left:calc(28.5 * var(--fu));bottom:calc(32.25 * var(--fu));margin:0;display:flex;align-items:baseline;transform:translateY(50%);font-size:calc(18 * var(--fu));font-weight:400;color:#44403C;white-space:nowrap}
@@ -403,5 +403,5 @@ html[data-nav="bar"] .fl-mmbtns{right:calc(28 * var(--fu))}
    attention; the tick 40 round, 7 in from the corner) */
 .fl-root[data-mode="mm"] .fl-t.sel,.fl-root[data-mode="items"] .fl-t.sel{animation:none;box-shadow:inset 0 0 0 calc(3 * var(--fu)) #2F6FDE,0 0 0 calc(7 * var(--fu)) #C9D7EF,0 calc(8 * var(--fu)) calc(18 * var(--fu)) rgba(30,79,184,.10)}
 .fl-root[data-mode="mm"] .fl-tick,.fl-root[data-mode="items"] .fl-tick{right:calc(-13 * var(--fu));top:calc(-13 * var(--fu));width:calc(40 * var(--fu));height:calc(40 * var(--fu));border-width:calc(3 * var(--fu))}
-.fl-root[data-mode="mm"] .fl-t.round .fl-tick,.fl-root[data-mode="items"] .fl-t.round .fl-tick{right:calc(6 * var(--fu));top:calc(6 * var(--fu))}
+.fl-root[data-mode="mm"] .fl-t.round .fl-tick,.fl-root[data-mode="items"] .fl-t.round .fl-tick,.fl-root[data-mode="mm"] .fl-t.oval .fl-tick,.fl-root[data-mode="items"] .fl-t.oval .fl-tick{right:calc(6 * var(--fu));top:calc(6 * var(--fu))}
 .fl-root[data-mode="mm"] .fl-tick .fi,.fl-root[data-mode="items"] .fl-tick .fi{width:calc(18 * var(--fu));height:calc(18 * var(--fu))}

@@ -88,7 +88,9 @@
     // (Update Pack 5, I3: QR ordering paused or turned off by hand, or turned on after hours)
     qrOrdering: { key: 'restro.qrOrdering.v1' },
     // (Update Pack 7, B: QR Studio's Menu design, the template customers see, its accent colour and the logo photo)
-    menuDesign: { key: 'restro.menuDesign.v1' }
+    menuDesign: { key: 'restro.menuDesign.v1' },
+    // (Update Pack 9, B: the floor plan saved in Floor › Edit layout, its areas, pages and tables; floor-plan.js)
+    floorPlan: { key: 'restro.floorPlan.v1' }
   };
   const NAMES = [...Object.keys(COLLECTIONS), 'settings'];
   const TICKET_KEY = 'restro.counter.ticket.v2'; // { day, next }: after the highest number this tablet has given or seen today

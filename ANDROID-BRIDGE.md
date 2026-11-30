@@ -390,9 +390,16 @@ The table glows red on the Floor (Needs attention) with a white pill naming the 
 (`restro:qr-request-taken`, `{ id }`) or the customer cancels it (`restro:qr-request-cancelled`, `{ id }` or
 `{ table }`). A tablet keeps requests for 3 hours at most (`restro.requests.v1`).
 
-**The Floor's tables** come from `floor-data.js` (a sample until Floor › Edit layout and the backend exist): areas,
-each with its tables (number, seats, shape, page and place on the page). A table's id is what orders, bookings, QRs and
-requests use (`table`), so it never changes when a table is renamed or moved.
+**The Floor's tables** are the floor plan set in Floor › Edit layout (Update Pack 9, B; `floor-plan.js`), kept in
+`restro.floorPlan.v1` and shared by every tablet like the settings (SYNC.md). Until a layout is saved, the sample of
+`floor-data.js` stands in. A plan has areas (in the Floor's tab order), each with its number of pages and its tables:
+name (up to 8 characters, unique in the restaurant), seats (1 to 30), shape (`round`, `oval` or `rect`), page and place
+on the page (x, y, w, h in the design's pixels of the 1920 × 1080 screen). A table's id is what orders, bookings, QRs and
+requests use (`table`), so it never changes when a table is renamed or moved; a table renamed or deleted keeps its
+earlier names in the plan (`names`), so its old orders keep the name they had, and a renamed table notes when and by
+whom (`renamed: { at, by }`, for QR Studio). A layout saved on one tablet reaches the
+others at once (the page hears `restro:floor-plan`), with no restart. A layout being edited stays on its tablet only
+(`restro.floorEdit.draft.v1`) until Save layout.
 
 ## Orders (Update Pack 3): WhatsApp, the paper roll, delivery apps
 

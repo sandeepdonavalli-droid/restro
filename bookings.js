@@ -391,10 +391,13 @@
   const sameTables = (a, b) => a.length === b.length && a.every(t => b.includes(t));
   // The tables drawn in their own shapes (a rectangle 124 x 70, a square or a round one 70 across); joined, side by side
   // sharing the rectangles' room by their sizes on the floor plan
+  // (Update Pack 9: three shapes, round, oval, square / rectangle; a rectangle about as tall as wide is drawn square, an oval
+  // as an ellipse the rectangle's size)
+  const shapeOf = t => (t.shape === 'rect' || t.shape === 'square' ? (Math.abs((t.w || 0) - (t.h || 0)) <= 24 ? 'square' : 'rect') : t.shape === 'oval' ? 'oval' : 'round');
   function tiles(ts) {
     if (!ts.length) return [el('i', { class: 'bk-tile none', 'aria-hidden': 'true' })];
-    const rects = ts.filter(t => t.shape === 'rect'), room = Math.min(3, ts.length) * 124 - (ts.length - rects.length) * 70, sum = rects.reduce((n, t) => n + (t.w || 1), 0);
-    return ts.map(t => el('i', { class: `bk-tile ${t.shape}`, style: t.shape === 'rect' ? `width:${fu(ts.length > 1 ? Math.round(room * (t.w || 1) / sum) : 124)}` : null },
+    const rects = ts.filter(t => shapeOf(t) === 'rect' || shapeOf(t) === 'oval'), room = Math.min(3, ts.length) * 124 - (ts.length - rects.length) * 70, sum = rects.reduce((n, t) => n + (t.w || 1), 0);
+    return ts.map(t => el('i', { class: `bk-tile ${shapeOf(t)}`, style: shapeOf(t) === 'rect' || shapeOf(t) === 'oval' ? `width:${fu(ts.length > 1 ? Math.round(room * (t.w || 1) / sum) : 124)}` : null },
       el('b', {}, t.name), el('em', { 'aria-hidden': 'true' }, svgOf('0 0 24 24', '<path d="M6.5 12.5l3.5 3.5 7.5-8"/>'))));
   }
 
@@ -645,7 +648,7 @@
   // (the table as on the floor: a rounded square, or round for a round table; joined: "9 + 19")
   function tableChip(ids, cls = 'bl-tno') {
     const t = F()?.table?.(ids[0]);
-    return el('i', { class: `${cls}${ids.length < 2 && t?.shape === 'round' ? ' round' : ''}${ids.length > 1 ? ' wide' : ''}` }, tablesWords(ids));
+    return el('i', { class: `${cls}${ids.length < 2 && (t?.shape === 'round' || t?.shape === 'oval') ? ' round' : ''}${ids.length > 1 ? ' wide' : ''}` }, tablesWords(ids));
   }
   // Earlier today: the time, the name, what became of them, greyed
   function pastRow(y, x) {

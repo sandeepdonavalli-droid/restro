@@ -18,18 +18,21 @@
   const icon = (name, cls = '') => window.RestroFloorIcons?.svg(name, cls) || document.createElement('span');
   const MIN = 60000;
 
-  // ---------- the floor plan (floor-data.js) ----------
-  const SHAPES = ['rect', 'square', 'round'];
-  const plan = window.RestroFloorPlan && Array.isArray(window.RestroFloorPlan.areas) ? window.RestroFloorPlan : { areas: [] };
-  const areas = plan.areas.filter(a => a && a.id != null).map(a => ({ id: String(a.id), name: String(a.name || ''),
-    tables: (Array.isArray(a.tables) ? a.tables : []).filter(t => t && t.id != null).map((t, i) => ({ id: String(t.id), name: String(t.name ?? t.id), seats: Math.max(1, Math.round(Number(t.seats)) || 2),
-      shape: SHAPES.includes(t.shape) ? t.shape : Number(t.seats) <= 2 ? 'round' : 'rect', page: Math.max(0, Math.round(Number(t.page)) || 0),
-      x: Number.isFinite(t.x) ? t.x : 98 + (i % 5) * 310, y: Number.isFinite(t.y) ? t.y : 70 + Math.floor(i / 5) * 270, w: Number(t.w) || 278, h: Number(t.h) || 208, area: String(a.id) })) }));
-  const tables = areas.flatMap(a => a.tables);
-  const tableById = new Map(tables.map(t => [t.id, t]));
-  const areaById = new Map(areas.map(a => [a.id, a]));
-  const pagesOf = area => Math.max(1, ...area.tables.map(t => t.page + 1));
-  const tableName = id => tableById.get(id)?.name || '';
+  // ---------- the floor plan (floor-plan.js: the one set in Edit layout, or floor-data.js's sample) ----------
+  // (Update Pack 9: it can change while the Floor is open, saved here or on another tablet: loadPlan() takes it again)
+  let areas = [], tables = [], tableById = new Map(), areaById = new Map();
+  function loadPlan() {
+    const plan = window.RestroFloorLayout?.get?.() || window.RestroFloorPlan || { areas: [] };
+    const norm = window.RestroFloorLayout?.norm || (p => p);
+    areas = (norm(plan).areas || []).map(a => ({ id: a.id, name: a.name, pages: a.pages || 1, tables: (a.tables || []).map(t => ({ ...t, area: a.id })) }));
+    tables = areas.flatMap(a => a.tables);
+    tableById = new Map(tables.map(t => [t.id, t]));
+    areaById = new Map(areas.map(a => [a.id, a]));
+  }
+  loadPlan();
+  const pagesOf = area => Math.max(1, area.pages || 1, ...area.tables.map(t => t.page + 1));
+  // (a table deleted from the layout keeps its last name for the orders it had, floor-plan.js)
+  const tableName = id => tableById.get(id)?.name || window.RestroFloorLayout?.nameAt?.(id) || '';
 
   // ---------- small helpers ----------
   function el(tag, props = {}, ...children) {
@@ -161,16 +164,23 @@
   let toastNode = null, toastTimer = 0, tick = 0;
 
   function render() {
+    // (Update Pack 9, B: Edit layout draws itself, floor-edit.js)
+    if (mode === 'edit') { if (editor?.active()) { editor.render(); return; } mode = 'view'; }
     const now = Date.now(), L = live(now), a = area();
     root.dataset.mode = mode;
     if (mode === 'reserve' && res) { renderReserve(a, L, now); return; }
+    // (B10: no floor yet, or its last area deleted: "Set up your floor")
+    if (!areas.length) { renderSetup(); return; }
     if ((mode === 'mm' || mode === 'items') && mm) { renderMM(a, L, now); return; }
     const parts = [head(L, now), canvas(a, L, now), bottom(a, L)];
     if (menuOpen) parts.push(el('div', { class: 'fl-catch', onclick: () => { menuOpen = false; render(); } }), menuCard());
     if (pop) parts.push(popLayer(L, now));
     root.replaceChildren(...parts);
     if (toastNode) root.append(toastNode);
+    showArea();
   }
+  // (more areas than fit: the one shown scrolled into sight in its row)
+  function showArea() { const n = root.querySelector('.fl-area.on'), nav = n?.closest('.fl-areas'); if (n && nav && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, n.offsetLeft - (nav.clientWidth - n.offsetWidth) / 2); }
 
   // The top row
   function head(L, now) {
@@ -218,6 +228,8 @@
     const arrows = [page > 0 ? el('button', { type: 'button', class: 'fl-arrow l', 'aria-label': 'Previous page', onclick: () => turn(-1) }, icon('chevron-left')) : null,
       page < pages - 1 ? el('button', { type: 'button', class: 'fl-arrow r', 'aria-label': 'Next page', onclick: () => turn(1) }, icon('chevron-right')) : null];
     const box = el('div', { class: 'fl-canvas' }, ...tiles, ...arrows);
+    // (Update Pack 9, B6: an area without tables yet shows on the Floor all the same: "Garden · No tables yet")
+    if (!a.tables.length) box.append(el('p', { class: 'fl-none' }, el('b', {}, a.name), ' · No tables yet'));
     swipes(box);
     if (mode === 'view') longPress(box);
     return box;
@@ -677,7 +689,41 @@
       row(icon('calendar'), 'New reservation', () => window.RestroBookingsApp?.newReservation?.({ from: 'floor', floorFrom: from }), null, 'blue'),
       row(icon('calendar'), 'Reservations', () => window.RestroBookingsApp?.open?.({ tab: 'reservations', from: 'floor', floorFrom: from }), el('em', {}, String(left))),
       el('i', { class: 'fl-sep', role: 'separator' }),
-      row(icon('layout-grid'), 'Edit layout', () => { render(); say({ b: 'Edit layout', t: ' · coming soon' }); }));
+      row(icon('layout-grid'), 'Edit layout', () => startEdit()));
+  }
+
+  // ---------- Edit layout (Update Pack 9, B: floor-edit.js) ----------
+  // (B1: on the POS device; nothing is live until Save layout; Lock or Home mid-edit keeps the draft, and the Floor opens
+  // straight back into it)
+  let editor = null;
+  function startEdit(opts = {}) {
+    editor = editor || window.RestroFloorEditor?.({ root, el, icon, fu, say, clock,
+      live: () => live(), areaId: () => areaId,
+      keepToast: () => { if (toastNode) root.append(toastNode); },
+      toFloor: ({ area: id, page, say: m }) => {
+        mode = 'view'; menuOpen = false; pop = null;
+        if (id && areaById.has(id)) { areaId = id; pageOf[id] = Math.min(page || 0, pagesOf(areaById.get(id)) - 1); }
+        render(); root.querySelector('#floor-title')?.focus({ preventScroll: true });
+        if (m) say(m);
+      } });
+    if (!editor) return;
+    mode = 'edit'; menuOpen = false; pop = null;
+    editor.start({ area: areaId, pages: { ...pageOf }, ...opts });
+    root.querySelector('#floor-title')?.focus({ preventScroll: true });
+  }
+  // (B10, F00) A new restaurant with no floor yet: "Set up your floor" and Set up floor, which opens Edit layout ready to
+  // add the first area; the legend, Guests now, Due here and the page dots are hidden. The same once the last area is
+  // deleted.
+  function renderSetup() {
+    root.dataset.mode = 'setup';
+    const grid = () => icon('floor-setup');
+    const parts = [head(null, Date.now()), el('div', { class: 'fl-setup' }, el('i', { class: 'fl-setup-ic' }, grid()), el('h3', {}, 'Set up your floor'),
+      el('p', {}, 'Add your areas (AC hall, Terrace...) and their tables. Staff then see every table here, live.'),
+      el('button', { type: 'button', class: 'fl-setup-btn', onclick: () => startEdit({ setup: true }) }, grid(), 'Set up floor'),
+      el('small', {}, 'You can change the layout any time from the Floor menu › Edit layout'))];
+    if (menuOpen) parts.push(el('div', { class: 'fl-catch', onclick: () => { menuOpen = false; render(); } }), menuCard());
+    root.replaceChildren(...parts);
+    if (toastNode) root.append(toastNode);
   }
 
   // ---------- the pop-ups (the Counter pop-up's look) ----------
@@ -815,17 +861,21 @@
     clearTimeout(toastTimer);
     const drop = () => { clearTimeout(toastTimer); toastNode?.remove(); toastNode = null; }, err = m.kind === 'error';
     toastNode = el('div', { class: `fl-toast${err ? ' err' : ''}`, role: err ? 'alert' : 'status' }, el('span', {}, m.b ? el('b', {}, m.b) : null, m.t || ''),
+      // (Update Pack 9: Edit layout's "Table 11 deleted | Undo" (EL10), a light blue word after a thin line)
+      m.link ? el('i', { class: 'fl-tsep', 'aria-hidden': 'true' }) : null,
+      m.link ? el('button', { type: 'button', class: 'fl-tlink', onclick: () => { drop(); m.link.run(); } }, m.link.label) : null,
       m.undo ? el('button', { type: 'button', onclick: () => { drop(); m.undo(); } }, 'UNDO') : null,
       m.retry ? el('button', { type: 'button', onclick: () => { drop(); m.retry(); } }, 'RETRY') : null,
       err ? el('button', { type: 'button', class: 'x', 'aria-label': 'Dismiss', onclick: drop }, icon('x')) : null);
     root.querySelector('.fl-toast')?.remove(); root.append(toastNode);
-    if (!err) toastTimer = setTimeout(() => { toastNode?.remove(); toastNode = null; }, m.undo ? 4000 : 2600);
+    if (!err) toastTimer = setTimeout(() => { toastNode?.remove(); toastNode = null; }, m.undo || m.link ? 4000 : 2600);
   }
 
   // ---------- open, close, back ----------
   function close() { menuOpen = false; pop = null; if (dialog.open) dialog.close(); }
   function goBack() {
     if (!dialog.open) return false;
+    if (mode === 'edit' && editor?.active()) return editor.back();
     if (pop) { closePop(); return true; }
     if (menuOpen) { menuOpen = false; render(); return true; }
     // (Move / Merge, Move items: the confirm pop-up first; then back to the Floor, or the Counter it came from, as it was)
@@ -841,8 +891,15 @@
   dialog.addEventListener('cancel', e => { if (goBack()) e.preventDefault(); });
   dialog.addEventListener('close', () => { pick = null; res = null; chosen = []; menuOpen = false; pop = null; mm = null; mmPop = null; mode = 'view'; clearInterval(tick); clearTimeout(toastTimer); toastNode = null; });
   // (A1) the top bar, the lock or Recent apps close the menu or a pop-up, and only that
-  window.addEventListener('restro:close-popups', () => { if (!dialog.open || (!pop && !menuOpen && !mmPop)) return; if (pop) closePop(); menuOpen = false; mmPop = null; render(); });
+  window.addEventListener('restro:close-popups', () => { if (dialog.open && mode === 'edit') { editor?.closePopups(); return; } if (!dialog.open || (!pop && !menuOpen && !mmPop)) return; if (pop) closePop(); menuOpen = false; mmPop = null; render(); });
   window.addEventListener('restro:data-changed', () => { if (dialog.open) render(); });
+  // (Update Pack 9, B1: a layout saved, here or on another tablet: the Floor takes it at once)
+  window.addEventListener('restro:floor-plan', () => {
+    loadPlan();
+    if (!areaById.has(areaId)) areaId = areas[0]?.id || null;
+    for (const a of areas) if (pageOf[a.id] >= pagesOf(a)) pageOf[a.id] = pagesOf(a) - 1;
+    if (dialog.open && mode !== 'edit') render();
+  });
   window.addEventListener('restro:bookings-changed', () => { if (dialog.open) render(); });
   window.addEventListener('restro:pager-docked', () => { if (dialog.open) render(); });
 
@@ -867,7 +924,9 @@
       if (current) { areaId = current.area; pageOf[current.area] = current.page; }
       // (Move / Merge from the Counter: its order's table, picked)
       if (mm?.kind === 'mm' && options.mm.table) { const u = unitOf(options.mm.table, live()); if (u && !cantPick(u)) mm.sel = [u.key]; }
-      render();
+      // (Update Pack 9, B1: a layout being edited when Lock or Home was tapped: back into Edit layout, where it was)
+      let draft = false; try { draft = mode === 'view' && Boolean(localStorage.getItem('restro.floorEdit.draft.v1')); } catch {}
+      if (draft) startEdit(); else render();
       if (!dialog.open) dialog.showModal();
       dialog.querySelector('#floor-title')?.focus({ preventScroll: true });
       clearInterval(tick); tick = setInterval(() => { if (!dialog.open) return; if (!pop && !menuOpen) render(); watchLate(); }, 30000);

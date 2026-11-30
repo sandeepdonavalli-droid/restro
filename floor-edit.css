@@ -1,0 +1,189 @@
+/* Floor › Edit layout (Update Pack 9, B; floor-edit.js). Sizes are the design's pixels on the 1920 x 1080 screen (--fu).
+   The top row, the area tabs, the page dots, Cancel / Save and the pop-ups are Move / Merge's (floor.css, Pack 8 E). */
+.fl-root[data-mode="edit"]{background:#F6F7F9}
+/* (EL1–EL5: the page arrows sit higher while editing, as in Reserve) */
+.fl-root[data-mode="edit"] .fl-arrow{top:calc(368 * var(--fu))}
+.fe-probe{position:absolute;left:0;top:0;width:calc(1000 * var(--fu));height:0;visibility:hidden;pointer-events:none}
+
+/* The floor on a light dotted grid: a dot every 30 */
+.fe-canvas{background-color:#F6F7F9;background-image:radial-gradient(circle,#D3D6DC calc(1.45 * var(--fu)),transparent calc(1.7 * var(--fu)));background-size:calc(30 * var(--fu)) calc(30 * var(--fu));background-position:calc(-2.25 * var(--fu)) calc(9.75 * var(--fu));touch-action:none}
+
+/* The top row: Undo · Redo at the right, as tall as ‹ Floor, white with the same thin line */
+.fe-areas{right:calc(290 * var(--fu))}
+.fe-undo{position:absolute;right:calc(29 * var(--fu));top:calc(18 * var(--fu));display:flex;gap:calc(11.5 * var(--fu))}
+.fe-ur{height:calc(56 * var(--fu));display:flex!important;align-items:center;gap:calc(8 * var(--fu));padding:0 calc(18 * var(--fu)) 0 calc(14 * var(--fu))!important;border-radius:999px!important;background:#FFFFFF!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #DEDAD5;color:#1C1917!important;font-size:calc(18 * var(--fu))!important;font-weight:700!important}
+.fe-ur .fi{width:calc(22 * var(--fu));height:calc(22 * var(--fu));stroke-width:2.2}
+.fe-ur:disabled{color:#A8A29E!important;cursor:default}
+/* the area shown: its pencil in a dark circle (its options); + Add area at the end, outlined in light blue */
+.fe-tab.on{padding-right:calc(8.5 * var(--fu))!important}
+.fe-pen{flex:none;display:grid;place-items:center;width:calc(30 * var(--fu));height:calc(30 * var(--fu));border-radius:999px;background:#403D3C;color:#FFFFFF;cursor:pointer}
+.fe-pen .fi{width:calc(15 * var(--fu));height:calc(15 * var(--fu));stroke-width:2.2}
+.fe-addarea{flex:none;height:calc(48 * var(--fu));display:flex!important;align-items:center;gap:calc(6 * var(--fu));padding:0 calc(15 * var(--fu)) 0 calc(12 * var(--fu))!important;border-radius:999px!important;background:transparent!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #9DBCF2;color:#2F6FDE!important;font-size:calc(17.5 * var(--fu))!important;font-weight:700!important;white-space:nowrap}
+.fe-addarea .fi{width:calc(18 * var(--fu));height:calc(18 * var(--fu));stroke-width:2.4}
+
+/* The tables: plain white, the name and the seats; a grey "In use" chip */
+.fe-t{cursor:grab;touch-action:none}
+.fe-t:active{transform:none}
+.fe-t .fl-in{pointer-events:none}
+.fe-use{display:flex;align-items:center;gap:calc(5 * var(--fu));height:calc(27 * var(--fu));margin-top:calc(6 * var(--fu));padding:0 calc(11 * var(--fu)) 0 calc(10 * var(--fu));box-sizing:border-box;border-radius:999px;background:#F1EFEC;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #DFDBD6;color:#57534E;font-size:calc(13.5 * var(--fu));font-weight:700;font-style:normal;white-space:nowrap}
+.fe-use .fi{width:calc(13 * var(--fu));height:calc(13 * var(--fu));stroke-width:2.4}
+/* (added in this session, until saved: lightly tinted, EL5) */
+.fe-t.new{background:#F5F8FF!important;box-shadow:inset 0 0 0 calc(2 * var(--fu)) #A9C4F0,0 calc(3 * var(--fu)) calc(6 * var(--fu)) rgba(28,25,23,.05),0 calc(10 * var(--fu)) calc(22 * var(--fu)) rgba(28,25,23,.06)}
+/* selected: the 3 px blue line in its own shape */
+.fe-t.sel{box-shadow:inset 0 0 0 calc(3 * var(--fu)) #2F6FDE,0 calc(3 * var(--fu)) calc(6 * var(--fu)) rgba(28,25,23,.06)!important}
+/* its glow and thicker corners (round and oval: short thick arcs on the diagonals) */
+.fe-ring{position:absolute;z-index:3;pointer-events:none;border-radius:calc(24 * var(--fu));box-shadow:0 0 0 calc(8 * var(--fu)) rgba(47,111,222,.17),0 calc(6 * var(--fu)) calc(22 * var(--fu)) rgba(28,25,23,.10)}
+.fe-ring.round,.fe-ring.oval{border-radius:50%}
+.fe-corners{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fe-corners path{fill:none;stroke:#2F6FDE;stroke-width:7;stroke-linecap:butt}
+.fe-corners ellipse{fill:none;stroke:#2F6FDE;stroke-width:7;stroke-dasharray:5.5 19.5;stroke-dashoffset:-9.75}
+/* resizing: the line thicker, the glow bigger; the size in a blue label above */
+.fe-ring.sizing{box-shadow:0 0 0 calc(12 * var(--fu)) rgba(47,111,222,.20),0 calc(6 * var(--fu)) calc(22 * var(--fu)) rgba(28,25,23,.10)}
+.fe-t.sizing.sel{box-shadow:inset 0 0 0 calc(4 * var(--fu)) #2F6FDE!important}
+.fe-size{position:absolute;z-index:6;transform:translate(-50%,-100%);height:calc(32 * var(--fu));display:flex;align-items:center;padding:0 calc(14 * var(--fu));border-radius:999px;background:#2F6FDE;color:#FFFFFF;font-size:calc(15.5 * var(--fu));font-weight:700;font-style:normal;white-space:nowrap;pointer-events:none;box-shadow:0 calc(4 * var(--fu)) calc(12 * var(--fu)) rgba(47,111,222,.28)}
+/* moving: lifted with a deeper shadow; a faint dashed outline where it came from; dashed blue guide lines */
+.fe-t.lift{z-index:5;cursor:grabbing;box-shadow:inset 0 0 0 calc(3 * var(--fu)) #2F6FDE,0 0 0 calc(8 * var(--fu)) rgba(47,111,222,.15),0 calc(18 * var(--fu)) calc(40 * var(--fu)) rgba(28,25,23,.22)!important}
+.fe-ghost{position:absolute;box-sizing:border-box;border:calc(2 * var(--fu)) dashed #8FB2EE;border-radius:calc(24 * var(--fu));pointer-events:none}
+.fe-ghost.round,.fe-ghost.oval{border-radius:50%}
+.fe-guides{position:absolute;left:0;top:0;width:calc(1920 * var(--fu));height:calc(868 * var(--fu));pointer-events:none;overflow:visible}
+.fe-guides line{stroke:#2F6FDE;stroke-width:2;stroke-dasharray:10 8}
+
+/* The edit bar: white, under the table (above it near the bottom); Name, the two wheels, Duplicate, Move to area, Delete */
+.fe-bar{position:absolute;z-index:7;display:flex;gap:calc(4 * var(--fu));padding:calc(8 * var(--fu));box-sizing:border-box;height:calc(88 * var(--fu));border-radius:calc(20 * var(--fu));background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(17,24,39,.07),0 calc(4 * var(--fu)) calc(10 * var(--fu)) rgba(15,23,42,.08),0 calc(14 * var(--fu)) calc(36 * var(--fu)) rgba(15,23,42,.14);cursor:default}
+.fe-bi{flex:none;height:calc(72 * var(--fu));box-sizing:border-box;margin:0!important;border-radius:calc(13 * var(--fu))!important;background:#F3F4F7!important;color:#1C1917!important;font-family:inherit}
+.fe-bi.name{width:calc(119 * var(--fu));display:flex!important;align-items:center;gap:calc(11 * var(--fu));padding:0 calc(10 * var(--fu)) 0 calc(14 * var(--fu))!important;text-align:left}
+.fe-bi.name .fi{width:calc(18 * var(--fu));height:calc(18 * var(--fu));flex:none}
+.fe-bi.name span{display:flex;flex-direction:column;min-width:0}
+.fe-bi.name small{font-size:calc(12 * var(--fu));font-weight:600;color:#78716C;line-height:1.2}
+.fe-bi.name b{font-size:calc(15.5 * var(--fu));font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fe-bi.act{width:calc(94 * var(--fu));display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:calc(8 * var(--fu));padding:calc(3 * var(--fu)) 0 0!important;font-size:calc(13 * var(--fu))!important;font-weight:700!important;white-space:nowrap}
+.fe-bi.act:nth-of-type(3){width:calc(95 * var(--fu))}
+.fe-bi.act .fi{width:calc(18 * var(--fu));height:calc(18 * var(--fu))}
+.fe-bi.del{background:#FDECEC!important;color:#C42B1C!important}
+.fe-bi[aria-disabled="true"]{color:#B4AEA8!important;background:#F3F4F7!important;cursor:default}
+.fe-bi[aria-disabled="true"] small{color:#C9C4BF!important}
+/* the wheels: its name, the value in blue (big), its neighbours faded */
+.fe-bi.wheel{width:calc(74 * var(--fu));display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;cursor:ns-resize}
+.fe-bi.wheel small{font-size:calc(11.5 * var(--fu));font-weight:600;color:#78716C;line-height:1;margin-bottom:calc(1 * var(--fu))}
+.fe-w{display:flex;align-items:center;justify-content:center;line-height:1}
+.fe-w.prev,.fe-w.next{height:calc(14 * var(--fu));color:#A8A29E;font-size:calc(14 * var(--fu));font-weight:600;cursor:pointer}
+.fe-w.now{height:calc(28 * var(--fu));color:#2F6FDE;font-size:calc(26 * var(--fu));font-weight:800}
+.fe-w b{font-weight:inherit}
+/* the shapes, drawn small: round, oval, a rectangle */
+.fe-sh{display:block;box-sizing:border-box;border:calc(2 * var(--fu)) solid currentColor;border-radius:50%}
+.fe-sh.round{width:calc(16 * var(--fu));height:calc(16 * var(--fu))}
+.fe-sh.oval{width:calc(20 * var(--fu));height:calc(13 * var(--fu))}
+.fe-sh.rect{width:calc(21 * var(--fu));height:calc(13 * var(--fu));border-radius:calc(3.5 * var(--fu))}
+.fe-w.prev .fe-sh,.fe-w.next .fe-sh{border-width:calc(1.5 * var(--fu));transform:scale(.62)}
+.fe-w.now .fe-sh{border-width:calc(2.5 * var(--fu))}
+.fe-w.now .fe-sh.rect{width:calc(26 * var(--fu));height:calc(16 * var(--fu));border-radius:calc(4.5 * var(--fu))}
+.fe-w.now .fe-sh.round{width:calc(20 * var(--fu));height:calc(20 * var(--fu))}
+.fe-w.now .fe-sh.oval{width:calc(26 * var(--fu));height:calc(17 * var(--fu))}
+
+/* An empty area (EL9b): "Garden is empty", the line, Copy layout from another area */
+.fe-empty{position:absolute;left:50%;top:calc(434 * var(--fu));transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:calc(8 * var(--fu));text-align:center}
+.fe-empty b{font-size:calc(26 * var(--fu));font-weight:800;color:#1C1917}
+.fe-empty span{font-size:calc(16.5 * var(--fu));font-weight:500;color:#57534E}
+.fe-copy{margin-top:calc(14 * var(--fu))!important;height:calc(54 * var(--fu));display:flex!important;align-items:center;gap:calc(10 * var(--fu));padding:0 calc(20 * var(--fu))!important;border-radius:calc(14 * var(--fu))!important;background:#FFFFFF!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #9DBCF2;color:#2F6FDE!important;font-size:calc(17 * var(--fu))!important;font-weight:700!important}
+.fe-copy .fi{width:calc(18 * var(--fu));height:calc(18 * var(--fu))}
+
+/* The bottom row: the Add strip at the left; Cancel · Save layout as Move / Merge's buttons */
+.fe-bot{pointer-events:none}
+.fe-bot>*{pointer-events:auto}
+.fe-strip{position:absolute;left:calc(29 * var(--fu));bottom:calc(15 * var(--fu));height:calc(71 * var(--fu));box-sizing:border-box;display:flex;align-items:center;gap:calc(8 * var(--fu));padding:0 calc(6 * var(--fu)) 0 calc(15 * var(--fu));border-radius:calc(20 * var(--fu));background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(17,24,39,.07),0 calc(3 * var(--fu)) calc(10 * var(--fu)) rgba(15,23,42,.07)}
+.fe-strip>b{margin-right:calc(6 * var(--fu));font-size:calc(16 * var(--fu));font-weight:800;color:#1C1917}
+.fe-add{flex:none;width:calc(120 * var(--fu));height:calc(60 * var(--fu));display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:calc(6 * var(--fu));padding:calc(2 * var(--fu)) 0 0!important;border-radius:calc(14 * var(--fu))!important;background:#F3F4F7!important;color:#1C1917!important;font-size:calc(13.5 * var(--fu))!important;font-weight:700!important;white-space:nowrap}
+.fe-add:nth-of-type(3){width:calc(140 * var(--fu))}
+.fe-add .fe-sh{color:#44403C;border-width:calc(2 * var(--fu))}
+.fe-add.several{background:#EAF1FD!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #B6CDF4;color:#2F6FDE!important}
+.fe-add.several .fi{width:calc(22 * var(--fu));height:calc(22 * var(--fu));stroke-width:2.4}
+.fe-add:disabled{opacity:.45;cursor:default}
+.fe-cancel{height:calc(64 * var(--fu));display:flex!important;align-items:center;justify-content:center;border-radius:calc(18 * var(--fu))!important;background:#E2E5EA!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #C9CED6;color:#1C1917!important;font-size:calc(19 * var(--fu))!important;font-weight:800!important}
+.fe-save .fi{stroke-width:2.6}
+
+/* The pop-ups: Move / Merge's (812 wide); a field with its label, a red line when the name is taken */
+.fe-pop .fl-card{margin-top:calc(14 * var(--fu))}
+.fe-pop .fl-pop-ic.red{background:#FDECEC;color:#C42B1C}
+.fe-pop .fl-pop-ic.orange{background:#FFF1E8;color:#C2410C}
+.fe-note{padding:calc(16 * var(--fu)) calc(18 * var(--fu));font-size:calc(16 * var(--fu));font-weight:500;line-height:1.45;color:#44403C}
+.fe-what{display:flex;flex-direction:column;gap:calc(4 * var(--fu));padding:calc(16 * var(--fu)) calc(18 * var(--fu))}
+.fe-what b{font-size:calc(18 * var(--fu));font-weight:800;color:#1C1917}
+.fe-what span{font-size:calc(15 * var(--fu));font-weight:500;color:#57534E;line-height:1.4}
+.fe-field{display:flex;flex-direction:column;padding:calc(16 * var(--fu)) calc(18 * var(--fu)) calc(18 * var(--fu))}
+.fe-field small{display:flex;justify-content:space-between;font-size:calc(14.5 * var(--fu));font-weight:700;color:#44403C}
+.fe-field small em{font-style:normal;font-weight:600;color:#A8A29E}
+.fe-in{width:100%;box-sizing:border-box;margin:calc(8 * var(--fu)) 0 0;padding:calc(6 * var(--fu)) 0;border:0;border-bottom:calc(2 * var(--fu)) solid #2F6FDE;background:transparent;font-family:inherit;font-size:calc(20 * var(--fu));font-weight:500;color:#1C1917;outline:none;caret-color:#2F6FDE;border-radius:0}
+.fe-in::placeholder{color:#A8A29E}
+.fe-in.bad{border-bottom-color:#DC2626}
+.fe-bad{margin-top:calc(8 * var(--fu));font-size:calc(14.5 * var(--fu));font-weight:600;color:#C42B1C}
+.fl-btn.white.red{color:#C42B1C!important}
+.fl-btn[aria-disabled="true"]{opacity:.5}
+.fl-btns.three{grid-template-columns:1fr 1.24fr 1fr}
+/* Move to area: the areas as a list, the one picked in light blue */
+.fe-list{display:flex;flex-direction:column;padding:calc(8 * var(--fu))}
+.fe-opt{display:flex!important;align-items:center;gap:calc(12 * var(--fu));height:calc(52 * var(--fu));padding:0 calc(12 * var(--fu))!important;border-radius:calc(12 * var(--fu))!important;background:transparent!important;color:#1C1917!important;text-align:left}
+.fe-opt+.fe-opt{box-shadow:0 calc(-1 * var(--fu)) 0 #EEECE9}
+.fe-opt.on{background:#EAF1FD!important;box-shadow:none}
+.fe-opt.on+.fe-opt{box-shadow:none}
+.fe-opt b{font-size:calc(18 * var(--fu));font-weight:800}
+.fe-opt small{font-size:calc(14 * var(--fu));font-weight:500;color:#78716C}
+.fe-opt:disabled{color:#B4AEA8!important;cursor:default}
+.fe-opt:disabled b{font-weight:700}
+.fe-radio{flex:none;width:calc(22 * var(--fu));height:calc(22 * var(--fu));box-sizing:border-box;border-radius:999px;box-shadow:inset 0 0 0 calc(2 * var(--fu)) #A8A29E;background:#FFFFFF}
+.fe-opt.on .fe-radio{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #2F6FDE,inset 0 0 0 calc(6 * var(--fu)) #FFFFFF;background:#2F6FDE}
+.fe-opt:disabled .fe-radio{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #DEDAD5}
+/* bookings on a table about to be deleted (EL11) */
+.fe-books{display:flex;flex-direction:column;padding:calc(12 * var(--fu)) calc(20 * var(--fu))}
+.fe-book{display:flex;justify-content:space-between;align-items:center;height:calc(37 * var(--fu));font-size:calc(16.5 * var(--fu))}
+.fe-book+.fe-book{box-shadow:0 calc(-1 * var(--fu)) 0 #EEECE9}
+.fe-book b{font-weight:800;color:#1C1917}
+.fe-book span{font-weight:500;color:#44403C}
+/* Add several tables (EL4): the shape, how many, seats, the names */
+.fe-shapes{padding:calc(17 * var(--fu)) calc(20 * var(--fu)) calc(15 * var(--fu))}
+.fe-stepcard{height:calc(123 * var(--fu));box-sizing:border-box;padding:calc(17 * var(--fu)) calc(20 * var(--fu)) 0}
+.fe-names{padding:calc(17 * var(--fu)) calc(20 * var(--fu)) calc(16 * var(--fu))}
+.fe-shapes>small,.fe-stepcard>small,.fe-cap{display:block;font-size:calc(15 * var(--fu));font-weight:600;line-height:calc(18 * var(--fu));color:#44403C}
+.fe-shrow{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(11 * var(--fu));margin-top:calc(11 * var(--fu))}
+.fe-shape{height:calc(87 * var(--fu));display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:calc(11 * var(--fu));border-radius:calc(14 * var(--fu))!important;background:#F3F4F7!important;color:#1C1917!important;font-size:calc(15 * var(--fu))!important;font-weight:700!important}
+.fe-shape .fe-sh{color:#44403C;transform:scale(1.25)}
+.fe-shape.on{background:#FFFFFF!important;box-shadow:inset 0 0 0 calc(2.5 * var(--fu)) #2F6FDE;color:#2F6FDE!important}
+.fe-shape.on .fe-sh{color:#2F6FDE}
+.fe-two{display:grid;grid-template-columns:1fr 1fr;gap:calc(12 * var(--fu))}
+.fe-step{display:flex;align-items:center;justify-content:center;gap:calc(37 * var(--fu));margin-top:calc(14 * var(--fu))}
+.fe-step b{min-width:calc(28 * var(--fu));text-align:center;font-size:calc(34 * var(--fu));font-weight:600;color:#2F6FDE}
+.fe-pm{width:calc(56 * var(--fu));height:calc(56 * var(--fu));display:grid!important;place-items:center;border-radius:999px!important;background:#FFFFFF!important;box-shadow:inset 0 0 0 1px rgba(17,24,39,.06),0 calc(2 * var(--fu)) calc(8 * var(--fu)) rgba(15,23,42,.14);color:#1C1917!important}
+.fe-pm .fi{width:calc(22 * var(--fu));height:calc(22 * var(--fu));stroke-width:2.4}
+.fe-pm:disabled{color:#C9C4BF!important}
+.fe-nrow{display:grid;grid-template-columns:calc(236 * var(--fu)) calc(148 * var(--fu)) 1fr;gap:calc(19 * var(--fu));align-items:end;margin-top:calc(10 * var(--fu))}
+.fe-nf{display:flex;flex-direction:column}
+.fe-nf small{font-size:calc(13.5 * var(--fu));font-weight:500;color:#57534E}
+.fe-nf .fe-in{margin-top:calc(6 * var(--fu));padding:calc(4 * var(--fu)) 0 calc(6 * var(--fu));font-size:calc(21 * var(--fu));border-bottom:calc(1.5 * var(--fu)) solid #D6D3D1}
+.fe-nf .fe-in:focus{border-bottom:calc(2 * var(--fu)) solid #2F6FDE}
+.fe-will{height:calc(57 * var(--fu));box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:0 calc(11 * var(--fu));border-radius:calc(12 * var(--fu));background:#EAF1FD}
+.fe-will small{font-size:calc(12.5 * var(--fu));font-weight:500;color:#57534E}
+.fe-will b{font-size:calc(19 * var(--fu));font-weight:800;color:#1E4FB8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fe-will.bad{background:#FDECEC}
+.fe-will.bad b{color:#C42B1C;font-size:calc(16 * var(--fu))}
+.fe-hint{margin:calc(12 * var(--fu)) 0 0;font-size:calc(15 * var(--fu));font-weight:500;color:#57534E}
+
+/* The toast's link ("Table 11 deleted | Undo", EL10) */
+.fl-tsep{flex:none;width:1px;align-self:stretch;margin:calc(14 * var(--fu)) 0;background:rgba(255,255,255,.22)}
+.fl-tlink{flex:none;margin:0!important;padding:0!important;background:transparent!important;color:#93C5FD!important;font-size:inherit!important;font-weight:800!important}
+
+/* Set up your floor (F00) */
+.fl-setup{position:absolute;left:50%;top:calc(333.5 * var(--fu));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;text-align:center}
+.fl-setup-ic{display:grid;place-items:center;width:calc(96 * var(--fu));height:calc(96 * var(--fu));border-radius:calc(24 * var(--fu));background:#EEF4FF;color:#2F6FDE}
+.fl-setup-ic .fi{width:calc(44 * var(--fu));height:calc(44 * var(--fu));stroke-width:2.1}
+.fl-setup h3{margin:calc(20.5 * var(--fu)) 0 0;font-size:calc(30 * var(--fu));font-weight:800;line-height:calc(36 * var(--fu));color:#1C1917}
+.fl-setup p{max-width:calc(640 * var(--fu));margin:calc(10 * var(--fu)) 0 0;font-size:calc(17.5 * var(--fu));font-weight:500;line-height:calc(26.5 * var(--fu));color:#44403C}
+.fl-setup-btn{margin-top:calc(24 * var(--fu))!important;height:calc(64 * var(--fu));display:flex!important;align-items:center;gap:calc(12 * var(--fu));padding:0 calc(29 * var(--fu)) 0 calc(27 * var(--fu))!important;border-radius:calc(18 * var(--fu))!important;background:#2F6FDE!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #2A62C6,0 calc(4 * var(--fu)) calc(12 * var(--fu)) rgba(47,111,222,.22);color:#FFFFFF!important;font-size:calc(19.5 * var(--fu))!important;font-weight:800!important}
+.fl-setup-btn .fi{width:calc(22 * var(--fu));height:calc(22 * var(--fu));stroke-width:2.2}
+.fl-setup small{margin-top:calc(13.5 * var(--fu));font-size:calc(13.5 * var(--fu));line-height:calc(18 * var(--fu));font-weight:500;color:#57534E}
+/* An area with no tables yet, on the Floor (B6) */
+.fl-none{position:absolute;left:50%;top:calc(400 * var(--fu));transform:translate(-50%,-50%);margin:0;font-size:calc(20 * var(--fu));font-weight:500;color:#78716C;white-space:nowrap}
+.fl-none b{font-weight:800;color:#44403C}
+/* (the Add strip's shapes, drawn a little bigger) */
+.fe-add .fe-sh.round{width:calc(19 * var(--fu));height:calc(19 * var(--fu))}
+.fe-add .fe-sh.oval{width:calc(24 * var(--fu));height:calc(15 * var(--fu))}
+.fe-add .fe-sh.rect{width:calc(25 * var(--fu));height:calc(15 * var(--fu));border-radius:calc(4 * var(--fu))}
+.fe-add.several .fi{width:calc(24 * var(--fu));height:calc(24 * var(--fu))}
