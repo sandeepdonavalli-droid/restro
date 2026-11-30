@@ -229,7 +229,8 @@
         el('button', { type: 'button', class: 'fe-copy', onclick: () => say({ b: 'Copy layout from another area', t: ' · comes in the next part' }) }, icon('copy'), 'Copy layout from another area')));
       for (const t of list) box.append(tileOf(t, use.get(t.id)));
       const sel = S.sel && list.find(t => t.id === S.sel);
-      if (sel) { box.append(...outline(sel)); box.append(bar(sel, use.get(sel.id))); }
+      // (EL8, EL12: while a pop-up is open the table's edit bar steps away)
+      if (sel) { box.append(...outline(sel)); if (!S.pop) box.append(bar(sel, use.get(sel.id))); }
       if (page > 0) box.append(el('button', { type: 'button', class: 'fl-arrow l', 'aria-label': 'Previous page', onclick: () => turn(-1) }, icon('chevron-left')));
       if (page < pages - 1) box.append(el('button', { type: 'button', class: 'fl-arrow r', 'aria-label': 'Next page', onclick: () => turn(1) }, icon('chevron-right')));
       gestures(box, a);
@@ -532,11 +533,12 @@
           d = Math.min(d, 2 * Math.min(cx, PAGE_W - cx, cy, PAGE_H - cy));
           x = Math.round(cx - d / 2); y = Math.round(cy - d / 2); w = h = Math.round(d);
         } else {
-          const dx = Math.round((p.x - at.x) / STEP) * STEP, dy = Math.round((p.y - at.y) / STEP) * STEP;
-          if (grip.r) w = Math.max(mw, Math.min(PAGE_W - x, from.w + dx));
-          if (grip.l) { const nx = Math.max(0, Math.min(from.x + from.w - mw, from.x + dx)); w = from.x + from.w - nx; x = nx; }
-          if (grip.b) h = Math.max(mh, Math.min(PAGE_H - y, from.h + dy));
-          if (grip.t) { const ny = Math.max(0, Math.min(from.y + from.h - mh, from.y + dy)); h = from.y + from.h - ny; y = ny; }
+          // (sizes go in steps of 10, like a round table's: "6 seats · 330 × 180"; the far side stays put)
+          const dx = p.x - at.x, dy = p.y - at.y, sz = v => Math.round(v / STEP) * STEP;
+          if (grip.r) w = Math.max(mw, Math.min(PAGE_W - x, sz(from.w + dx)));
+          if (grip.l) { w = Math.max(mw, Math.min(from.x + from.w, sz(from.w - dx))); x = from.x + from.w - w; }
+          if (grip.b) h = Math.max(mh, Math.min(PAGE_H - y, sz(from.h + dy)));
+          if (grip.t) { h = Math.max(mh, Math.min(from.y + from.h, sz(from.h - dy))); y = from.y + from.h - h; }
         }
         const b = { x, y, w, h };
         // (it doesn't grow over another table)
