@@ -584,8 +584,8 @@ Where the names show and what staff can do:
   (and `qr: true` only when placed by QR). It is on the table as a Dine-in order is (the Floor, Move, Merge, the bill)
   and counted in the event. On the Counter the menu side keeps the menu's prices; a dish the event sells goes on at the
   event's price (`ev`, above), any other dish at the menu's (`here: true`). Staff still see the whole menu. Guests
-  already at the table with an open order when the window starts carry on with it as it is, even from the table's
-  event QR (its page is then the table's own, and a captain's round joins their order). Move takes an Event order
+  already at the table with an open order when the window starts carry on with it as it is (on the Counter, the table
+  opens their order). Move takes an Event order
   to its new table (`event.table` follows); a regular order moved onto an event table stays regular. Merging tables
   while an event is on one of them makes the group one Event order: what was ordered keeps its price, the kitchen
   what it has.
@@ -1099,7 +1099,7 @@ New event's **Event tables** (one QR per event table) has two choices, both empt
 - **QRs** (D2). A Floor table with its own Table QR keeps it: from 1 hour before each session until it ends, that QR
   shows the event's menu (not Menu by area) and the table's Event order; between sessions and after the event, the
   regular menu again, with nothing reprinted. A Floor table without a QR, and every temporary number, gets a new event
-  QR card ("Table 51", "Table W3"), made new for every event. Before the event its page says "This event opens today
+  QR card ("Table 51"; temporary numbers "Event table 3", or "Table W3" with a prefix), made new for every event. Before the event its page says "This event opens today
   at 6:00 PM" ("tomorrow", "on Fri, 13 Nov"; between a day's sessions "opens again"); after it ends, "This event has
   ended", with no new orders but **Pay bill** while its bill has something due. A table's own QR scanned after the
   event shows the regular menu and starts a regular order. The QR link's page does this now where RESTRO runs in the
@@ -1376,8 +1376,8 @@ menu", "I want them to work as is"): Update Pack 7's customer pages, below. When
 `qr-studio.js` changes, and this page can send the cards already printed on to the new address.
 
 - **The link:** `<restaurant>/T7-<code>` a table (the pill "Table 7"), `TK-` Takeaway, `MN-` the Menu QR, `EV-` a
-  whole event ("Event"), `E3-` an event table ("Table 3", as its card; a Floor table's name as it is now). Anything
-  else shows "Page not found".
+  whole event ("Event"), `E3-` an event table ("Event table 3"; or the name given for that table, as its card: a Floor
+  table's "Table 51", "Table W3"). Anything else shows "Page not found".
 - **What it shows, from where** (`customer-data.js`, `RestroCustomerData.read(link)`): the restaurant's name, its menu
   (`menu-data.js`, as on the Counter), what's sold out (`restro.menu.availability.v1`), its menu design
   (`restro.menuDesign.v1`: template, accent colour, logo photo) and, for an event's QR, the event's dishes, prices and

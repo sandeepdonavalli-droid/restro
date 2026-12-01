@@ -24,7 +24,7 @@
 //   so the phone's receipt is the one the POS prints
 //   business: what a receipt prints at the top and bottom (Settings › Business details: address, phone, email, GSTIN,
 //   FSSAI, the footer)
-//   table, eventTable: a table QR's table and an event table QR's table, by name ('7', '3', 'W3'); seats: a table QR's
+//   table, eventTable: a table QR's table and an event table QR's table, by name ('7', '3', '51', 'W3'); seats: a table QR's
 //   table's seats on the floor plan (captain mode's Guests to start with, J3); code: the QR's own code (a captain's round
 //   names its QR by it, RestroCounter.captainRound)
 //   link (404.html reads it from the address): { slug (the restaurant's part), kind: 'table' | 'takeaway' | 'menu' |
@@ -159,11 +159,6 @@
     return { address: String(b.address || ''), phone: String(b.phone || ''), phoneCountry: String(b.phoneCountry || 'IN'), email: String(b.email || ''), gstin: String(b.gstin || ''), fssai: String(b.fssai || ''), footer: String(b.footer ?? 'Thank you! Visit again.') };
   };
 
-  // (a regular open order on a Floor table: a Dine-in one, or split, Update Pack 9, D3)
-  function regularOn(table) {
-    const orders = json('restro.counter.orders.v1');
-    return Array.isArray(orders) && orders.some(o => o && !o.paidAt && o.table === table && o.type !== 'event' && (o.type === 'dine-in' || o.split === true));
-  }
   // From this browser's RESTRO: only for the same restaurant (opts.staff: captain mode, the whole menu)
   function local(link, opts = {}) {
     const name = get('restro.restaurantName');
@@ -180,14 +175,11 @@
       const categories = e ? eventMenu(e, soldOut) : menuOf(soldOut), state = e ? (link.eventTable ? tableStatus(e) : eventStatus(e)) : dead;
       const at = e ? { eventStart: e.start, eventEnd: Math.min(e.end, Number(e.endedAt) || Infinity) } : {};
       if (link.eventTable) {
-        // (the table's name as its card has it, Update Pack 9, EVT3, EVT4: "Table 51", the Floor table's name now; "Table W3")
-        const t = (e?.tables || []).find(x => x?.code === link.code), name = (t && (e.tablesFrom === 'floor' ? tableName(t.floor || t.id) || t.name : t.name)) || link.eventTable;
-        // (D3: in the event's window, guests at a Floor table with a regular order from before it carry on with it: the
-        // table's own page, as its Table QR shows it)
-        const fid = e && t && e.tablesFrom === 'floor' ? t.floor || t.id : null;
-        if (fid && !state && regularOn(fid)) return { ...base, kind: 'table', place: `Table ${name}`, categories: byArea(menuOf(soldOut), fid, opts.staff), state: restaurantStatus(), table: name, seats: tableSeats(fid) || 0,
-          bill: tableBill(o => o.table === fid && (o.type === 'dine-in' || (Boolean(o.type) && o.split === true))) };
-        return { ...base, ...at, kind: 'event-table', place: `Table ${name}`, eventTable: name, event: e?.name || 'Event', categories, state,
+        // (the table's name as its card has it: "Event table 3" for the event's own numbers; the name given for that table
+        // otherwise, a Floor table's "Table 51" (Update Pack 9, EVT3) or "Table W3" (EVT4))
+        const t = (e?.tables || []).find(x => x?.code === link.code), floorT = e?.tablesFrom === 'floor';
+        const name = (t && (floorT ? tableName(t.floor || t.id) || t.name : t.name)) || link.eventTable;
+        return { ...base, ...at, kind: 'event-table', place: !floorT && /^\d+$/.test(name) ? `Event table ${name}` : `Table ${name}`, eventTable: name, event: e?.name || 'Event', categories, state,
           bill: e && t ? tableBill(o => o.type === 'event' && o.event?.id === e.id && String(o.event?.table ?? '') === String(e.tablesFrom === 'floor' ? t.floor || t.id : t.name)) : null };
       }
       const mode = e?.mode || 'both';
@@ -196,9 +188,9 @@
     const qrs = Array.isArray(json('restro.qr.v1')) ? json('restro.qr.v1') : [];
     const qr = qrs.find(r => r && r.kind === link.kind && r.code === link.code);
     // (Update Pack 9, D2: a table's own QR in its event's window, from 1 hour before each session until it ends, shows the
-    // event: its menu (not Menu by area), its orders; guests already at the table with an order carry on with it as it is)
+    // event: its menu (not Menu by area) and the table's Event orders)
     const ev = qr && link.kind === 'table' ? window.RestroEvents?.liveOn?.(qr.table) || null : null;
-    if (ev && !regularOn(qr.table)) {
+    if (ev) {
       const name = tableName(qr.table) || qr.name || link.table;
       return { ...base, eventStart: ev.start, eventEnd: Math.min(ev.end, Number(ev.endedAt) || Infinity), kind: 'event-table', place: `Table ${name}`, eventTable: name, event: ev.name || 'Event',
         categories: eventMenu(ev, soldOut), state: null, table: name, seats: tableSeats(qr.table) || 0,

@@ -235,8 +235,10 @@
   const eventTables = e => (e.qrs === 'tables' && Array.isArray(e.tables) ? e.tables.filter(t => t && typeof t.code === 'string') : []);
   const evAllTables = e => (e.qrs === 'tables' && Array.isArray(e.tables) ? e.tables.filter(t => t && (typeof t.code === 'string' || t.own === true)) : []);
   const eventCodes = () => events.flatMap(e => (e.qrs === 'tables' ? eventTables(e).map(t => t.code) : [e.code])).filter(Boolean);
-  // (Update Pack 9, EVT3, EVT4: "Table 51" (a Floor table), "Table W3" (a temporary number); EVT1's sample "Event table 3")
-  const eventTableLabel = t => (t.sample ? 'Event table 3' : `Table ${t.floor ? floor().tables.find(x => x.id === t.floor)?.name ?? t.name : t.name}`);
+  // (an event table's name on its card and pages: "Event table 3" for an event's own numbers, as before and as EVT1's
+  // sample; the name given for that table otherwise: a Floor table's, "Table 51" (Update Pack 9, EVT3), or a temporary
+  // number with a prefix, "Table W3" (EVT4))
+  const eventTableLabel = t => { const name = String(t.floor ? floor().tables.find(x => x.id === t.floor)?.name ?? t.name : t.name); return !t.floor && /^\d+$/.test(name) ? `Event table ${name}` : `Table ${name}`; };
   // Its sessions: one from its start to its end; with "Open only these hours each day", one a day from the start's time
   // to the end's time (past midnight: on into the next day)
   function sessions(e) {

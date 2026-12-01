@@ -4,7 +4,7 @@
 // RestroCustomerPages.mount(host, options) draws them on RestroCustomerMenu's page; the QR link's page (404.html) uses
 // it. Looks are in customer-pages.css, on the template's own colours and fonts (customer-menu.css).
 // - options: { template, accent, logo, restaurant, kind ('table' | 'takeaway' | 'menu' | 'event' | 'event-table'),
-//   place (the pill's words: 'Table 7', 'Takeaway', 'Menu', 'Event', 'Table 3' for an event table), event (the event's
+//   place (the pill's words: 'Table 7', 'Takeaway', 'Menu', 'Event', 'Event table 3' or 'Table 51'), event (the event's
 //   name, for an event's QRs), categories (as RestroCustomerMenu.page: [{ id, name, items: [{ id, name, desc, about,
 //   price, veg, photo, out, gst }] }]; about: the dish page's longer words; gst: an event-only dish's own GST rate,
 //   0.18), taxRate (0.05: CGST and SGST half each, D4), kds (true: the restaurant has a kitchen display, so Order

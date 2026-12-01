@@ -4460,14 +4460,12 @@
     const captain = typeof r?.captain === 'string' ? r.captain.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
     if (!captain) return { ok: false, why: 'captain' };
     const now = Date.now(); let place = captainPlace(r.code); if (!place) return { ok: false, why: 'qr' };
-    // (Update Pack 9, D3: a table's own QR in its event's window (from 1 hour before it): a new order there is the event's;
-    // guests already at the table carry on with their order as it is)
-    // (and an event QR on a Floor table whose guests have a regular order from before the window: they carry on with it)
-    const regular = t => loadOrders().some(o => !o.paidAt && !qrHeld(o) && o.table === t && usesTable(o) && o.type !== 'event');
+    // (Update Pack 9, D2, D3: a table's own QR in its event's window (from 1 hour before it) shows the event menu, and its
+    // round is the table's Event order)
     if (place.kind === 'table') {
       const ev = eventOn(place.table), ex = ev && (window.RestroEvents?.list?.() || []).find(x => x.id === ev.id);
-      if (ex && !regular(place.table)) place = { kind: 'event-table', e: ex, table: place.table, floor: true };
-    } else if (place.kind === 'event-table' && place.floor && regular(place.table)) place = { kind: 'table', table: place.table };
+      if (ex) place = { kind: 'event-table', e: ex, table: place.table, floor: true };
+    }
     const e = place.e || null;
     // (an event table: from 1 hour before each of its sessions to the session's end, Update Pack 9; one QR for the whole
     // event: from its start to its end)

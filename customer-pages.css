@@ -188,7 +188,8 @@
 .cm .cp-pbtn.ghost{border:1.5px solid #D1D5DB;background:#FFFFFF;color:#1C1917}
 
 /* ---------- Order placed (E1, E2) and "Payment didn't go through" (E3) ---------- */
-.cp-band{position:relative;height:150px;margin:0 -18px;background:#2A2522 center/cover no-repeat}
+/* (the header photo as the designs place it, a little below the middle, so the picture isn't cut: owner, 1 Dec 2026) */
+.cp-band{position:relative;height:150px;margin:0 -18px;background:#2A2522 50% 60%/cover no-repeat}
 .cp-band::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.66),rgba(0,0,0,.3) 70%,rgba(0,0,0,.2))}
 .cp-band .cm-hrow{right:18px}
 .cp-band .cm-name{top:42px}
