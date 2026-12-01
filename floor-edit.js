@@ -237,9 +237,13 @@
       const what = changesOf(), was = new Map(S.orig.areas.flatMap(a => a.tables.map(t => [t.id, t])));
       window.RestroFloorLayout?.save?.(S.draft);
       const ids = new Set(allTables().map(x => x.t.id)), gone = [...was.keys()].filter(id => !ids.has(id)), fresh = [...ids].filter(id => !was.has(id));
-      // (EL11: the bookings cancelled with a table deleted here, now that it is; their guests get a message)
+      // (EL11: the bookings cancelled with a table deleted here, now that it is; their guests get a message. A booking moved
+      // to another table since (Move bookings) stays as it is, with no message: owner, 30 Nov 2026.)
       const B = window.RestroBookings;
-      for (const id of gone) for (const b of S.cancel[id] || []) if (B?.reservation?.(b)?.status === 'upcoming') { B.cancel(b); B.message?.('cancelled', b); }
+      for (const id of gone) for (const b of S.cancel[id] || []) {
+        const r = B?.reservation?.(b);
+        if (r?.status === 'upcoming' && (r.tables || []).includes(id)) { B.cancel(b); B.message?.('cancelled', b); }
+      }
       // (B7: a deleted table's QR is switched off; Replace QR, chosen after a rename, makes the new one to print)
       const Q = window.RestroQrStudio;
       if (gone.length) Q?.tablesGone?.(gone);
@@ -839,6 +843,7 @@
         const r = list[i];
         if (!r) {
           const g = findT(id); if (!g || !S) return;
+          delete S.cancel[id];
           change(() => { g.a.tables.splice(g.a.tables.indexOf(g.t), 1); });
           S.sel = null; keep(); render();
           say({ b: `Table ${name} deleted`, t: ` · ${moved === 1 ? 'its booking' : `its ${moved} bookings`} moved` });
