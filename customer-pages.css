@@ -347,6 +347,8 @@
 .cp-mnote{margin-top:23.5px;color:var(--mute);font-size:12.5px;line-height:17px}
 .cp-mnote.thanks{margin-top:19px;font-size:13px}
 .cp-msgpg .cp-foot{height:auto;padding:0 16px 16px}
+/* (an event table's "This event has ended." page: the menu's bill bar at the bottom, the full width as there is no bell: Update Pack 9, D2) */
+.cp-msgpg .cm-cart{left:15px}
 .cm .cp-seemenu{height:48px;font-size:15px}
 
 /* ---------- sold out while paying (E4): the amber note, the dish struck through ---------- */

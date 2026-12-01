@@ -20,7 +20,8 @@
 //   and delete?", Update Pack 9, B5).
 // - The area's options (its pencil, EL6): its name, its pages (each with its tables; + Add page; delete a page, EL16),
 //   Duplicate area (EL18), Delete area (EL17); an empty area copies another's layout (EL19). The tabs reorder with a long
-//   press and a drag.
+//   press and a drag. Delete the tables too deletes the free tables (the ones in use or booked move); a free table in an
+//   event that hasn't ended asks first there too ("3 tables are in the ‹event›", B5).
 // - One editor at a time (B1, EL15): the tablet editing holds the layout (restro.floorEdit.lock.v1, shared) until it
 //   saves or cancels, or 10 minutes pass with no touches; then the next tablet to open Edit layout takes it, and the
 //   changes left behind are discarded (that tablet is told so).
@@ -147,15 +148,16 @@
     }
     const sortNames = list => [...list].sort((p, q) => { const a = /^\d+$/.test(p), b = /^\d+$/.test(q); return a && b ? Number(p) - Number(q) : a ? -1 : b ? 1 : p.localeCompare(q, 'en', { numeric: true }); });
     // "21–30", "E1–E10"; runs within a list: "9, E1–E10, VIP 2"
-    function rangeWords(names) {
+    function rangeParts(names) {
       const out = [];
       for (const n of sortNames(names)) {
         const m = n.match(/^(.*?)(\d+)$/), last = out[out.length - 1];
         if (m && last && last.pre === m[1] && last.to + 1 === Number(m[2])) { last.to = Number(m[2]); continue; }
         out.push(m ? { pre: m[1], from: Number(m[2]), to: Number(m[2]) } : { name: n });
       }
-      return out.map(r => (r.name != null ? r.name : r.from === r.to ? `${r.pre}${r.from}` : `${r.pre}${r.from}–${r.pre}${r.to}`)).join(', ');
+      return out.map(r => (r.name != null ? r.name : r.from === r.to ? `${r.pre}${r.from}` : `${r.pre}${r.from}–${r.pre}${r.to}`));
     }
+    const rangeWords = names => rangeParts(names).join(', ');
     const andWords = list => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
     const newId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -723,11 +725,14 @@
     }
 
     // ---------- the pop-ups (the Counter pop-up's look) ----------
-    function popLayer(use) {
-      const p = S.pop;
+    // (the card of the pop-up open now, S.pop)
+    function cardOf(p, use) {
       const cards = { discard: discardCard, rename: renameCard, move: moveCard, area: addAreaCard, several: severalCard, bookings: bookingsCard, event: eventCard,
-        areaopts: areaOptsCard, delpage: delPageCard, delarea: delAreaCard, dup: dupCard, copy: copyCard, qr: qrCard };
-      const card = cards[p.kind] ? cards[p.kind](use) : null;
+        areaopts: areaOptsCard, delpage: delPageCard, delarea: delAreaCard, evdel: evDelCard, dup: dupCard, copy: copyCard, qr: qrCard };
+      return cards[p?.kind] ? cards[p.kind](use) : null;
+    }
+    function popLayer(use) {
+      const card = cardOf(S.pop, use);
       if (!card) { S.pop = null; return null; }
       return el('div', { class: 'fl-scrim fe-scrim', onclick: e => { if (e.target === e.currentTarget) closePop(); } }, card);
     }
@@ -844,11 +849,31 @@
       const f = findT(S.pop.id); if (!f) return null;
       // (the event ended meanwhile: no question; Delete again deletes it at once)
       const list = eventsOn(f.t.id); if (!list.length) return null;
-      const one = list.length === 1, name = String(list[0].name || '').trim();
-      return popOf('event', popHead(evIcon(), 'blue', `Table ${f.t.name} is in ${one ? `${/^the\s/i.test(name) ? '' : 'the '}${name}` : `${list.length} events`}`),
-        el('div', { class: 'fl-card fe-note' }, `Remove it from the ${one ? 'event' : 'events'} and delete?`),
+      return popOf('event', popHead(evIcon(), 'blue', `Table ${f.t.name} is in ${eventWords(list)}`),
+        el('div', { class: 'fl-card fe-note' }, `Remove it from the ${list.length === 1 ? 'event' : 'events'} and delete?`),
         el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Keep table'),
           el('button', { type: 'button', class: 'fl-btn danger', onclick: () => { S.pop = null; remove(f.t.id, true); } }, icon('trash-2'), 'Remove and delete')));
+    }
+    // ("the ‹event›"; a name that starts with The as it is; "2 events")
+    const eventWords = list => { const name = String(list[0]?.name || '').trim(); return list.length === 1 ? `${/^the\s/i.test(name) ? '' : 'the '}${name}` : `${list.length} events`; };
+    // (Update Pack 9, B5, B6) The same question when tables in an event that hasn't ended would go with their page or their
+    // area (Delete the tables too, or the last area): "3 tables are in the ‹event›" · "Tables 9, 11 and 13 · remove them
+    // from the event and delete?" · Keep tables (back to the Delete pop-up, nothing deleted) · Remove and delete. They
+    // leave the event when the layout is saved, as one table does.
+    function askEvents(p, list) {
+      const ids = list.filter(t => eventsOn(t.id).length).map(t => t.id);
+      if (!ids.length) return false;
+      S.pop = { kind: 'evdel', ids, back: p }; render(); return true;
+    }
+    function evDelCard(use) {
+      const p = S.pop, back = p.back, list = p.ids.map(id => findT(id)?.t).filter(t => t && eventsOn(t.id).length);
+      // (the events ended meanwhile: back to the Delete pop-up, where Delete goes ahead with no question)
+      if (!list.length || !back) { S.pop = back || null; return back ? cardOf(back, use) : null; }
+      const evs = [...new Map(list.flatMap(t => eventsOn(t.id)).map(e => [e.id, e])).values()], one = list.length === 1;
+      return popOf('event', popHead(evIcon(), 'blue', `${one ? `Table ${list[0].name} is` : `${list.length} tables are`} in ${eventWords(evs)}`),
+        el('div', { class: 'fl-card fe-note' }, `${one ? 'Remove it' : `Tables ${andWords(rangeParts(list.map(t => t.name)))} · remove them`} from the ${evs.length === 1 ? 'event' : 'events'} and delete?`),
+        el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, one ? 'Keep table' : 'Keep tables'),
+          el('button', { type: 'button', class: 'fl-btn danger', onclick: () => { S.pop = back; runDelete(back, useOf()); } }, icon('trash-2'), 'Remove and delete')));
     }
     // ("Tonight · 9:30 PM", "Sat, 29 Nov · 1:00 PM")
     function whenOf(at, now = Date.now()) {
@@ -1037,7 +1062,9 @@
       // its usual words, until the other choice is picked)
       const go = () => {
         if (full) { p.said = p.how; render(); return; }
-        deletePage(a, p.page, p.how, use); S.pop = p.back || null; keep(); render();
+        // (B5: a free table in an event that hasn't ended asks first)
+        if (p.how === 'delete' && askEvents(p, on.filter(t => !busyOf(t.id, use)))) return;
+        runDelete(p, use);
       };
       const verb = busyT.length === 1 ? 'is' : 'are';
       return popOf('delpage', popHead(icon('trash-2'), 'red', `Delete page ${p.page + 1} of ${a.name}?`),
@@ -1054,9 +1081,17 @@
     // ones in use or booked always move). The area they move to is the staff's choice (owner, 30 Nov 2026): the areas listed
     // under the choices, the next tab picked to begin with. The last area takes its tables with it (B6).
     function openDelArea(a) { optsDone(S.pop); S.pop = { kind: 'delarea', id: a.id, how: 'move', to: neighbour(a)?.id || null, back: optsPop(a) }; render(); }
+    // (the area picked for the tables that move; none when it is the last area)
+    const areaTo = (p, a) => (p.to && p.to !== a.id && areaOf(p.to)) || neighbour(a);
+    // (Delete page, Delete area, once asked: the page or the area goes as chosen)
+    function runDelete(p, use) {
+      const a = areaOf(p.id); if (!a) { S.pop = null; render(); return; }
+      if (p.kind === 'delpage') { deletePage(a, p.page, p.how, use); S.pop = p.back || null; keep(); render(); }
+      else removeArea(a, areaTo(p, a), p.how, use);
+    }
     function delAreaCard(use) {
       const p = S.pop, a = areaOf(p.id); if (!a) return null;
-      const to = (p.to && p.to !== a.id && areaOf(p.to)) || neighbour(a), n = a.tables.length, pages = pagesOf(a), busyT = a.tables.filter(t => busyOf(t.id, use)), free = n - busyT.length;
+      const to = areaTo(p, a), n = a.tables.length, pages = pagesOf(a), busyT = a.tables.filter(t => busyOf(t.id, use)), free = n - busyT.length;
       if (!free && p.how === 'delete') p.how = 'move';
       const parts = [];
       if (!n) parts.push(el('div', { class: 'fl-card fe-note' }, `${a.name} has no tables.`));
@@ -1078,7 +1113,12 @@
       }
       return popOf('delarea', popHead(icon('trash-2'), 'red', `Delete the ${a.name} area?`), ...parts,
         el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Cancel'),
-          el('button', { type: 'button', class: 'fl-btn danger', onclick: () => removeArea(a, to, p.how, use) }, icon('trash-2'), 'Delete area')));
+          // (B5: the tables that would be deleted, the free ones with Delete the tables too or all of the last area's, ask
+          // first when one is in an event that hasn't ended)
+          el('button', { type: 'button', class: 'fl-btn danger', onclick: () => {
+            if (askEvents(p, !to ? a.tables : p.how === 'delete' ? a.tables.filter(t => !busyOf(t.id, use)) : [])) return;
+            runDelete(p, use);
+          } }, icon('trash-2'), 'Delete area')));
     }
     function removeArea(a, to, how, use) {
       const name = a.name, mv = to ? a.tables.filter(t => how === 'move' || busyOf(t.id, use)) : [], gone = a.tables.length - mv.length;

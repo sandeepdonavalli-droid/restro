@@ -524,11 +524,12 @@
 
     // ---------- the table's bill (I3): its bar on the menu, its page, paying it on the phone ----------
     // (while the cart is empty and the table's open order has something due: "Table 7 · ₹798 due · Pay bill ›")
+    const dueBtn = due => el('button', { type: 'button', class: 'cm-cart cp-due', onclick: billPage }, el('b', {}, `${o.place || where()} · ${fmt(due)} due`), el('span', {}, 'Pay bill ›'));
     function dueBar() {
       root?.querySelector(':scope > .cp-due')?.remove();
       const due = tableDue();
       if (!dineIn || captain || !canOrder() || s.cart.size || !due) return;
-      root.querySelector(':scope > .cm-menu')?.after(el('button', { type: 'button', class: 'cm-cart cp-due', onclick: billPage }, el('b', {}, `${o.place || where()} · ${fmt(due)} due`), el('span', {}, 'Pay bill ›')));
+      root.querySelector(':scope > .cm-menu')?.after(dueBtn(due));
     }
     const roundTotal = r => bill(r.lines.map(l => ({ d: l, q: l.qty })), o.taxRate).toPay;
     const dishNames = r => r.lines.map(l => (l.qty > 1 ? `${l.name} ×${l.qty}` : l.name)).join(' · ');
@@ -587,12 +588,13 @@
         title = kind === 'event-table' ? `This event opens ${st.again ? 'again ' : ''}${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `on ${WEEKDAYS[d.getDay()].slice(0, 3)}, ${d.getDate()} ${MONTHS[d.getMonth()]}`} at ${clock(d)}.`
           : `This event ${st.again ? 'opens again' : 'begins'} on ${dayDate(at)} at ${clock(d)}.`;
       } else { ic = 'calendar'; title = 'This event has ended.'; sub = `${o.event || 'Event'} · ${dayDate(at || Date.now())}`; note = 'Thank you for coming.'; thanks = true; }
-      // (Update Pack 9, D2: once an event table's event has ended, no new orders, but its bill can still be paid)
+      // (Update Pack 9, D2: once an event table's event has ended, no new orders, but its bill can still be paid: the menu
+      // page's bill bar, I3, at the bottom)
       const due = st.page === 'ended' && dineIn && !captain ? tableDue() : 0;
       msgLayer = el('div', { class: 'cp-layer cp-page cp-msgpg' }, el('div', { class: 'cp-scroll' }, band(pill),
         el('div', { class: 'cp-msg' }, el('span', { class: 'cp-micon' }, icon(ic)), el('h2', { class: 'cp-mtitle' }, title), sub ? el('p', { class: 'cp-msub' }, sub) : null, note ? el('p', { class: `cp-mnote${thanks ? ' thanks' : ''}` }, note) : null)),
-      see ? el('footer', { class: 'cp-foot' }, button('cp-ghost cp-seemenu', 'See the menu', () => { seeMenu = true; build(); }))
-        : due ? el('footer', { class: 'cp-foot' }, button('cp-go', `Pay bill · ${fmt(due)}`, billPage)) : null);
+      see ? el('footer', { class: 'cp-foot' }, button('cp-ghost cp-seemenu', 'See the menu', () => { seeMenu = true; build(); })) : null,
+      due ? dueBtn(due) : null);
       root.append(msgLayer); CM().fit(msgLayer);
     }
     // (paused, by hand or after the last order time: the menu stays, with this at the bottom; no ordering, G)

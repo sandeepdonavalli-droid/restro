@@ -412,7 +412,10 @@ later. At Save layout: a table deleted there that got guests or a booking meanwh
 made meanwhile needs; the bookings cancelled with a deleted table are cancelled then (the guests get the `cancelled`
 message above); a deleted table's QR is switched off (its QR record goes, so the cloud stops taking its code), and the
 table leaves the events that haven't ended (Update Pack 9, B5: Delete asks first, "Table 9 is in the ‹event›" ·
-"Remove it from the event and delete?" with Keep table · Remove and delete), so its event QR stops working too; and a
+"Remove it from the event and delete?" with Keep table · Remove and delete; so do Delete page and Delete area with
+Delete the tables too, and the last area, for their free tables in such an event: "3 tables are in the ‹event›" ·
+"Tables 9, 11 and 13 · remove them from the event and delete?" with Keep tables (back to the Delete pop-up, nothing
+deleted) · Remove and delete; tables in use or booked always move), so its event QR stops working too; and a
 Replace QR chosen after a rename (EL13) gives the table's QR a new code ready to print, the printed one kept working
 (`prev: { code, path, name }` on the QR) until the new one is printed or sent, when the cloud stops taking it. A paid
 order shows its table by the name the table had when it was paid (`RestroFloor.tableNameAt(id, at)`).
@@ -1103,7 +1106,8 @@ New event's **Event tables** (one QR per event table) has two choices, both empt
   the event, the regular menu again, with nothing reprinted. A Floor table without a QR, and every temporary number, gets a new event
   QR card ("Table 51"; temporary numbers "Event table 3", or "Table W3" with a prefix), made new for every event. Before the event its page says "This event opens today
   at 6:00 PM" ("tomorrow", "on Fri, 13 Nov"; between a day's sessions "opens again"); after it ends, "This event has
-  ended", with no new orders but **Pay bill** while its bill has something due. A table's own QR scanned after the
+  ended", with no new orders but the menu page's bill bar ("Table 11 · ₹462 due · Pay bill ›", Pack 7 I3) while its
+  bill has something due. A table's own QR scanned after the
   event shows the regular menu and starts a regular order. The QR link's page does this now where RESTRO runs in the
   same browser (customer-data.js); **the cloud (Phase 2)** does the same from `restro.events.v1`.
 - **The event's page** in Event QRs lists its tables' event QRs, and for the others "Table 9, 10 keep their own QR: from
@@ -1459,8 +1463,9 @@ menu", "I want them to work as is"): Update Pack 7's customer pages, below. When
   pill and no buttons. An event: "This event begins on Fri 13 Nov at 6:00 PM." with its name, or "This event has
   ended." with its name and date and "Thank you for coming.". An event table's QR (Update Pack 9, D2): "This event
   opens today at 6:00 PM." ("tomorrow", "on Fri, 13 Nov", "opens again" between its days), from 1 hour before each
-  session its menu; after it ends "This event has ended." with **Pay bill · ₹798** while the table's bill has
-  something due. A table's own QR in its event's window shows the event (Event tables, above).
+  session its menu; after it ends "This event has ended." with the bill bar at the bottom, "Table 7 · ₹798 due · Pay
+  bill ›" as on the menu (no bell beside it, so it runs the full width), while the table's bill has something due. A
+  table's own QR in its event's window shows the event (Event tables, above).
 - **Sold out while paying** (E4): Order placed with "Refund ₹168" in its line, the amber note "‹dish› sold out as you
   paid · ₹168 (₹160 + GST) is refunded to your UPI by itself…" and the dish struck through.
 - **Paid while the restaurant is offline** (E5, Pack 5 Pending): the cloud calls the page's `paidOffline(method)` after
