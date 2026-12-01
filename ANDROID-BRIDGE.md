@@ -584,8 +584,9 @@ Where the names show and what staff can do:
   (and `qr: true` only when placed by QR). It is on the table as a Dine-in order is (the Floor, Move, Merge, the bill)
   and counted in the event. On the Counter the menu side keeps the menu's prices; a dish the event sells goes on at the
   event's price (`ev`, above), any other dish at the menu's (`here: true`). Staff still see the whole menu. Guests
-  already at the table with an open order when the window starts carry on with it as it is (on the Counter, the table
-  opens their order). Move takes an Event order
+  already at the table with an open order when the window starts carry on with it as normal: the Counter opens their
+  order, and the table's own QR shows them the regular menu and their bill (a round from it joins their order) until
+  it is paid. An event QR card is only ever the event's: its orders are Event orders. Move takes an Event order
   to its new table (`event.table` follows); a regular order moved onto an event table stays regular. Merging tables
   while an event is on one of them makes the group one Event order: what was ordered keeps its price, the kitchen
   what it has.
@@ -1097,8 +1098,9 @@ New event's **Event tables** (one QR per event table) has two choices, both empt
 - **Temporary numbers** (EVT4), "For events outside the restaurant only": the names card, Prefix (optional, up to 6),
   Start from and How many (1–99), "Tables will be W1 – W30". These tables are not on the Floor.
 - **QRs** (D2). A Floor table with its own Table QR keeps it: from 1 hour before each session until it ends, that QR
-  shows the event's menu (not Menu by area) and the table's Event order; between sessions and after the event, the
-  regular menu again, with nothing reprinted. A Floor table without a QR, and every temporary number, gets a new event
+  shows the event's menu (not Menu by area) and the table's Event order (guests seated before then carry on with their
+  regular order, D3: the QR shows them the regular menu and their bill until it is paid); between sessions and after
+  the event, the regular menu again, with nothing reprinted. A Floor table without a QR, and every temporary number, gets a new event
   QR card ("Table 51"; temporary numbers "Event table 3", or "Table W3" with a prefix), made new for every event. Before the event its page says "This event opens today
   at 6:00 PM" ("tomorrow", "on Fri, 13 Nov"; between a day's sessions "opens again"); after it ends, "This event has
   ended", with no new orders but **Pay bill** while its bill has something due. A table's own QR scanned after the

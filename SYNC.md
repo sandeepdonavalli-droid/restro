@@ -376,8 +376,8 @@ requests and the receipt by email. The QR's code is the key: a replaced or delet
 
 An event's Floor tables (Update Pack 9, D2): from 1 hour before each of the event's sessions until it ends, a table's
 own QR answers as the event's (the event's menu and sold out, not Menu by area; its open order is the table's Event
-order, `type: 'event'` with `event.floor`). Guests seated before the window carry on with their regular order on the
-POS.
+order, `type: 'event'` with `event.floor`), unless guests seated before the window have a regular open order there: they
+carry on with it as normal, and the QR answers as the table's own. An event QR card always answers as the event's.
 The cloud works this out from `restro.events.v1` (`start`, `end`, `daily`, `endedAt`, `tables[].floor`) as `events.js`
 does. An event table's own event QR keeps answering its bill after the event ends, so what is due can still be paid.
 

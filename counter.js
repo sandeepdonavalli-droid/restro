@@ -4461,10 +4461,12 @@
     if (!captain) return { ok: false, why: 'captain' };
     const now = Date.now(); let place = captainPlace(r.code); if (!place) return { ok: false, why: 'qr' };
     // (Update Pack 9, D2, D3: a table's own QR in its event's window (from 1 hour before it) shows the event menu, and its
-    // round is the table's Event order)
+    // round is the table's Event order; guests already seated with their regular order carry on with it as normal. An
+    // event QR's round is always the event's)
     if (place.kind === 'table') {
       const ev = eventOn(place.table), ex = ev && (window.RestroEvents?.list?.() || []).find(x => x.id === ev.id);
-      if (ex) place = { kind: 'event-table', e: ex, table: place.table, floor: true };
+      const regular = loadOrders().some(o => !o.paidAt && !qrHeld(o) && o.table === place.table && usesTable(o) && o.type !== 'event');
+      if (ex && !regular) place = { kind: 'event-table', e: ex, table: place.table, floor: true };
     }
     const e = place.e || null;
     // (an event table: from 1 hour before each of its sessions to the session's end, Update Pack 9; one QR for the whole

@@ -159,6 +159,11 @@
     return { address: String(b.address || ''), phone: String(b.phone || ''), phoneCountry: String(b.phoneCountry || 'IN'), email: String(b.email || ''), gstin: String(b.gstin || ''), fssai: String(b.fssai || ''), footer: String(b.footer ?? 'Thank you! Visit again.') };
   };
 
+  // (a regular open order on a Floor table: a Dine-in one, or split, Update Pack 9, D3)
+  function regularOn(table) {
+    const orders = json('restro.counter.orders.v1');
+    return Array.isArray(orders) && orders.some(o => o && !o.paidAt && o.table === table && o.type !== 'event' && (o.type === 'dine-in' || o.split === true));
+  }
   // From this browser's RESTRO: only for the same restaurant (opts.staff: captain mode, the whole menu)
   function local(link, opts = {}) {
     const name = get('restro.restaurantName');
@@ -187,10 +192,11 @@
     }
     const qrs = Array.isArray(json('restro.qr.v1')) ? json('restro.qr.v1') : [];
     const qr = qrs.find(r => r && r.kind === link.kind && r.code === link.code);
-    // (Update Pack 9, D2: a table's own QR in its event's window, from 1 hour before each session until it ends, shows the
-    // event: its menu (not Menu by area) and the table's Event orders)
+    // (Update Pack 9, D2, D3: a table's own QR in its event's window, from 1 hour before each session until it ends, shows
+    // the event: its menu (not Menu by area) and the table's Event orders; guests already seated with their regular order
+    // carry on with it as normal, the table's page as before)
     const ev = qr && link.kind === 'table' ? window.RestroEvents?.liveOn?.(qr.table) || null : null;
-    if (ev) {
+    if (ev && !regularOn(qr.table)) {
       const name = tableName(qr.table) || qr.name || link.table;
       return { ...base, eventStart: ev.start, eventEnd: Math.min(ev.end, Number(ev.endedAt) || Infinity), kind: 'event-table', place: `Table ${name}`, eventTable: name, event: ev.name || 'Event',
         categories: eventMenu(ev, soldOut), state: null, table: name, seats: tableSeats(qr.table) || 0,
