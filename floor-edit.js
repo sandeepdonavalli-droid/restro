@@ -976,29 +976,24 @@
       if (!a.tables.some(t => t.page === i)) { deletePage(a, i, 'move', useOf()); keep(); render(); return; }
       S.pop = { kind: 'delpage', id: a.id, page: i, how: 'move', back: S.pop }; render();
     }
-    // (→ how many found no free spot there: they stand where they stood, on top of others, to be dragged into place)
+    // (EL16: "Placed in free spots · drag them into place"; a table with no free spot there stands where it stood, for
+    // staff to drag into place)
     function deletePage(a, p, how, use) {
       const to = p === 0 ? 1 : 0, n = pagesOf(a);
-      let full = 0;
       for (const t of a.tables.filter(x => x.page === p)) {
         if (how === 'delete' && !busyOf(t.id, use)) { a.tables.splice(a.tables.indexOf(t), 1); continue; }
         const b = nearestFree(a, to, { x: t.x, y: t.y, w: t.w, h: t.h }, t.id);
-        if (!b) full++;
         Object.assign(t, { page: to, ...(b || { x: t.x, y: t.y, w: t.w, h: t.h }) });
       }
       for (const t of a.tables) if (t.page > p) t.page--;
       a.pages = Math.max(1, n - 1);
       S.page[a.id] = Math.min(S.page[a.id] || 0, a.pages - 1);
-      return full;
     }
     function delPageCard(use) {
       const p = S.pop, a = areaOf(p.id); if (!a) return null;
       const on = a.tables.filter(t => t.page === p.page), busyT = on.filter(t => busyOf(t.id, use)), free = on.length - busyT.length, to = p.page === 0 ? 2 : 1;
       if (!free && p.how === 'delete') p.how = 'move';
-      const go = () => {
-        const full = deletePage(a, p.page, p.how, use); S.pop = p.back || null; keep(); render();
-        if (full) say({ b: `No room on page 1 for ${plural(full, 'table')}`, t: ` · ${full === 1 ? 'it’s' : 'they’re'} on top of others, drag ${full === 1 ? 'it' : 'them'} into place` });
-      };
+      const go = () => { deletePage(a, p.page, p.how, use); S.pop = p.back || null; keep(); render(); };
       const verb = busyT.length === 1 ? 'is' : 'are';
       return popOf('delpage', popHead(icon('trash-2'), 'red', `Delete page ${p.page + 1} of ${a.name}?`),
         el('div', { class: 'fl-card fe-ways' }, el('small', {}, `Page ${p.page + 1} has ${plural(on.length, 'table')} · ${tablesRange(on.map(t => t.name))}`),
