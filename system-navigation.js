@@ -144,7 +144,11 @@
   // the app is left (with where each list was scrolled to and what was typed). It is only a picture: the app itself
   // opens fresh from its card.
   const pictures=new Map();
-  const openStack=()=>dialogs.filter(dialog=>dialog.open&&dialog!==lock&&dialog!==recents);
+  // (the windows in the order they were opened, the last one on top whatever its place in the page, as the Floor opened
+  // over QR Studio to pick an event's tables: Update Pack 9; Recent apps and the lock screen keep their own places)
+  const openedAt=new Map();let openSeq=0;
+  const byOpening=list=>{const wins=list.filter(d=>d!==lock&&d!==recents).sort((a,b)=>(openedAt.get(a)||0)-(openedAt.get(b)||0));let i=0;return list.map(d=>(d===lock||d===recents?d:wins[i++]));};
+  const openStack=()=>byOpening(dialogs.filter(dialog=>dialog.open&&dialog!==lock&&dialog!==recents));
   const rootLooks=['color','background-color','background-image','background-size','background-position','background-repeat','font-family','font-size','font-weight','font-style','line-height','letter-spacing','text-align','overflow-x','overflow-y','padding-top','padding-right','padding-bottom','padding-left','border-top-width','border-right-width','border-bottom-width','border-left-width','border-top-style','border-right-style','border-bottom-style','border-left-style','border-top-color','border-right-color','border-bottom-color','border-left-color'];
   // Ids the styles use keep them in a picture, so it looks the same (Recent apps comes after the windows in the page,
   // so looking one up still finds the real one); every other id goes
@@ -208,7 +212,7 @@
   function positionBar(){
     // The bar holds the finger while a swipe is under way, and the windows keep their look until they have landed
     if(gesture||flight)return;
-    const opened=dialogs.filter(dialog=>dialog.open);
+    const opened=byOpening(dialogs.filter(dialog=>dialog.open));
     const active=locked?lock:opened.at(-1);
     // While that window moves or fades, the bar waits over everything, in its place
     if(active&&moving(active))holdBar();
@@ -222,7 +226,7 @@
     alignBannerText();
   }
   const observer=new MutationObserver(records=>{
-    for(const record of records)if(record.target.open)remember(record.target);
+    for(const record of records)if(record.target.open){remember(record.target);if(record.oldValue===null&&record.target!==lock&&record.target!==recents)openedAt.set(record.target,++openSeq);}
     if(flight){
       const opened=records.filter(record=>record.target.open&&record.oldValue===null&&record.target!==recents&&record.target!==lock).map(record=>record.target);
       if(opened.length)stopFlight(new Set(opened));

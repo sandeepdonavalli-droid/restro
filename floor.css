@@ -296,6 +296,10 @@ html[data-nav="bar"] .fl-sums{right:calc(30 * var(--fu))}
 .fl-t.rs.bk{background:#ECEBE9!important;box-shadow:inset 0 0 0 1px #D3D0CC}
 .fl-t.rs.bk .fl-no{color:#868380}
 .fl-t.rs.bk .fl-ln{color:#9C9895;font-size:calc(15.5 * var(--fu))}
+/* (Update Pack 9, D4: an event's table then, faded, "Event") */
+.fl-t.rs.ev{opacity:.5;box-shadow:inset 0 0 0 1px #D3CFCA}
+.fl-t.rs.ev .fl-ln{gap:calc(6 * var(--fu));color:#2F6FDE;font-size:calc(15.5 * var(--fu));font-weight:700}
+.fl-t.rs.ev .fl-ln .fi{width:calc(15 * var(--fu));height:calc(15 * var(--fu))}
 .fl-t.rs:not(.ok):active{transform:none}
 .fl-t.rs:not(.ok){cursor:default}
 /* the bottom: the legend for picking (or, joining, what is picked and Done), the page dots, the hint */
@@ -332,7 +336,7 @@ html[data-nav="bar"] .fl-seat{right:calc(28 * var(--fu))}
 /* ---------- Move / Merge (E1–E2: MM1–MM6b, CM2–CM4) and Move items (E3: CM6–CM8); floor.js 'mm' / 'items' ---------- */
 /* the page's grey; "‹ Floor" (or "‹ Counter") with a light edge, the title 17.5 after it; the area pills from 420, no
    counts, a blue dot on another area holding a table picked */
-.fl-root[data-mode="mm"],.fl-root[data-mode="items"]{background:#F3F4F7}
+.fl-root[data-mode="mm"],.fl-root[data-mode="items"],.fl-root[data-mode="evpick"]{background:#F3F4F7}
 .fl-mmt{position:absolute;left:calc(28 * var(--fu));top:calc(18 * var(--fu));height:calc(56 * var(--fu));display:flex;align-items:center;gap:calc(16 * var(--fu))}
 .fl-top.mm .fl-back{position:static;gap:calc(7.5 * var(--fu));padding:0 calc(22.5 * var(--fu)) 0 calc(14.5 * var(--fu))!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #DEDAD5;font-size:calc(18 * var(--fu))!important}
 .fl-top.mm .fl-back .fi{width:calc(24 * var(--fu));height:calc(24 * var(--fu));stroke-width:2}
@@ -401,7 +405,45 @@ html[data-nav="bar"] .fl-mmbtns{right:calc(28 * var(--fu))}
 .fl-toast button.x .fi{width:calc(20 * var(--fu));height:calc(20 * var(--fu))}
 /* (picked in Move / Merge: the 3 ring inside the edge, a 7 pale blue halo, no glow, even on a table that needs
    attention; the tick 40 round, 7 in from the corner) */
-.fl-root[data-mode="mm"] .fl-t.sel,.fl-root[data-mode="items"] .fl-t.sel{animation:none;box-shadow:inset 0 0 0 calc(3 * var(--fu)) #2F6FDE,0 0 0 calc(7 * var(--fu)) #C9D7EF,0 calc(8 * var(--fu)) calc(18 * var(--fu)) rgba(30,79,184,.10)}
-.fl-root[data-mode="mm"] .fl-tick,.fl-root[data-mode="items"] .fl-tick{right:calc(-13 * var(--fu));top:calc(-13 * var(--fu));width:calc(40 * var(--fu));height:calc(40 * var(--fu));border-width:calc(3 * var(--fu))}
-.fl-root[data-mode="mm"] .fl-t.round .fl-tick,.fl-root[data-mode="items"] .fl-t.round .fl-tick,.fl-root[data-mode="mm"] .fl-t.oval .fl-tick,.fl-root[data-mode="items"] .fl-t.oval .fl-tick{right:calc(6 * var(--fu));top:calc(6 * var(--fu))}
-.fl-root[data-mode="mm"] .fl-tick .fi,.fl-root[data-mode="items"] .fl-tick .fi{width:calc(18 * var(--fu));height:calc(18 * var(--fu))}
+.fl-root[data-mode="mm"] .fl-t.sel,.fl-root[data-mode="items"] .fl-t.sel,.fl-root[data-mode="evpick"] .fl-t.sel{animation:none;box-shadow:inset 0 0 0 calc(3 * var(--fu)) #2F6FDE,0 0 0 calc(7 * var(--fu)) #C9D7EF,0 calc(8 * var(--fu)) calc(18 * var(--fu)) rgba(30,79,184,.10)}
+.fl-root[data-mode="mm"] .fl-tick,.fl-root[data-mode="items"] .fl-tick,.fl-root[data-mode="evpick"] .fl-tick{right:calc(-13 * var(--fu));top:calc(-13 * var(--fu));width:calc(40 * var(--fu));height:calc(40 * var(--fu));border-width:calc(3 * var(--fu))}
+.fl-root[data-mode="mm"] .fl-t.round .fl-tick,.fl-root[data-mode="items"] .fl-t.round .fl-tick,.fl-root[data-mode="mm"] .fl-t.oval .fl-tick,.fl-root[data-mode="items"] .fl-t.oval .fl-tick,
+.fl-root[data-mode="evpick"] .fl-t.round .fl-tick,.fl-root[data-mode="evpick"] .fl-t.oval .fl-tick{right:calc(6 * var(--fu));top:calc(6 * var(--fu))}
+.fl-root[data-mode="mm"] .fl-tick .fi,.fl-root[data-mode="items"] .fl-tick .fi,.fl-root[data-mode="evpick"] .fl-tick .fi{width:calc(18 * var(--fu));height:calc(18 * var(--fu))}
+
+/* ---------- Event tables (Update Pack 9, D1: EVT2, EVT2b; D4: EVT5); floor.js 'evpick' ----------
+   The picker is Move / Merge's page: "‹ New event", "Event tables", the area pills from 420 (a blue dot on another area
+   holding a table picked); picked, the blue ring and tick; bottom left what is picked, "· ‹event›"; Select whole area
+   (white, a light blue line) and Save N tables (blue), 64 high, 13.5 apart, ending 114 from the right. */
+.fl-mmsel.ev em{margin:0 calc(12 * var(--fu)) 0 calc(11 * var(--fu));font-style:normal;font-weight:600;color:#A8A29E}
+.fl-mmsel.ev em+small{margin-left:0}
+.fl-mmsel.ev>span{color:#57534E}
+.fl-evbtns{position:absolute;right:calc(112 * var(--fu));bottom:calc(14 * var(--fu));display:flex;gap:calc(12 * var(--fu))}
+html[data-nav="bar"] .fl-evbtns{right:calc(28 * var(--fu))}
+.fl-evb{height:calc(64 * var(--fu));box-sizing:border-box;display:flex!important;align-items:center;justify-content:center;gap:calc(11 * var(--fu));padding:0 calc(22 * var(--fu))!important;border-radius:calc(18 * var(--fu))!important;font-size:calc(19 * var(--fu))!important;font-weight:800!important;white-space:nowrap}
+.fl-evb .fi{width:calc(24 * var(--fu));height:calc(24 * var(--fu))}
+.fl-evb.line{min-width:calc(248 * var(--fu));background:#FFFFFF!important;color:#2F6FDE!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #9DBCF2}
+.fl-evb.solid{min-width:calc(218 * var(--fu));background:#2F6FDE!important;color:#FFFFFF!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #2A62C6,0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(30,91,214,.18)}
+.fl-evb:disabled{background:#E7E5E2!important;color:#A8A29E!important;box-shadow:none;cursor:default}
+/* a table with bookings in the event's time: the orange "1 booking" tag on its bottom edge (EVT2b) */
+.fl-bktag{position:absolute;left:50%;bottom:calc(-16 * var(--fu));height:calc(32 * var(--fu));box-sizing:border-box;padding:0 calc(14 * var(--fu));display:flex;align-items:center;border-radius:999px;background:#FFEDD5;
+  box-shadow:inset 0 0 0 calc(1 * var(--fu)) #F8C9A0,0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(28,25,23,.12);transform:translateX(-50%);font-size:calc(15 * var(--fu));font-style:normal;font-weight:700;color:#C2410C;white-space:nowrap}
+/* EVT2b: the question, as Move / Merge's pop-ups (812 wide): the orange round icon, the bookings on white, why on white,
+   Don't use this table · Cancel the booking (light red) · Move the booking (blue) */
+.fl-pop.evask{width:calc(812 * var(--fu));margin-bottom:calc(48 * var(--fu));padding:calc(27.5 * var(--fu)) calc(26.5 * var(--fu)) calc(26 * var(--fu))}
+.fl-pop.evask .fl-pop-h{height:calc(46 * var(--fu));gap:calc(14 * var(--fu))}
+.fl-pop-ic.evbk{background:#FFEDD5;color:#C2410C}
+.fl-pop.evask .fl-x{width:calc(50 * var(--fu));height:calc(50 * var(--fu))}
+.fl-evbks{display:flex;flex-direction:column;gap:calc(8 * var(--fu));margin-top:calc(21.5 * var(--fu))}
+.fl-evbk{height:calc(51 * var(--fu));box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:calc(16 * var(--fu));padding:0 calc(20 * var(--fu)) 0 calc(19.5 * var(--fu));border-radius:calc(14 * var(--fu));background:#FFFFFF;
+  box-shadow:0 calc(1 * var(--fu)) calc(2 * var(--fu)) rgba(15,23,42,.05),0 calc(3 * var(--fu)) calc(8 * var(--fu)) rgba(15,23,42,.06)}
+.fl-evbk b{font-size:calc(18 * var(--fu));font-weight:700;color:#1C1917;white-space:nowrap}
+.fl-evbk span{font-size:calc(18 * var(--fu));color:#1C1917;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-evwhy{margin:calc(13 * var(--fu)) 0 0;padding:calc(16 * var(--fu)) calc(19.5 * var(--fu)) calc(16.5 * var(--fu));border-radius:calc(14 * var(--fu));background:#FFFFFF;font-size:calc(16.5 * var(--fu));font-weight:500;line-height:calc(23 * var(--fu));color:#44403C}
+.fl-btns.three.ev{grid-template-columns:1fr 1fr 1fr;gap:calc(13 * var(--fu));margin-top:calc(18 * var(--fu))}
+.fl-btns.ev .fl-btn{height:calc(72 * var(--fu));font-size:calc(19 * var(--fu))!important}
+.fl-btn.redtint{background:#FDECEC!important;color:#C42B1C!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #F5C2C2}
+/* EVT5: an event's table, from 1 hour before the event until it ends: the blue Event tag on its bottom edge, 38 high */
+.fl-evtag{position:absolute;left:50%;bottom:calc(-17 * var(--fu));height:calc(38 * var(--fu));box-sizing:border-box;padding:0 calc(15.5 * var(--fu)) 0 calc(14.5 * var(--fu));display:flex;align-items:center;gap:calc(7.5 * var(--fu));border-radius:999px;background:#2F6FDE;
+  box-shadow:0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(30,79,184,.22);transform:translateX(-50%);font-size:calc(17.5 * var(--fu));font-style:normal;font-weight:800;color:#FFFFFF;white-space:nowrap}
+.fl-evtag .fi{width:calc(19 * var(--fu));height:calc(19 * var(--fu));stroke-width:2.2}

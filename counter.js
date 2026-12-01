@@ -265,7 +265,30 @@
   // An order with no type chosen goes as Dine in, with no table: a table chosen earlier is set aside (as when the type
   // changes to Takeaway) and comes back if Dine in is chosen again.
   const DEFAULT_TYPE = 'dine-in';
-  const usesTable = o => Boolean(o.table) && (o.type === 'dine-in' || (Boolean(o.type) && o.split));
+  // (Update Pack 9, D3: an Event order on a Floor table, event.floor, is on that table as a Dine-in order is)
+  const usesTable = o => Boolean(o.table) && (o.type === 'dine-in' || (o.type === 'event' && o.event?.floor === true) || (Boolean(o.type) && o.split));
+  // ---------- event tables (Update Pack 9, D3) ----------
+  // A Floor table in an event's window (from 1 hour before each of its sessions to the session's end: events.js): a new
+  // order on it is an Event order (on the Floor as any order on that table: table, event.floor; counted in the event);
+  // guests already there carry on with their order as it is. On an event's order while its event is on, a dish on the
+  // event's menu goes on at the event's price (the menu side keeps the menu's prices); any other dish at the menu's,
+  // "here".
+  const eventOn = table => { const e = window.RestroEvents?.liveOn?.(table); return e ? { id: e.id, name: String(e.name || 'Event').slice(0, 60), mode: 'dine-in', table, floor: true } : null; };
+  function eventLive(o) {
+    if (o?.type !== 'event' || !o.event?.id) return null;
+    const e = (window.RestroEvents?.list?.() || []).find(x => x.id === o.event.id), now = Date.now();
+    return e && (window.RestroEvents?.windows?.(e) || []).some(w => now >= w.from && now < w.to) ? e : null;
+  }
+  // (a new order becoming an Event order: its dishes so far at the event's prices where the event sells them)
+  function toEventOrder(o, ev) {
+    o.type = 'event'; o.event = ev; o.split = false;
+    const e = (window.RestroEvents?.list?.() || []).find(x => x.id === ev.id) || null;
+    for (const l of o.lines) {
+      l.type = 'event'; delete l.here; delete l.ev;
+      const d = e && !l.custom ? eventDish(e, l.id) : null;
+      if (d) l.ev = d; else l.here = true;
+    }
+  }
   // (Update Pack 5, H1) A QR order whose payment hasn't been confirmed: 'waiting' (the customer is on the payment page),
   // 'pending' (no confirmation in 30 s and no cloud) or 'refund' (staff cancelled it). Such an order never opens here,
   // is never merged into another or deleted, and isn't Due here; a waiting or cancelled one doesn't keep its table busy.
@@ -402,14 +425,16 @@
     // (a sold-out dish (Update 7) adds nothing: "Fish fingers is sold out")
     if (soldOut(id)) { say({ b: items.get(id)?.name || 'This dish', t: ' is sold out' }); return; }
     if (!groupsOf(id).length) { addLine(id, []); return; }
-    const line = { id, qty: 1, type: order.type, mods: [], note: '', edit: true, ...(fixedType(order) ? { here: true } : {}) };
+    const e = eventLive(order), ev = e ? eventDish(e, id) : null;
+    const line = { id, qty: 1, type: order.type, mods: [], note: '', edit: true, ...(ev ? { ev } : fixedType(order) ? { here: true } : {}) };
     order.lines.push(line);
     selected = keyOf(line); modPop = { key: selected, added: true, tried: false, was: { mods: [], qty: 1, note: '' } }; qtyPop = null; notePop = null; sheet = 'mods'; render();
     showLine(selected);
   }
   function addLine(id, mods) {
-    const here = Boolean(fixedType(order)), type = order.type, key = `${id}@${type || DEFAULT_TYPE}${modsKey(mods)}${here ? '~here' : ''}`, line = order.lines.find(l => keyOf(l) === key);
-    if (line) line.qty += 1; else order.lines.push({ id, qty: 1, type, mods: [...mods], note: '', ...(here ? { here: true } : {}) });
+    const e = eventLive(order), ev = e ? eventDish(e, id) : null;
+    const here = Boolean(fixedType(order)) && !ev, type = order.type, key = `${id}@${type || DEFAULT_TYPE}${modsKey(mods)}${here ? '~here' : ''}`, line = order.lines.find(l => keyOf(l) === key && Boolean(l.ev) === Boolean(ev));
+    if (line) line.qty += 1; else order.lines.push({ id, qty: 1, type, mods: [...mods], note: '', ...(ev ? { ev } : here ? { here: true } : {}) });
     selected = null; render();
     showLine(key);
   }
@@ -751,6 +776,9 @@
     if (!rec || typeof to !== 'string' || !to || recTables(rec).includes(to)) return { ok: false };
     const from = recTables(rec), now = Date.now(), by = staffName();
     rec.table = to; delete rec.joined; rec.savedAt = now;
+    // (Update Pack 9, D3: an Event order moved keeps being the event's, on its new table; a regular order moved onto an
+    // event's table carries on as it is)
+    if (rec.type === 'event' && rec.event?.floor) rec.event = { ...rec.event, table: to };
     rec.events = [...cleanEvents(rec.events), { id: newEventId(), at: now, kind: 'move', by, from: from[0], to, ...(from.length > 1 ? { tables: from } : {}) }];
     const slip = kotPrinted(rec) ? { id: newKotId(), at: now, kind: 'moved', number: rec.number, from, to: [to], kots: kotRange(rec), priority: rec.priority === true, by } : null;
     if (slip) rec.kots = [...(Array.isArray(rec.kots) ? rec.kots : []), slip].slice(-60);
@@ -766,6 +794,14 @@
     units.forEach((u, i) => { for (const t of recs[i] ? recTables(recs[i]) : Array.isArray(u?.tables) ? u.tables : []) if (typeof t === 'string' && t && !tables.includes(t)) tables.push(t); });
     const open = recs.filter(r => r && !r.paidAt), host = open[0] || recs.find(Boolean) || null;
     return { tables, host, others: open.filter(r => r !== host) };
+  }
+  // (a saved order turned into the event's: its dishes kept at their prices as dishes added "here", and what the kitchen
+  // has of them under the Event type, so nothing is sent twice)
+  function followEvent(rec, ev) {
+    const was = rec.type || DEFAULT_TYPE;
+    if (rec.sent && typeof rec.sent === 'object') rec.sent = Object.entries(rec.sent).reduce((m, [k, v]) => { const key = k.replace(new RegExp(`@${was}(?=#|$)`), '@event'); m[key] = (Number(m[key]) || 0) + (Number(v) || 0); return m; }, {});
+    rec.type = 'event'; rec.event = ev; rec.split = false;
+    rec.lines = rec.lines.map(l => (l.ev ? { ...l, type: 'event' } : { ...l, type: 'event', here: true }));
   }
   function foldInto(host, others, tables) {
     host.table = tables[0]; host.joined = tables.slice(1);
@@ -808,7 +844,12 @@
     }
     const withKots = [host, ...others].filter(kotPrinted), numbers = [host, ...others].map(r => r.number);
     const sentTables = withKots.map(recTables);
+    // (Update Pack 9, D3: merged with an event's table, or an event's order, while the event is on, the group follows the
+    // event: one Event order; what was ordered stays at its price, the kitchen keeps what it has)
+    const live = [host, ...others].map(eventLive).find(Boolean) || null, onT = tables.map(eventOn).find(Boolean) || null;
     foldInto(host, others, tables); host.savedAt = now;
+    if (host.type !== 'event' && (live || onT)) followEvent(host, live ? { id: live.id, name: String(live.name || 'Event').slice(0, 60), mode: 'dine-in', table: host.table, floor: true } : { ...onT, table: host.table });
+    else if (host.type === 'event' && host.event?.floor) host.event = { ...host.event, table: host.table };
     host.events = [...cleanEvents(host.events), { id: newEventId(), at: now, kind: 'merge', by, from: tables[1], to: tables[0], tables, numbers: others.map(r => r.number) }];
     const slip = withKots.length ? { id: newKotId(), at: now, kind: 'merged', number: host.number, tables, numbers, sent: sentTables, priority: host.priority === true, by } : null;
     if (slip) host.kots = [...host.kots, slip].slice(-60);
@@ -1142,6 +1183,8 @@
       ...(order.note ? { note: order.note } : {}), ...(order.priority ? { priority: true } : {}), ...(order.guests ? { guests: order.guests } : {}),
       // (Update Pack 8) a merged group's other tables, and the reservation it seated
       ...(usesTable(order) && order.joined?.length ? { joined: [...order.joined] } : {}), ...(order.booking ? { booking: order.booking } : {}),
+      // (Update Pack 9, D3: a new order on an event's Floor table is the event's, with its event as the Counter set it)
+      ...(!prev && order.type === 'event' && order.event?.floor === true ? { event: { ...order.event } } : {}),
       createdAt: prev ? createdOf(prev) : now, savedAt: now, day: prev ? prev.day : given?.day || window.RestroSync?.today(), sent: prev && prev.sent && typeof prev.sent === 'object' ? { ...prev.sent } : {}, sentAt: prev ? cleanTime(prev.sentAt) : null, kots: prev && Array.isArray(prev.kots) ? prev.kots : [],
       method: pay ? pay.method : null, received: pay ? pay.received : null, change: pay ? pay.change : null, paidAt: pay ? new Date(now).toISOString() : null,
       // the server: as changed with Change server (Update 7), otherwise whoever was signed in when it was first saved
@@ -1531,8 +1574,8 @@
     if (open) { openOrder(idOf(open)); return; }
     const waiting = held.find(h => h.number && forTable(h));
     if (waiting) { resume(waiting.heldId); return; }
-    const parked = park(), j = joinOf(id), first = j ? j.tables[0] : id;
-    order = { ...blankOrder(), type: 'dine-in', table: first, ...(j ? { joined: j.tables.filter(t => t !== first) } : {}) }; baseline = null; opened = null; selected = null; sheet = null; render();
+    const parked = park(), j = joinOf(id), first = j ? j.tables[0] : id, ev = eventOn(first);
+    order = { ...blankOrder(), type: ev ? 'event' : 'dine-in', table: first, ...(ev ? { event: ev } : {}), ...(j ? { joined: j.tables.filter(t => t !== first) } : {}) }; baseline = null; opened = null; selected = null; sheet = null; render();
     if (parked) toast(`Previous order on hold · ${held.length} held`);
   }
   // Pay: the order is saved as paid (and goes to the kitchen if it has not yet), then the receipt shows.
@@ -1899,6 +1942,10 @@
         // (Update 7: the guest count, asked in the Dining app the first time the table is picked for the order)
         if (cleanGuests(table.guests)) order.guests = table.guests;
         if (!order.type) { order.type = 'dine-in'; order.lines.forEach(l => { l.type = l.type || 'dine-in'; }); tidy(); } // a table means Dine in
+        // (Update Pack 9, D3: a new order put on an event's table while the event is on is an Event order; one already
+        // saved, moved there, carries on as it is)
+        const ev = !order.uid && !order.number && order.type === 'dine-in' ? eventOn(table.id) : null;
+        if (ev) { toEventOrder(order, ev); tidy(); }
         // (owner, 27 Nov 2026: a reserved table picked, then Seat now: the booking's party is seated on this order)
         if (table.booking?.id) {
           if (table.booking.customer?.mobile && !order.customer) order.customer = cleanCustomer({ id: `bk-${table.booking.id}`, ...table.booking.customer });
@@ -4412,9 +4459,20 @@
   async function captainRound(r) {
     const captain = typeof r?.captain === 'string' ? r.captain.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
     if (!captain) return { ok: false, why: 'captain' };
-    const now = Date.now(), place = captainPlace(r.code); if (!place) return { ok: false, why: 'qr' };
+    const now = Date.now(); let place = captainPlace(r.code); if (!place) return { ok: false, why: 'qr' };
+    // (Update Pack 9, D3: a table's own QR in its event's window (from 1 hour before it): a new order there is the event's;
+    // guests already at the table carry on with their order as it is)
+    // (and an event QR on a Floor table whose guests have a regular order from before the window: they carry on with it)
+    const regular = t => loadOrders().some(o => !o.paidAt && !qrHeld(o) && o.table === t && usesTable(o) && o.type !== 'event');
+    if (place.kind === 'table') {
+      const ev = eventOn(place.table), ex = ev && (window.RestroEvents?.list?.() || []).find(x => x.id === ev.id);
+      if (ex && !regular(place.table)) place = { kind: 'event-table', e: ex, table: place.table, floor: true };
+    } else if (place.kind === 'event-table' && place.floor && regular(place.table)) place = { kind: 'table', table: place.table };
     const e = place.e || null;
-    if (e && !(now >= Number(e.start) && now < Math.min(Number(e.end), Number(e.endedAt) || Infinity))) return { ok: false, why: 'event' };
+    // (an event table: from 1 hour before each of its sessions to the session's end, Update Pack 9; one QR for the whole
+    // event: from its start to its end)
+    const open = place.kind === 'event-table' ? (window.RestroEvents?.windows?.(e) || []).some(w => now >= w.from && now < w.to) : now >= Number(e?.start) && now < Math.min(Number(e?.end), Number(e?.endedAt) || Infinity);
+    if (e && !open) return { ok: false, why: 'event' };
     const want = (Array.isArray(r.lines) ? r.lines : []).filter(l => l && typeof l.id === 'string' && Number.isInteger(l.qty) && l.qty > 0 && l.qty < 100).slice(0, 60);
     if (!want.length) return { ok: false, why: 'dish' };
     const type = place.kind === 'table' ? 'dine-in' : 'event', add = [], gone = [];
@@ -4442,7 +4500,7 @@
     const list = loadOrders();
     let entry = whole ? null : list.find(forPlace) || null;
     if (!entry) {
-      entry = { uid: sync?.newId('o') || `o${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`, number: given ? given.number : nextNumber(), type, split: false, table: type === 'dine-in' ? place.table : '', customer,
+      entry = { uid: sync?.newId('o') || `o${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`, number: given ? given.number : nextNumber(), type, split: false, table: type === 'dine-in' || place.floor ? place.table : '', customer,
         pager: 0, readyAt: null, kotMode: null, prepMin: null,
         ...(e ? { event: { id: e.id, name: String(e.name || 'Event'), mode: whole ? how : 'dine-in', table: whole ? null : place.table, ...(place.floor ? { floor: true } : {}) } } : {}),
         lines: [], ...(guests ? { guests } : {}), createdAt: now, savedAt: now, day: given?.day || sync?.today(), sent: {}, sentAt: null, kots: [], method: null, received: null, change: null, paidAt: null,

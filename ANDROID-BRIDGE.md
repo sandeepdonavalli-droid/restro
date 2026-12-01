@@ -410,10 +410,20 @@ changes left behind are discarded (both tablets are told). Every layout saved go
 (`restro.floorLog.v1`, the collection `floorLog`: `{ id, at, by, device, changes, kept }`), for Analytics › Activity
 later. At Save layout: a table deleted there that got guests or a booking meanwhile is kept, and so are seats a booking
 made meanwhile needs; the bookings cancelled with a deleted table are cancelled then (the guests get the `cancelled`
-message above); a deleted table's QR is switched off (its QR record goes, so the cloud stops taking its code); and a
+message above); a deleted table's QR is switched off (its QR record goes, so the cloud stops taking its code), and the
+table leaves the events that haven't ended (Update Pack 9, B5: Delete asks first, "Table 9 is in the ‹event›" ·
+"Remove it from the event and delete?" with Keep table · Remove and delete), so its event QR stops working too; and a
 Replace QR chosen after a rename (EL13) gives the table's QR a new code ready to print, the printed one kept working
 (`prev: { code, path, name }` on the QR) until the new one is printed or sent, when the cloud stops taking it. A paid
 order shows its table by the name the table had when it was paid (`RestroFloor.tableNameAt(id, at)`).
+
+**Event tables on the Floor and in Bookings** (Update Pack 9, D4, EVT5). A Floor table picked for an event (QR Studio,
+"Event tables" below) keeps its colours, its states and its due amount, and staff open it and order as usual. From 1
+hour before each of the event's sessions until the session ends (the event's window: `events.js`,
+`RestroEvents.liveOn(table)`) it wears a solid blue **Event** tag on its bottom edge. It takes no reservation from 1
+hour before each session until 1 hour after it ends (`RestroEvents.blocksBooking(table, at)`): Pick a table shows it
+faded with "Event", and it can't be picked; the reservation's auto-pick and the waitlist's "Potential table for N"
+leave it. Seating guests there is never stopped. The Floor's menu has no Events shortcut.
 
 ## Orders (Update Pack 3): WhatsApp, the paper roll, delivery apps
 
@@ -568,6 +578,17 @@ Where the names show and what staff can do:
   and `source`, and its customer as sent (`{ name, mobile }`, with no Customers id).
 - **KOT:** its band reads **EVENT · DINE-IN** or **EVENT · TAKEAWAY** (`band`); the rest of the event's slip (the
   event's name, then the customer or the event table) is still to be drawn (Pack 6, K).
+- **On an event's Floor table** (Update Pack 9, D3). In the event's window (from 1 hour before each session until it
+  ends) a new order on the table is an Event order, whoever starts it (the Counter, the Floor, a captain, the table's
+  own QR or its event QR): `type: 'event'`, `table` the Floor table's id, `event: { id, name, mode: 'dine-in', table, floor: true }`
+  (and `qr: true` only when placed by QR). It is on the table as a Dine-in order is (the Floor, Move, Merge, the bill)
+  and counted in the event. On the Counter the menu side keeps the menu's prices; a dish the event sells goes on at the
+  event's price (`ev`, above), any other dish at the menu's (`here: true`). Staff still see the whole menu. Guests
+  already at the table with an open order when the window starts carry on with it as it is, even from the table's
+  event QR (its page is then the table's own, and a captain's round joins their order). Move takes an Event order
+  to its new table (`event.table` follows); a regular order moved onto an event table stays regular. Merging tables
+  while an event is on one of them makes the group one Event order: what was ordered keeps its price, the kitchen
+  what it has.
 
 ### The Order type filter (K)
 
@@ -902,10 +923,12 @@ Orders' Midnight.
   - `qrs: 'whole'`: one QR for the whole event, `code` and `path` `<restaurant>/EV-<code>`; `mode` what customers can
     do with it: `'both'` (Dine-in + Takeaway), `'takeaway'` (Takeaway only) or `'menu'` (Menu only). `replacedAt`,
     `replacedBy`: its QR replaced (a new `code` and `path`).
-  - `qrs: 'tables'`: one QR per event table, `tables: [{ id, name, floor, code, path, replacedAt, replacedBy, printedAt,
-    printedBy, sentAt, sentBy }]`, `path` `<restaurant>/E3-<code>`; `tablesFrom: 'event'` (event table numbers) or
-    `'floor'` (the restaurant's tables: `floor` is the Floor table's id). Each table keeps when its own card was last
-    printed or sent (Print all and Send all set them on every table) and when its QR was replaced.
+  - `qrs: 'tables'`: one QR per event table, `tables: [{ id, name, floor, own, code, path, replacedAt, replacedBy,
+    printedAt, printedBy, sentAt, sentBy }]`, `path` `<restaurant>/E3-<code>` (the table's name: `E51-`, `EW3-`);
+    `tablesFrom: 'event'` (Temporary numbers, for events outside the restaurant) or `'floor'` (From Floor, the
+    restaurant's tables: `floor` is the Floor table's id). A Floor table with its own Table QR keeps it (`own: true`, no
+    `code`); the others get a new event QR each (Update Pack 9, D2). Each table keeps when its own card was last printed
+    or sent (Print all and Send all set them on every table) and when its QR was replaced.
   - `menu: { items, own }` (New event, steps 2 and 3): `items: [{ id, price, printers }]`, the dishes from the menu in
     the menu's order (`id` the dish's; `price` in rupees only when changed for the event; `printers` only when picked
     for the event: the kitchen printers' ids, `RESTRODevice.printer.list()`; without it the dish's KOT prints where
@@ -939,12 +962,14 @@ Orders' Midnight.
     - Once it runs over more than a day: **Open only these hours each day** (on), the days ("Fri 13, Sat 14, Sun 15 Nov ·
       closed in between"; more than 4: "Fri 13 – Tue 24 Nov · 12 days") and its two times, which are the start's and
       the end's (`daily`). Off: "Open the whole time, Fri 6:00 PM to Sun 11:00 PM".
-    - **QRs**: One QR per event table (event table numbers, Table 1–12 with + Add, a tap leaving one out or putting it
-      back; or From Floor, the Floor's tables, a tap the same) or One QR for the whole event (what customers can do:
-      Dine-in + Takeaway, Takeaway only or Menu only; then "Customers give name and phone", or for Menu only "No orders,
-      no printers").
-    - **Card preview**: the card as it will print, with the code its QR will get: an event table's ("CARD PREVIEW ·
-      EVENT TABLE 3": its third table, or its first while it has fewer), or the whole event's.
+    - **QRs**: One QR per event table, then **Event tables** (Update Pack 9, D1, below: From Floor or Temporary
+      numbers, both empty to start), or One QR for the whole event (what customers can do: Dine-in + Takeaway, Takeaway
+      only or Menu only; then "Customers give name and phone", or for Menu only "No orders, no printers").
+    - **Card preview**: the card as it will print, with the code its QR will get: with no tables yet "CARD PREVIEW ·
+      NEW EVENT QR" (a sample, "Event table 3"); From Floor, the first table getting a new event QR ("CARD PREVIEW ·
+      TABLE 51 (NEW EVENT QR)"), or with every table keeping its own QR, the first one's card ("TABLE 9 (OWN QR)");
+      Temporary numbers, its third table ("CARD PREVIEW · TABLE W3", or its first while it has fewer); or the whole
+      event's.
     - Next is greyed without a name or a table, and while it ends before it starts or has already ended ("It ends
       before it starts"). **Next: choose the menu** opens step 2. **Cancel**, Back, another pill or closing QR Studio
       leave the form (Back first closes an open calendar or wheels); nothing is kept until the event is created.
@@ -1004,7 +1029,8 @@ Orders' Midnight.
     - **Create event** (greyed while step 1's checks fail, as when its end has passed): the event is kept in
       `restro.events.v1` (synced) with its QRs as the card preview showed them (one per event table, or one for the
       whole event with its mode) and its menu (above), `createdAt` and `createdBy`; then Event QRs shows it picked,
-      with "‹event› created". Nothing is kept before this.
+      with "‹event› created". Nothing is kept before this: the bookings chosen to be cancelled while picking tables on
+      the Floor (EVT2b) are cancelled now, their guests getting the `cancelled` message.
   - Buttons: Test scan · See devices · Reprint · Send · Replace QR · Availability · Edit · End now · Delete for one QR
     for the whole event; Test scan · See devices · Print all · Send all · Availability · Edit · End now · Delete for one
     per event table. End now is greyed before the event starts and after it ends; Delete is greyed once it has had an
@@ -1042,6 +1068,49 @@ Orders' Midnight.
     "Card is fine · hide for 7 days" sets `quietOk`.
   - QR ordering paused by itself (not while the restaurant is closed).
   - Each event paused by itself (Update Pack 6, H3: below).
+
+### Event tables (Update Pack 9, D; EVT1–EVT5)
+
+New event's **Event tables** (one QR per event table) has two choices, both empty to start:
+
+- **From Floor** (the first, picked to begin with; EVT1): "No tables picked yet. Pick tables from any area, or select
+  a whole area." and **Pick tables on the Floor** (blue), with "Tables that already have a QR keep it: from 1 hour
+  before the event it shows the event menu, afterwards the regular menu." under it.
+  - **The Floor picker** (EVT2; `RestroFloor.pickEventTables(opts)`, floor.js): "‹ New event", the title "Event
+    tables", the Floor's area tabs (a blue dot on the areas holding picks), the area's tables (a tap picks or unpicks;
+    picked: the blue ring and tick, as Move / Merge). Bottom left, what is picked ("Table 9, 10, 11, 13 AC hall + all
+    6 tables Terrace · ‹event›"); bottom right **Select whole area** (white with a blue outline: every table in the area
+    on show, a tap again unpicks them) and **Save N tables** (solid blue, greyed with none). Nothing is applied until
+    Save; ‹ New event (or the system's Back) leaves the picks as they were.
+  - **Bookings in the event's time** (EVT2b): a table with an upcoming booking from 1 hour before a session until 1
+    hour after it ends shows an orange "1 booking" tag. Picking it asks first ("Table 9 has a booking during the
+    event", the bookings, "The event runs ‹when›, so Table 9 can't take bookings from ‹time› to ‹time›."): **Don't use
+    this table** · **Cancel the booking** (light red; cancelled when the event is created, the guest getting the
+    `cancelled` message) · **Move the booking** (Pick a table for it, then back to the picker with the table picked).
+    Select whole area asks about each booked table in turn.
+  - **After Save** (EVT3): the picked tables by area ("AC hall · Table 9, 10, 11, 13 · 2 keep their QR · 2 new event
+    QRs"; 4 or more in a row "51 – 56"; "(whole area)"), the summary ("10 tables · 4 use their own QR, 6 get event
+    QRs") and **Edit tables** (the picker again, with these picks), then "From 5:00 PM each day (1 hour before the 6:00
+    PM start) these QRs show the event menu. Event QRs stop working when the event ends."
+  - A dedicated event area is added in Edit layout first (Add area and its tables), then picked with Select whole
+    area.
+- **Temporary numbers** (EVT4), "For events outside the restaurant only": the names card, Prefix (optional, up to 6),
+  Start from and How many (1–99), "Tables will be W1 – W30". These tables are not on the Floor.
+- **QRs** (D2). A Floor table with its own Table QR keeps it: from 1 hour before each session until it ends, that QR
+  shows the event's menu (not Menu by area) and the table's Event order; between sessions and after the event, the
+  regular menu again, with nothing reprinted. A Floor table without a QR, and every temporary number, gets a new event
+  QR card ("Table 51", "Table W3"), made new for every event. Before the event its page says "This event opens today
+  at 6:00 PM" ("tomorrow", "on Fri, 13 Nov"; between a day's sessions "opens again"); after it ends, "This event has
+  ended", with no new orders but **Pay bill** while its bill has something due. A table's own QR scanned after the
+  event shows the regular menu and starts a regular order. The QR link's page does this now where RESTRO runs in the
+  same browser (customer-data.js); **the cloud (Phase 2)** does the same from `restro.events.v1`.
+- **The event's page** in Event QRs lists its tables' event QRs, and for the others "Table 9, 10 keep their own QR: from
+  1 hour before the event it shows the event menu"; Print all, Send all and Test scan are greyed while it has no event
+  QR.
+- A table deleted in Floor › Edit layout leaves the events that haven't ended (asked first, above).
+- `events.js` (`RestroEvents`): `list()`, `sessions(e)` (`[{ from, to }]`, one a day with "Open only these hours each
+  day", cut short by End now), `windows(e)` (from 1 hour before each session until it ends), `floorTables(e)` (the
+  Floor tables' ids), `liveOn(table, now)` (the event whose window is on that table now) and `blocksBooking(table, at)`.
 
 ### Menu design: the 7 templates (Update Pack 7, B; QS7, QS8)
 
@@ -1307,7 +1376,8 @@ menu", "I want them to work as is"): Update Pack 7's customer pages, below. When
 `qr-studio.js` changes, and this page can send the cards already printed on to the new address.
 
 - **The link:** `<restaurant>/T7-<code>` a table (the pill "Table 7"), `TK-` Takeaway, `MN-` the Menu QR, `EV-` a
-  whole event ("Event"), `E3-` an event table ("Event table 3"). Anything else shows "Page not found".
+  whole event ("Event"), `E3-` an event table ("Table 3", as its card; a Floor table's name as it is now). Anything
+  else shows "Page not found".
 - **What it shows, from where** (`customer-data.js`, `RestroCustomerData.read(link)`): the restaurant's name, its menu
   (`menu-data.js`, as on the Counter), what's sold out (`restro.menu.availability.v1`), its menu design
   (`restro.menuDesign.v1`: template, accent colour, logo photo) and, for an event's QR, the event's dishes, prices and
@@ -1385,7 +1455,10 @@ menu", "I want them to work as is"): Update Pack 7's customer pages, below. When
   Wednesday at 11:00 AM." (a weekly day off), each with "You can still look at the menu and prices." and See the
   menu (the menu with no ordering). A QR replaced or deleted: "This QR no longer works. Please ask staff." with no
   pill and no buttons. An event: "This event begins on Fri 13 Nov at 6:00 PM." with its name, or "This event has
-  ended." with its name and date and "Thank you for coming.".
+  ended." with its name and date and "Thank you for coming.". An event table's QR (Update Pack 9, D2): "This event
+  opens today at 6:00 PM." ("tomorrow", "on Fri, 13 Nov", "opens again" between its days), from 1 hour before each
+  session its menu; after it ends "This event has ended." with **Pay bill · ₹798** while the table's bill has
+  something due. A table's own QR in its event's window shows the event (Event tables, above).
 - **Sold out while paying** (E4): Order placed with "Refund ₹168" in its line, the amber note "‹dish› sold out as you
   paid · ₹168 (₹160 + GST) is refunded to your UPI by itself…" and the dish struck through.
 - **Paid while the restaurant is offline** (E5, Pack 5 Pending): the cloud calls the page's `paidOffline(method)` after

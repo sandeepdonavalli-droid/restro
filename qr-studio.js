@@ -23,9 +23,11 @@
 // - Event QRs (Update Pack 6, D–E): restro.events.v1, the restaurant's (synced, the collection 'events'): a list of
 //     { id, name, start, end (ms), daily (true: "Open only these hours each day", the start's time to the end's time on
 //       each day), qrs: 'whole' (one QR for the whole event: code, path '<restaurant>/EV-<code>', mode 'both' (Dine-in +
-//       Takeaway) | 'takeaway' | 'menu') | 'tables' (one QR per event table: tablesFrom 'event' | 'floor', tables
-//       [{ id, name (its number, or the Floor table's name), floor (a Floor table's id), code, path
-//       '<restaurant>/E<name>-<code>', replacedAt, replacedBy, printedAt, printedBy, sentAt, sentBy }]), menu { items
+//       Takeaway) | 'takeaway' | 'menu') | 'tables' (one QR per event table: tablesFrom 'event' (Temporary numbers,
+//       for events outside the restaurant) | 'floor' (From Floor, Update Pack 9, D1), tables [{ id, name (its number,
+//       or the Floor table's name), floor (a Floor table's id), own (true: a Floor table with its own Table QR, which
+//       shows the event menu in the event's window: no code), code, path '<restaurant>/E<name>-<code>', replacedAt,
+//       replacedBy, printedAt, printedBy, sentAt, sentBy }]), menu { items
 //       (dishes from the menu: [{ id, price, printers }], price and printers only when changed for the event), own
 //       (event-only dishes) }, soldOut { ‹dish id›: { at, by } } (Update Pack 7, EV12: the dishes turned off for
 //       this event only), endedAt, endedBy (End now), hadOrders (set once it has an
@@ -34,6 +36,12 @@
 //   An event works only from its start to its end, even outside business hours, and stops by itself; then it shows under
 //   History (owner, 16 Nov 2026). Like a table QR, each event table's QR and the whole event's QR can be reprinted, sent
 //   or replaced (a new code: the old one stops working), and an event table's QR deleted (that table leaves the event).
+//   Event tables from the Floor (Update Pack 9, D): picked on the Floor (RestroFloor.pickEventTables; a table with a
+//   booking in the event's time asks first: Don't use this table · Cancel the booking · Move the booking, the
+//   cancelling done at Create event). From 1 hour before each session until it ends (events.js: the event's window)
+//   their own Table QRs show the event menu and new orders on them are Event orders (counter.js); the event QRs of the
+//   tables with none say when the event opens, and "This event has ended" after, where the bill can still be paid
+//   (customer-pages.js). A table deleted in Edit layout leaves its events (asked first: floor-edit.js).
 // - Menu design (Update Pack 7, B): restro.menuDesign.v1, the restaurant's (synced): { template (the id of one of the 7
 //   templates, customer-menu.js; null until the restaurant picks one: B3, there is no default), accent ('#RRGGBB' for
 //   the buttons, tabs and cart bar, or null: the template's own), logo ({ id, url }: the logo photo, picked from the
@@ -223,9 +231,12 @@
   function loadEvents() { try { const v = JSON.parse(localStorage.getItem(EVENTS_KEY) || '[]'); events = Array.isArray(v) ? v.filter(okEvent) : []; } catch { events = []; } }
   function storeEvents() { try { localStorage.setItem(EVENTS_KEY, JSON.stringify(events)); } catch {} window.RestroSync?.wrote(EVENTS_KEY); changed(); }
   loadEvents();
+  // (its tables with an event QR card: Update Pack 9, D2, a Floor table that has a Table QR keeps it (own, no code))
   const eventTables = e => (e.qrs === 'tables' && Array.isArray(e.tables) ? e.tables.filter(t => t && typeof t.code === 'string') : []);
+  const evAllTables = e => (e.qrs === 'tables' && Array.isArray(e.tables) ? e.tables.filter(t => t && (typeof t.code === 'string' || t.own === true)) : []);
   const eventCodes = () => events.flatMap(e => (e.qrs === 'tables' ? eventTables(e).map(t => t.code) : [e.code])).filter(Boolean);
-  const eventTableLabel = t => `Event table ${t.floor ? floor().tables.find(x => x.id === t.floor)?.name ?? t.name : t.name}`;
+  // (Update Pack 9, EVT3, EVT4: "Table 51" (a Floor table), "Table W3" (a temporary number); EVT1's sample "Event table 3")
+  const eventTableLabel = t => (t.sample ? 'Event table 3' : `Table ${t.floor ? floor().tables.find(x => x.id === t.floor)?.name ?? t.name : t.name}`);
   // Its sessions: one from its start to its end; with "Open only these hours each day", one a day from the start's time
   // to the end's time (past midnight: on into the next day)
   function sessions(e) {
@@ -297,7 +308,7 @@
     if (marked) storeEvents();
   }
   const dishCount = e => (Array.isArray(e.menu?.items) ? e.menu.items.length : 0) + (Array.isArray(e.menu?.own) ? e.menu.own.length : 0);
-  const tablesWords = e => { const n = eventTables(e).length; return e.tablesFrom === 'floor' ? `${plural(n, 'table')} from Floor` : `${n} event ${n === 1 ? 'table' : 'tables'}`; };
+  const tablesWords = e => { const n = evAllTables(e).length; return e.tablesFrom === 'floor' ? `${plural(n, 'table')} from Floor` : `${n} event ${n === 1 ? 'table' : 'tables'}`; };
   // The line on its card in the list: "One QR · Dine-in + Takeaway · 38 orders · ₹21,460"; "12 event tables · 29 dishes"
   function infoLine(e) {
     const o = ordersOf(e), parts = e.qrs === 'tables' ? [tablesWords(e), dishCount(e) ? plural(dishCount(e), 'dish', 'dishes') : ''] : ['One QR', (MODES[e.mode] || MODES.both).label];
@@ -822,10 +833,10 @@
   function eventTools(e, s) {
     const why = !online() ? 'Needs internet' : '', tables = e.qrs === 'tables', had = hasOrders(e), live = s.state === 'live', ended = s.state === 'ended';
     const ordering = live && s.open && (tables || e.mode !== 'menu');
-    return [btn('', 'Test scan', () => openPop('test', { event: e.id }), 'scan', { off: ended || !online(), why: ended ? '' : why }),
+    return [btn('', 'Test scan', () => openPop('test', { event: e.id }), 'scan', { off: ended || (tables && !eventTables(e).length) || !online(), why: ended ? '' : why }),
       btn('', 'See devices', () => openPop('devices', { event: e.id }), 'monitor', { off: !ordering }),
-      btn('tint', tables ? 'Print all' : 'Reprint', () => printEvent(e), 'print', { off: ended }),
-      btn('', tables ? 'Send all' : 'Send', () => openPop('send', { event: e.id }), 'send', { off: ended || !online(), why: ended ? '' : why }),
+      btn('tint', tables ? 'Print all' : 'Reprint', () => printEvent(e), 'print', { off: ended || (tables && !eventTables(e).length) }),
+      btn('', tables ? 'Send all' : 'Send', () => openPop('send', { event: e.id }), 'send', { off: ended || (tables && !eventTables(e).length) || !online(), why: ended ? '' : why }),
       tables ? null : btn('', 'Replace QR', () => openPop('replace-event', { event: e.id }), 'replace', { off: ended }),
       btn(view.evAvail === e.id && live ? 'tint' : '', 'Availability', () => { view.evAvail = view.evAvail === e.id ? null : e.id; render(); }, 'check', { off: !live, pressed: live ? String(view.evAvail === e.id) : null }),
       btn('', 'Edit', () => toast('Coming soon', null, null), 'edit', { off: ended }),
@@ -910,9 +921,12 @@
       : s.open ? el('span', { class: 'live' }, el('i'), 'Live') : el('span', {}, `Opens ${daysApart(now, s.next) === 0 ? '' : `${dayWords(s.next)} `}${hour(s.next)}`);
     const opens = t => (ended ? {} : { tabindex: '0', 'aria-label': eventTableLabel(t), onclick: () => openPop('etable', { event: e.id, table: t.id }),
       onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openPop('etable', { event: e.id, table: t.id }); } } });
+    // (Update Pack 9, D2: the Floor tables that keep their own Table QR, which shows the event menu from 1 hour before)
+    const own = evAllTables(e).filter(t => t.own).map(t => tableMark(t));
     return el('div', { class: 'qrs-evtables' },
       el('div', { class: 'qrs-evhead' }, el('div', {}, el('b', {}, e.name), el('span', {}, `${datesText(e, true)} · Order type: Event`)),
         el('span', { class: 'qrs-evhead-chip' }, `${tablesWords(e)} · ${plural(tables.length, 'QR')}`)),
+      own.length ? el('p', { class: 'qrs-evown' }, el('b', {}, `Table ${runsText(own)}`), ` ${own.length === 1 ? 'keeps its' : 'keep their'} own QR: from 1 hour before the event it shows the event menu`) : null,
       el('div', { class: 'qrs-evgrid', role: 'list' }, tables.map(t => el('div', { class: `qrs-etcard${ended ? '' : ' tap'}`, role: 'listitem', ...opens(t) },
         el('span', { class: 'qrs-etqr' }, qrSvg(`https://${HOST}/${t.path}`, tableMark(t), KINDS.event.accent)), el('b', {}, eventTableLabel(t)), sub.cloneNode(true)))));
   }
@@ -933,29 +947,50 @@
   }
   // ---------- New event, step 1 (Update Pack 6, E: EV3, EV3b, EV3c, EV3d): details, and its tables or its one QR ----------
   // The draft while the form is open: name; start and end (ms); daily ("Open only these hours each day", shown once it
-  // runs over more than a day, on as EV3; its two times are the start's and the end's); qrs 'tables' | 'whole'; tables
-  // from 'event' (numbers [{ n, on }]: Table 1–12, + Add; a tap leaves one out or puts it back) or 'floor' (off: the
-  // Floor tables left out); mode 'both' | 'takeaway' | 'menu'; the codes its QRs will get (on the card preview); pick:
-  // the field whose picker is open; cal: the month its calendar shows. Then step 2, the menu (EV4–EV6: menu), and step
-  // 3, the printers (EV8: prn); Create event keeps the event (nothing is kept before).
+  // runs over more than a day, on as EV3; its two times are the start's and the end's); qrs 'tables' | 'whole'; its
+  // tables (Update Pack 9, D1), both starting empty: from 'floor' (picks: the Floor tables picked on the Floor, EVT2;
+  // cancel: { ‹table id›: [booking ids] } the bookings to cancel on them, at Create event) or 'event' (temporary numbers:
+  // names { prefix, start, count }, EVT4); mode 'both' | 'takeaway' | 'menu'; the codes its QRs will get (on the card
+  // preview); pick: the field whose picker is open; cal: the month its calendar shows. Then step 2, the menu (EV4–EV6:
+  // menu), and step 3, the printers (EV8: prn); Create event keeps the event (nothing is kept before).
   let form = null;
   const HOUR = 36e5;
   function openForm() {
     if (askTemplate()) return;
     const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1).getTime();
-    form = { name: '', start, end: start + 4 * HOUR, daily: true, qrs: 'tables', from: 'event', numbers: Array.from({ length: 12 }, (_, i) => ({ n: i + 1, on: true })),
-      off: new Set(), mode: 'both', code: null, codes: new Map(), pick: null, cal: null, step: 1, menu: { picked: new Set(), changes: new Map(), own: [], cat: null } };
+    form = { name: '', start, end: start + 4 * HOUR, daily: true, qrs: 'tables', from: 'floor', picks: [], cancel: {}, names: { prefix: '', start: '1', count: '' },
+      mode: 'both', code: null, codes: new Map(), pick: null, cal: null, step: 1, menu: { picked: new Set(), changes: new Map(), own: [], cat: null } };
     form.code = newCode(); pop = null; render(); loadKitchen();
   }
   function closeForm() { form = null; render(); }
   const multiDay = () => form.end - form.start > DAY;
   const formCodes = () => (form ? [form.code, ...form.codes.values()].filter(Boolean) : []);
   const codeFor = key => { if (!form.codes.has(key)) form.codes.set(key, newCode()); return form.codes.get(key); };
-  // Its tables as they will be: the event table numbers ticked, or the Floor tables not left out
+  // Its tables as they will be (Update Pack 9, D1, D2): the Floor tables picked, in the Floor's order (one that has a Table
+  // QR keeps it: own, no code; the others get a new event QR card), or the temporary numbers ("W1" … "W30")
   function formTables() {
     const path = (name, code) => `${slug()}/E${String(name).replace(/[^A-Za-z0-9]+/g, '')}-${code}`;
-    if (form.from === 'floor') return floor().tables.filter(t => !form.off.has(t.id)).map(t => { const code = codeFor(t.id); return { id: t.id, name: t.name, floor: t.id, code, path: path(t.name, code) }; });
-    return form.numbers.filter(x => x.on).map(x => { const code = codeFor(`n${x.n}`); return { id: `n${x.n}`, name: String(x.n), code, path: path(x.n, code) }; });
+    if (form.from === 'floor') {
+      const picked = new Set(form.picks);
+      return floor().tables.filter(t => picked.has(t.id)).map(t => (qrOfTable(t.id) ? { id: t.id, name: t.name, floor: t.id, own: true }
+        : (code => ({ id: t.id, name: t.name, floor: t.id, code, path: path(t.name, code) }))(codeFor(t.id))));
+    }
+    return tempNames().map((name, i) => { const code = codeFor(`n:${name}`); return { id: `n${i + 1}`, name, code, path: path(name, code) }; });
+  }
+  // The temporary numbers (EVT4): the prefix as typed (up to 6), from the number to start at, how many (1–99)
+  function namesOf(n) {
+    const prefix = String(n.prefix || '').replace(/\s+/g, ' ').trim().slice(0, 6), from = /^\d{1,4}$/.test(String(n.start).trim()) ? Number(n.start) : NaN, count = /^\d{1,2}$/.test(String(n.count).trim()) ? Number(n.count) : NaN;
+    return { prefix, from, count, ok: Number.isFinite(from) && Number.isFinite(count) && count > 0 };
+  }
+  const tempNames = () => { const p = namesOf(form.names); return p.ok ? Array.from({ length: p.count }, (_, i) => `${p.prefix}${p.from + i}`) : []; };
+  // "9, 10, 11, 13"; 4 or more numbers in a row: "51 – 56" (EVT3)
+  function runsText(names) {
+    const out = [], num = x => /^\d+$/.test(x);
+    for (let i = 0; i < names.length;) {
+      let j = i; while (j + 1 < names.length && num(names[j]) && num(names[j + 1]) && Number(names[j + 1]) === Number(names[j]) + 1) j++;
+      if (j - i >= 3) { out.push(`${names[i]} – ${names[j]}`); i = j + 1; } else { out.push(names[i]); i++; }
+    }
+    return out.join(', ');
   }
   const formEvent = () => ({ name: form.name.trim(), start: form.start, end: form.end, daily: multiDay() && form.daily, qrs: form.qrs, mode: form.mode, path: `${slug()}/${KINDS.event.prefix}-${form.code}` });
   // What stops Next: no name; it ends before it starts, or its end has passed; no table
@@ -1007,16 +1042,9 @@
         field('dailyFrom', 'clock', clock(f.start), !f.daily), el('span', { class: 'qrs-to' }, 'to'), field('dailyTo', 'clock', clock(f.end), !f.daily)) : null,
       lab('QRs'), seg('qrs', [['tables', 'One QR per event table'], ['whole', 'One QR for the whole event']], f.qrs, id => { f.qrs = id; })];
     if (tables) {
-      const list = formTables(), n = list.length;
-      const chip = (text, on, tap) => el('button', { type: 'button', class: `qrs-tchip${on ? '' : ' off'}`, 'aria-pressed': String(on), onclick: () => { tap(); f.pick = null; render(); } }, text);
-      const chips = f.from === 'floor' ? floor().tables.map(t => chip(tableLabel(t.name), !f.off.has(t.id), () => { f.off.has(t.id) ? f.off.delete(t.id) : f.off.add(t.id); }))
-        : [...f.numbers.map(x => chip(tableLabel(x.n), x.on, () => { x.on = !x.on; })),
-          el('button', { type: 'button', class: 'qrs-tchip add', onclick: () => { f.numbers.push({ n: Math.max(0, ...f.numbers.map(x => x.n)) + 1, on: true }); f.pick = null; render(); } }, '+ Add')];
       left.push(el('p', { class: 'qrs-fdesc' }, 'Per table: the table is set by the QR, nobody types it. Whole event: no tables; customers give name and phone, and the KOT shows the name.'),
-        el('p', { class: 'qrs-flab tables' }, 'Event tables'), seg('from', [['event', 'Event table numbers'], ['floor', 'From Floor']], f.from, id => { f.from = id; }),
-        el('div', { class: 'qrs-tchips' }, chips),
-        el('p', { class: 'qrs-fsum' }, f.from === 'floor' ? `${plural(n, 'Floor table')} · ${plural(n, 'QR')}. These QRs are only for this event; your table QRs keep working.`
-          : `${n} event ${n === 1 ? 'table' : 'tables'} · ${plural(n, 'QR')}. These numbers are only for this event; they don’t change your Floor.`));
+        el('p', { class: 'qrs-flab tables' }, 'Event tables'), seg('from', [['floor', 'From Floor'], ['event', 'Temporary numbers']], f.from, id => { f.from = id; }),
+        ...(f.from === 'floor' ? floorPart(multi) : namesPart()));
     } else {
       const radio = (id, title, text) => el('button', { type: 'button', role: 'radio', class: `qrs-rcard${f.mode === id ? ' on' : ''}`, 'aria-checked': String(f.mode === id), onclick: () => { f.mode = id; f.pick = null; render(); } },
         el('span', { class: 'qrs-radio', 'aria-hidden': 'true' }), el('span', { class: 'qrs-rcard-t' }, el('b', {}, title), el('span', {}, text)));
@@ -1034,11 +1062,65 @@
       el('div', { class: 'qrs-nev', onclick: ev => { if (f.pick && !ev.target.closest?.('.qrs-fpop, .qrs-field')) { f.pick = null; render(); } } },
         el('div', { class: 'qrs-nev-l' }, left), previewEl())];
   }
-  // The card preview (EV3: "CARD PREVIEW · EVENT TABLE 3", its third table, or its first while it has fewer)
+  // Event tables from the Floor (Update Pack 9, D1): none yet (EVT1), "No tables picked yet." and Pick tables on the Floor;
+  // picked (EVT3), area by area what keeps its QR and what gets a new event QR, how many, and Edit tables. Both open the
+  // Floor to pick them (EVT2: floor.js); nothing changes here until its Save.
+  function floorPart(multi) {
+    const f = form, list = formTables();
+    if (!list.length) return [el('div', { class: 'qrs-ftc empty' }, el('p', {}, 'No tables picked yet. Pick tables from any area, or select a whole area.'), btn('blue', 'Pick tables on the Floor', pickOnFloor, 'cal')),
+      el('p', { class: 'qrs-fsum' }, 'Tables that already have a QR keep it: from 1 hour before the event it shows the event menu, afterwards the regular menu.')];
+    const rows = floor().areas.map(a => {
+      const mine = list.filter(t => a.tables.some(x => x.id === t.floor)); if (!mine.length) return null;
+      const own = mine.filter(t => t.own).length, fresh = mine.length - own;
+      const right = !fresh ? (own === 1 ? 'keeps its QR' : 'keep their QR') : !own ? plural(fresh, 'new event QR') : `${own} keep${own === 1 ? 's its' : ' their'} QR · ${plural(fresh, 'new event QR')}`;
+      return el('div', { class: 'qrs-ftrow' }, el('b', {}, a.name), el('span', {}, `Table ${runsText(mine.map(t => t.name))}${mine.length === a.tables.length && mine.length > 1 ? ' (whole area)' : ''}`), el('em', {}, right));
+    });
+    const own = list.filter(t => t.own).length, fresh = list.length - own;
+    const how = [own ? (own === 1 ? '1 uses its own QR' : `${own} use their own QR`) : '', fresh ? (fresh === 1 ? '1 gets an event QR' : `${fresh} get event QRs`) : ''].filter(Boolean).join(', ');
+    const note = `From ${clock(f.start - HOUR)}${multi && f.daily ? ' each day' : ''} (1 hour before the ${clock(f.start)} start) these QRs show the event menu.${fresh ? ' Event QRs stop working when the event ends.' : ''}`;
+    return [el('div', { class: 'qrs-ftc' }, el('div', { class: 'qrs-ftrows' }, rows),
+      el('div', { class: 'qrs-ftsum' }, el('p', {}, el('b', {}, plural(list.length, 'table')), ` · ${how}`), btn('line', 'Edit tables', pickOnFloor, 'cal'))),
+    el('p', { class: 'qrs-fsum' }, note)];
+  }
+  // Temporary numbers (EVT4), for events outside the restaurant: the Names card (Prefix, Start from, How many → "W1 – W30");
+  // they don't change the Floor
+  function namesPart() {
+    const n = form.names, field = (id, label, key, cls, mode, max) => el('label', { class: `qrs-nf ${cls}` }, el('small', {}, label),
+      el('input', { id, class: 'qrs-nin', value: n[key], maxlength: String(max), inputmode: mode, autocomplete: 'off', spellcheck: 'false', ...(key === 'prefix' ? { placeholder: 'e.g. E, T, VIP' } : {}),
+        oninput: e => { n[key] = e.target.value; paintNames(); } }));
+    return [el('div', { class: 'qrs-ftc names' },
+      el('div', { class: 'qrs-nrow' }, field('qrs-npre', 'Prefix (optional)', 'prefix', 'pre', 'text', 6), field('qrs-nfrom', 'Start from', 'start', 'from', 'numeric', 4),
+        field('qrs-ncount', 'How many', 'count', 'count', 'numeric', 2), el('div', { class: 'qrs-nwill' }, el('small', {}, 'Tables will be'), el('b', {}, willText()))),
+      el('span', { class: 'qrs-nchip' }, 'For events outside the restaurant only')),
+    el('p', { class: 'qrs-fsum qrs-nsum' }, namesSum())];
+  }
+  const willText = () => { const t = tempNames(); return !t.length ? '—' : t.length === 1 ? t[0] : `${t[0]} – ${t.at(-1)}`; };
+  const namesSum = () => { const k = tempNames().length; return k ? `${k} event ${k === 1 ? 'table' : 'tables'} · ${plural(k, 'new event QR')}. They don’t change your Floor.` : 'They don’t change your Floor.'; };
+  // (typing a name: the line, the card and Next change in place, so the field keeps its letters and the keyboard stays)
+  function paintNames() {
+    const box = root?.querySelector('.qrs-ftc.names'); if (!box || !form) return;
+    box.querySelector('.qrs-nwill b').textContent = willText();
+    const sum = root.querySelector('.qrs-nsum'); if (sum) sum.textContent = namesSum();
+    paintForm();
+  }
+  // The Floor, to pick the event's tables (EVT2: floor.js), then back here with them
+  function pickOnFloor() {
+    const f = form; if (!f || !window.RestroFloor?.pickEventTables) return;
+    f.pick = null;
+    window.RestroFloor.pickEventTables({ name: f.name.trim(), start: f.start, end: f.end, daily: multiDay() && f.daily, picks: [...f.picks], cancel: JSON.parse(JSON.stringify(f.cancel || {})),
+      onSave: (ids, cancel) => { if (form !== f) return; f.picks = [...ids]; f.cancel = cancel || {}; render(); } });
+  }
+  // The card preview (EV3, Update Pack 9): nothing picked yet, a sample new event QR (EVT1); the Floor's tables, the first
+  // that gets a new event QR (EVT3: "TABLE 51 (NEW EVENT QR)"), or, every one keeping its QR, the first one's own card;
+  // temporary numbers, the third (EVT4: "TABLE W3"), or the first while there are fewer
   function previewEl() {
-    const list = form.qrs === 'tables' ? formTables() : null, t = list ? list[2] || list[0] || null : null;
-    return el('div', { class: 'qrs-nev-r' }, el('p', { class: 'qrs-plab' }, t ? `CARD PREVIEW · ${eventTableLabel(t).toUpperCase()}` : 'CARD PREVIEW'),
-      el('div', { class: 'qrs-evbox prev' }, list && !t ? null : eventCardEl(formEvent(), t)));
+    const wrap = (label, card) => el('div', { class: 'qrs-nev-r' }, el('p', { class: 'qrs-plab' }, label), el('div', { class: 'qrs-evbox prev' }, card));
+    if (form.qrs !== 'tables') return wrap('CARD PREVIEW', eventCardEl(formEvent()));
+    const list = formTables(), fresh = list.filter(t => t.code);
+    if (!list.length) return wrap('CARD PREVIEW · NEW EVENT QR', eventCardEl(formEvent(), { sample: true, name: '3', path: `${slug()}/E3-${codeFor('sample')}` }));
+    if (!fresh.length) { const r = qrOfTable(list[0].floor); return wrap(`CARD PREVIEW · ${tableLabel(list[0].name).toUpperCase()} (OWN QR)`, r ? cardEl(r) : null); }
+    const t = form.from === 'floor' ? fresh[0] : list[2] || list[0];
+    return wrap(`CARD PREVIEW · ${eventTableLabel(t).toUpperCase()}${form.from === 'floor' ? ' (NEW EVENT QR)' : ''}`, eventCardEl(formEvent(), t));
   }
   // (typing the name: only the card preview and Next change, so the field keeps its letters and the keyboard stays)
   function paintForm() {
@@ -1178,6 +1260,12 @@
     if (f.qrs === 'whole') Object.assign(e, { mode: f.mode, code: f.code, path: base.path });
     else Object.assign(e, { tablesFrom: f.from, tables: formTables() });
     events.push(e); storeEvents();
+    // (EVT2b: a booking staff chose to cancel on a table picked goes now, its guest messaged; only if it is still on that
+    // table, so one moved meanwhile is kept)
+    const B = window.RestroBookings;
+    if (f.qrs === 'tables' && f.from === 'floor') for (const [tid, ids] of Object.entries(f.cancel || {})) if (f.picks.includes(tid)) for (const b of ids) {
+      const r = B?.reservation?.(b); if (r?.status === 'upcoming' && (r.tables || []).includes(tid)) { B.cancel(b); B.message?.('cancelled', b); }
+    }
     form = null; pop = null; view.evTab = 'events'; view.evPick.events = e.id; render();
     toast(`${e.name} created`);
   }
@@ -2071,7 +2159,7 @@
   function render() {
     if (!dialog.open) return;
     // (a field being typed in keeps the typing: Search table, New event's name)
-    const st = ordering(), scroll = root?.querySelector('.qrs-scroll')?.scrollTop || 0, typing = ['.qrs-search input', '.qrs-nev .qrs-input'].find(q => document.activeElement?.matches?.(q));
+    const st = ordering(), scroll = root?.querySelector('.qrs-scroll')?.scrollTop || 0, typing = ['.qrs-search input', '.qrs-nev .qrs-input', '#qrs-npre', '#qrs-nfrom', '#qrs-ncount'].find(q => document.activeElement?.matches?.(q));
     const chipX = root?.querySelector('.qrs-chipline')?.scrollLeft ?? null;
     const { tables } = floor();
     if (view.page === 'table' && !records.some(r => r.id === view.selected && r.kind === 'table' && tables.some(t => t.id === r.table))) view.selected = tables.map(t => qrOfTable(t.id)).find(Boolean)?.id || null;
@@ -2223,9 +2311,17 @@
       if (n) store();
       return n;
     },
-    // a table deleted in Edit layout: its QR switched off (B7)
+    // a table deleted in Edit layout: its QR switched off (B7), and it leaves the events that haven't ended, so its event
+    // QR stops working (Update Pack 9, B5: Edit layout asked first) → how many QRs were switched off
     tablesGone(ids) {
-      load(); const gone = records.filter(r => r.kind === 'table' && ids.includes(r.table)); if (!gone.length) return 0;
+      load(); loadEvents();
+      let left = 0;
+      for (const e of events) if (e.qrs === 'tables' && e.tablesFrom === 'floor' && isOn(e) && Array.isArray(e.tables)) {
+        const keep = e.tables.filter(t => !ids.includes(t && (t.floor || t.id)));
+        if (keep.length !== e.tables.length) { e.tables = keep; left++; }
+      }
+      if (left) storeEvents();
+      const gone = records.filter(r => r.kind === 'table' && ids.includes(r.table)); if (!gone.length) return 0;
       records = records.filter(r => !gone.includes(r)); for (const r of gone) window.RestroSync?.removed('qr', r.id);
       store(); return gone.length;
     },

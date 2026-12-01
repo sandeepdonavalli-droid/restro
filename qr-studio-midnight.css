@@ -412,6 +412,25 @@ html[data-app-theme="midnight"] .qr-studio-app .qrs-cat .qrs-switch{background:#
 html[data-app-theme="midnight"] .qr-studio-app .qrs-cat .qrs-switch.on{background:#22A06B!important}
 html[data-app-theme="midnight"] .qr-studio-app .qrs-banote{background:#162B54;color:#8FB2FF}
 html[data-app-theme="midnight"] .qr-studio-app .qrs-pop.byarea .qrs-pbar .qrs-btn:not(.blue){border:calc(1.5 * var(--fu)) solid #28344C!important}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-ftc{border:1px solid #28344C;background:#121B2D}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-ftc.empty>p{color:#C5CEDD}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-ftc .qrs-btn.blue{border:calc(1.5 * var(--fu)) solid #2A62C6!important}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-ftrow+.qrs-ftrow{box-shadow:inset 0 1px 0 rgba(255,255,255,0.16)}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-ftrow b{color:#F1F4FA}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-ftrow span{color:#F1F4FA}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-ftrow em{color:#8FB2FF}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-ftsum>p{color:#A3ADBF}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-ftsum>p b{color:#F1F4FA}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-nf small{color:#8D97AB}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-nin{border-bottom:calc(2 * var(--fu)) solid #28344C;color:#F1F4FA}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-nin:focus{border-bottom-color:#2F6FDE}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-nin::placeholder{color:#7A869C}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-nwill{background:#162B54}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-nwill small{color:#8D97AB}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-nwill b{color:#8FB2FF}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-nchip{background:#1B2539;color:#C5CEDD}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-evown{color:#A3ADBF}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-evown b{color:#F1F4FA}
 /* ----- exact colours where a Light colour turns two ways ----- */
 html[data-app-theme="midnight"] .qr-studio-app .qrs-pill.on,html[data-app-theme="midnight"] .qr-studio-app .qrs-chip.on,html[data-app-theme="midnight"] .qr-studio-app .qrs-pick.on,html[data-app-theme="midnight"] .qr-studio-app .qrs-help.on,html[data-app-theme="midnight"] .qr-studio-app .qrs-mcat.on{color:#0B1220!important}
 html[data-app-theme="midnight"] .qr-studio-app .qrs-pill.on .qrs-pill-i,html[data-app-theme="midnight"] .qr-studio-app .qrs-mcat.on small{color:#0B1220}

@@ -56,7 +56,9 @@ LINE = {
   '#292524': '#E9EEF8', '#1C1917': '#E9EEF8', '#1E4FB8': '#2F6FDE', '#2F6FE4': '#2F6FDE', '#2F6FDE': '#2F6FDE', '#0F766E': '#0F766E',
   '#16A34A': '#16A34A', '#DC2626': '#DC2626', '#D92D20': '#D92D20', '#B91C1C': '#B91C1C', '#FFFFFF': '#121B2D',
   # (Update Pack 7, QS8: the QR switch's line, the ‹ › buttons' line, an empty photo square's line)
-  '#DFDDDA': '#2F384A', '#DDDCDA': '#2A3140', '#E2E0DD': '#28344C'}
+  '#DFDDDA': '#2F384A', '#DDDCDA': '#2A3140', '#E2E0DD': '#28344C',
+  # (Update Pack 9, EVT1: the Event tables card's line)
+  '#ECEDEE': '#28344C'}
 
 # ---------- what stays as it is (L1): the printed card's preview, the QR codes on white, and the customers' menu in
 # Menu design's phones (it looks the same whatever the tablet's theme: B1) ----------

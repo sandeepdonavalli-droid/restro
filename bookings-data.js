@@ -11,6 +11,9 @@
 // at least 2 hours apart). A reservation always has a table. Upcoming → Seated → Completed (its bill paid, the table
 // freed); or Cancelled / No-show. The area's pill on the Floor shows a calendar badge from 30 minutes before until the
 // party is seated or the booking cancelled; 15 minutes after the time with no arrival it is Running late.
+// Event tables (Update Pack 9, D4): a table picked for an event takes no booking from 1 hour before each of the event's
+// sessions until 1 hour after it ends (Pick a table shows it faded, "Event"), and the suggestions leave it; seating guests
+// there now is never stopped (events.js).
 // Waitlist (D): name alone is enough (phone and pager optional). Waiting → Notified → Seated / Left / No-show; Remove asks
 // No-show or Left and can be undone (Put back); the pager frees when it is docked.
 // Messages (A3, A4): Notify sends at once, on the restaurant's channel; the booking confirmation as soon as a reservation
@@ -93,6 +96,9 @@
   // within the next 2 hours, who is at it now: 'maybe' (occupied, its bill already printed) or 'busy' (occupied). A
   // booking further out only looks at the bookings. fits: it seats the party on its own.
   // (lock: seating someone now, D B11: only a booking's lock holds a table, from 1 hour before it to 2 hours after: C1)
+  // (Update Pack 9, D4: an event's table takes no booking from 1 hour before the event until 1 hour after it ends:
+  // 'event', with the event; seating someone there now is never stopped, the table only marked `event` so that the
+  // auto-pick and the waitlist's Potential table leave it: events.js)
   const SOON = 2 * HOUR;
   function tablesFor({ at, guests, except = null, now = Date.now(), lock = false }) {
     const plan = window.RestroFloor?.tables || [], soon = at - now <= SOON, out = new Map(), held = new Map();
@@ -101,8 +107,9 @@
     if (soon) for (const h of seatedHolds(now)) for (const t of h.tables) if (!held.has(t)) held.set(t, { tables: h.tables, at: h.at, bill: false });
     for (const t of plan) {
       const b = lock ? res.filter(r => r.id !== except && r.tables.includes(t.id) && locks(r, at)).sort((p, q) => p.at - q.at)[0] || null : bookedAt(t.id, at, except), o = held.get(t.id);
-      const state = b ? 'booked' : o ? (o.bill ? 'maybe' : 'busy') : 'free';
-      out.set(t.id, { ...t, state, booking: b ? copy(b) : null, order: o ? { tables: o.tables, at: o.at, bill: o.bill } : null, fits: t.seats >= guests });
+      const ev = lock ? window.RestroEvents?.liveOn?.(t.id, at) || null : window.RestroEvents?.blocksBooking?.(t.id, at) || null;
+      const state = b ? 'booked' : ev && !lock ? 'event' : o ? (o.bill ? 'maybe' : 'busy') : 'free';
+      out.set(t.id, { ...t, state, booking: b ? copy(b) : null, order: o ? { tables: o.tables, at: o.at, bill: o.bill } : null, fits: t.seats >= guests, event: ev ? { id: ev.id, name: ev.name } : null });
     }
     return out;
   }
@@ -116,7 +123,7 @@
   // The fewest free tables next to each other that seat the party (then the fewest spare seats; then the floor plan's
   // order), up to 6 tables; or null
   function joinFor(list, guests) {
-    const free = list.filter(t => t.state === 'free'), order = new Map(free.map((t, i) => [t.id, i]));
+    const free = list.filter(t => t.state === 'free' && !t.event), order = new Map(free.map((t, i) => [t.id, i]));
     let level = free.map(t => [t]);
     for (let k = 2; k <= 6 && level.length; k++) {
       const seen = new Set(), next = [];
@@ -141,7 +148,8 @@
   function areaFor(areaId, all, guests) {
     const list = [...all.values()].filter(t => t.area === areaId);
     const free = list.filter(t => t.state === 'free' && t.fits), maybe = list.filter(t => t.state === 'maybe' && t.fits);
-    const exact = free.find(t => t.seats === guests), bigger = [...free].sort((p, q) => p.seats - q.seats)[0];
+    // (Update Pack 9, D4: never an event's table)
+    const cand = free.filter(t => !t.event), exact = cand.find(t => t.seats === guests), bigger = [...cand].sort((p, q) => p.seats - q.seats)[0];
     let pick = exact ? { tables: [exact.id], kind: 'exact' } : bigger ? { tables: [bigger.id], kind: 'bigger' } : null, join = 0;
     if (!pick) { const j = joinFor(list, guests); if (j) { join = j.length; pick = { tables: j.map(t => t.id), kind: 'join' }; } }
     return { id: areaId, free: free.length, maybe: maybe.length, join, pick, seats: pick ? pick.tables.reduce((n, id) => n + (all.get(id)?.seats || 0), 0) : 0 };

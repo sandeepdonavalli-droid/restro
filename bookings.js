@@ -905,7 +905,8 @@
     const all = B()?.tablesFor?.({ at: now, guests, now, lock: true }) || new Map(), areas = F()?.areas?.() || [], mine = except ? B()?.waiting?.(except) : null;
     const ahead = (B()?.waitlist?.() || []).filter(w => activeW(w) && w.id !== except && bizKey(w.addedAt) === today() && (!mine || w.addedAt < mine.addedAt));
     const frees = t => (t.state === 'free' ? 0 : t.state === 'maybe' ? FREES.bill : Math.max(FREES.least, FREES.meal - Math.floor((now - (t.order?.at || now)) / MIN)));
-    const fit = [...all.values()].filter(t => t.fits && t.state !== 'booked').map(t => ({ ...t, in: frees(t), bill: t.state === 'maybe', since: t.order?.at || now, areaName: areas.find(a => a.id === t.area)?.name || '' })).sort((a, b) => a.in - b.in);
+    // (Update Pack 9, D4: an event's table, from 1 hour before the event until it ends, isn't suggested)
+    const fit = [...all.values()].filter(t => t.fits && t.state !== 'booked' && !t.event).map(t => ({ ...t, in: frees(t), bill: t.state === 'maybe', since: t.order?.at || now, areaName: areas.find(a => a.id === t.area)?.name || '' })).sort((a, b) => a.in - b.in);
     const at = (list, before) => (list.length ? list[Math.min(before, list.length - 1)].in + (before >= list.length ? FREES.meal * Math.ceil((before + 1 - list.length) / list.length) : 0) : null);
     const per = { any: at(fit, ahead.length) }, first = { any: fit[0] || null };
     for (const a of areas) { const list = fit.filter(t => t.area === a.id); per[a.id] = at(list, ahead.filter(w => w.area === a.id || w.area === 'any').length); first[a.id] = list[0] || null; }

@@ -9,13 +9,17 @@
 // - Bottom: the legend with its counts (the whole area, all its pages), Guests now and Due here.
 // - Tap a free table: the Counter, that table, Dine-in. A busy one: its order. A reserved one, one paid by QR: their
 //   pop-ups. Long-press: Move / Merge (section E).
+// - A table in an event's window (from 1 hour before each session until it ends: events.js) wears the blue Event tag
+//   (Update Pack 9, D4, EVT5); new orders on it are Event orders (counter.js).
 // Other ways it opens (the same Floor): Pick a table for a reservation and Seat now (C3, D: bookings.js), Move / Merge
-// and Move items (E). Light theme only for now (Midnight later). Sizes are the design's pixels on the 1920 x 1080 screen
-// (--fu, launcher.css).
+// and Move items (E), New event's Event tables (Update Pack 9, D1, EVT2, EVT2b: QR Studio). Light theme only for now
+// (Midnight later). Sizes are the design's pixels on the 1920 x 1080 screen (--fu, launcher.css).
 (() => {
   const dialog = document.querySelector('#floor-dialog');
   if (!dialog) return;
   const icon = (name, cls = '') => window.RestroFloorIcons?.svg(name, cls) || document.createElement('span');
+  // (Update Pack 9, EVT2, EVT2b, EVT5: an event's calendar with a star, the Event order type's icon, order-type-icons.js)
+  const evIcon = (cls = '') => window.RestroOrderTypeIcons?.svg('event', `fi fi-ev ${cls}`.trim()) || icon('calendar', cls);
   const MIN = 60000;
 
   // ---------- the floor plan (floor-plan.js: the one set in Edit layout, or floor-data.js's sample) ----------
@@ -68,6 +72,10 @@
   // (C3) mode 'reserve': the booking being placed ({ back, who, guests, at, except, when, tables, area, picked, join,
   // onPick }) and the tables picked on the Floor so far
   let res = null, chosen = [];
+  // (Update Pack 9, D1: EVT2, EVT2b) mode 'evpick': New event's tables, picked on the Floor ({ name, sessions, sel (the
+  // tables picked), cancel ({ ‹table›: [booking ids] }: to cancel at Create event), queue (tables still to pick, one with a
+  // booking in the event's time asking first), ask ({ table }: that question), onSave, onBack })
+  let ev = null;
   const pageOf = {};               // the page each area is on
   try { const saved = localStorage.getItem('restro.floor.area.v1'); if (areaById.has(saved)) areaId = saved; } catch {}
   if (!areaId) areaId = areas[0]?.id || null;
@@ -171,6 +179,7 @@
     const now = Date.now(), L = live(now), a = area();
     root.dataset.mode = mode;
     if (mode === 'reserve' && res) { renderReserve(a, L, now); return; }
+    if (mode === 'evpick' && ev) { renderEv(a, L, now); return; }
     // (B10: no floor yet, or its last area deleted: "Set up your floor")
     if (!areas.length) { renderSetup(); return; }
     if ((mode === 'mm' || mode === 'items') && mm) { renderMM(a, L, now); return; }
@@ -273,6 +282,10 @@
     else if (o?.server) tags.push(el('i', { class: 'fl-srv' }, initials(o.server)));
     if (calls.length) tags.push(el('i', { class: 'fl-call' }, icon('bell'), calls[0].label));
     if (s.next && kind !== 'reserved') tags.push(el('i', { class: 'fl-next' }, icon('calendar'), `Next ${clock(s.next.at)} · ${s.next.first || 'Guest'}`));
+    // (Update Pack 9, D4, EVT5: an event's table, from 1 hour before the event until it ends: the blue Event tag on its
+    // bottom edge; only a hint, the table works as usual. EVT2b: a table with bookings in the event's time, orange.)
+    if (d?.tag) tags.push(d.tag);
+    else if (group.some(t => window.RestroEvents?.liveOn?.(t.id, now))) tags.push(el('i', { class: 'fl-evtag' }, evIcon(), 'Event'));
     const label = `Table ${number}, ${{ free: 'free', occupied: 'occupied', bill: 'bill printed', reserved: 'reserved' }[kind]}${d?.label || ''}`;
     // (picked: 2 larger to the right and below, as Move / Merge draws it)
     const grow = d?.sel ? 2 : 0;
@@ -350,13 +363,17 @@
     const t0 = group[0], shape = group.length > 1 ? 'rect' : t0.shape, sel = chosen.includes(t0.id);
     // (Edit layout's Move bookings: the table being deleted, and the ones deleted in the layout being edited, can't take it)
     const gone = Boolean(res.skip?.includes(t0.id));
-    const kind = gone ? 'na' : s.state === 'booked' ? 'bk' : o || s.state === 'busy' || s.state === 'maybe' ? 'oc' : sel || s.fits || res.join ? 'ok' : 'na';
+    // (Update Pack 9, D4: an event's table, from 1 hour before the event until 1 hour after it, takes no booking: faded,
+    // "Event")
+    // (Move the booking from New event's Event tables: the tables picked for the event look the same, Update Pack 9, EVT2b)
+    const kind = gone ? (res.toEv ? 'ev' : 'na') : s.state === 'booked' ? 'bk' : s.state === 'event' ? 'ev' : o || s.state === 'busy' || s.state === 'maybe' ? 'oc' : sel || s.fits || res.join ? 'ok' : 'na';
     const number = o && o.tables.length > 1 ? o.tables.map(tableName).filter(Boolean).join(' + ') : t0.name;
-    const line = gone ? el('span', { class: 'fl-ln' }, 'Being deleted') : kind === 'bk' ? el('span', { class: 'fl-ln' }, `Booked ${clock(s.booking.at)}`)
+    const line = gone && kind !== 'ev' ? el('span', { class: 'fl-ln' }, res.skipWord || 'Being deleted') : kind === 'bk' ? el('span', { class: 'fl-ln' }, `Booked ${clock(s.booking.at)}`)
+      : kind === 'ev' ? el('span', { class: 'fl-ln ev' }, evIcon(), 'Event')
       : kind === 'oc' ? el('span', { class: 'fl-ln time' }, icon('clock'), `Seated ${since(o?.at || now, now)}`)
         : kind === 'na' ? el('span', { class: 'fl-ln' }, `N/A · ${t0.seats} seats`)
           : el('span', { class: 'fl-ln seat' }, icon('chair'), `${t0.seats} seats`);
-    const label = gone ? `Table ${number}, being deleted, can’t pick` : `Table ${number}, ${{ ok: `${t0.seats} seats`, na: `too small, ${t0.seats} seats`, oc: 'occupied now, can’t pick', bk: `booked ${clock(s.booking?.at || now)}, can’t pick` }[kind]}${sel ? ', picked' : ''}`;
+    const label = gone ? `Table ${number}, ${(res.skipWord || 'being deleted').toLowerCase()}, can’t pick` : `Table ${number}, ${{ ok: `${t0.seats} seats`, na: `too small, ${t0.seats} seats`, oc: 'occupied now, can’t pick', bk: `booked ${clock(s.booking?.at || now)}, can’t pick`, ev: `an event’s table then (${s.event?.name || 'event'}), can’t pick` }[kind]}${sel ? ', picked' : ''}`;
     return el('button', { type: 'button', class: `fl-t rs ${shape} ${kind}${sel ? ' sel' : ''}`, 'data-id': t0.id, 'aria-label': label, 'aria-disabled': kind === 'ok' ? null : 'true',
       style: `left:${fu(x)};top:${fu(y)};width:${fu(w - 24)};height:${fu(h - 24)}`, onclick: () => { if (kind === 'ok') tapReserve(t0.id); } },
     el('span', { class: 'fl-in' }, el('b', { class: o && o.tables.length > 1 ? 'fl-no join' : 'fl-no' }, number), line),
@@ -374,7 +391,10 @@
   // (the pick goes back to the reservation's form under the Floor, or to Edit layout (Update Pack 9, EL11: Move bookings))
   function finishPick(ids) {
     const done = res?.onPick;
-    if (res?.toEdit) { res = null; chosen = []; startEdit(); } else close();
+    if (res?.toEdit) { res = null; chosen = []; startEdit(); }
+    // (Update Pack 9, EVT2b: Move the booking, back to New event's Event tables)
+    else if (res?.toEv) { res = null; chosen = []; mode = 'evpick'; }
+    else close();
     done?.(ids);
   }
   function toggleJoin() {
@@ -401,6 +421,143 @@
     return el('footer', { class: `fl-bot rs${res.seat ? ' seat' : ''}` },
       el('div', { class: 'fl-legend rs' }, sw('r-free', 'Free'), sw('r-oc', 'Occupied now · can’t pick'), sw('r-bk', 'Booked · can’t pick'), sw('r-na', `N/A · fewer than ${res.guests} seats`)),
       dots, res.seat ? seatBtn() : el('p', { class: 'fl-hint' }, 'Tap a table to choose it', chosen.length ? ` · now: ${chosen.map(id => `Table ${tableName(id)}`).join(' + ')} (${how})` : ''));
+  }
+
+  // ---------- New event's Event tables (Update Pack 9, D1: EVT2, EVT2b) ----------
+  // QR Studio's New event › Pick tables on the Floor: "‹ New event", "Event tables", the area pills without counts (a blue
+  // dot on another area holding a table picked); the tables as they are now, in any area: a tap picks one (a merged group
+  // whole) or puts it back. A table with a booking in the event's time (from 1 hour before it starts to 1 hour after it
+  // ends) shows an orange "1 booking" tag; picking it asks first: Don't use this table · Cancel the booking (cancelled,
+  // its guest messaged, at Create event) · Move the booking (Pick a table, then back here). Bottom: what is picked, area
+  // by area ("Table 9, 10, 11, 13 AC hall + all 6 tables Terrace · ‹event›"); Select whole area (all the area's tables, or
+  // none again) and Save N tables. Nothing changes in the event until Save; Back leaves it as it was.
+  const HOUR = 60 * MIN;
+  function evBookings(t) {
+    const done = new Set(ev.cancel[t] || []);
+    return (window.RestroBookings?.reservations?.() || []).filter(r => r.status === 'upcoming' && !done.has(r.id) && (r.tables || []).includes(t)
+      && ev.sessions.some(x => r.at >= x.from - HOUR && r.at < x.to + HOUR)).sort((p, q) => p.at - q.at);
+  }
+  function renderEv(a, L, now) {
+    const parts = [evHead(), canvas(a, L, now, evDeco(L)), evBottom(a)];
+    if (ev.ask) parts.push(evAskLayer());
+    root.replaceChildren(...parts);
+    if (toastNode) root.append(toastNode);
+    showArea();
+  }
+  function evHead() {
+    const picked = new Set(ev.sel.map(id => tableById.get(id)?.area).filter(Boolean));
+    const pill = x => {
+      const on = x.id === areaId, dot = !on && picked.has(x.id);
+      return el('button', { type: 'button', role: 'tab', 'aria-selected': String(on), 'aria-label': `${x.name}${dot ? ', tables picked here' : ''}`, class: `fl-area mm${on ? ' on' : ''}`, 'data-area': x.id, onclick: () => goArea(x.id) },
+        el('span', { class: 'fl-area-n' }, x.name), dot ? el('i', { class: 'fl-mmdot', 'aria-hidden': 'true' }) : null);
+    };
+    return el('header', { class: 'fl-top mm ev' },
+      el('div', { class: 'fl-mmt' }, el('button', { type: 'button', class: 'fl-back', onclick: goBack }, icon('chevron-left'), 'New event'), el('h2', { id: 'floor-title', tabindex: '-1' }, 'Event tables')),
+      el('div', { class: 'fl-areas-wrap mm' }, el('nav', { class: 'fl-areas', role: 'tablist', 'aria-label': 'Areas' }, ...areas.map(pill))));
+  }
+  const evDeco = L => (id, s) => {
+    const u = unitOf(id, L), sel = u.tables.every(t => ev.sel.includes(t)), n = sel ? 0 : u.tables.reduce((k, t) => k + evBookings(t).length, 0);
+    return { cls: sel ? 'sel' : '', sel, tap: () => tapEv(id), label: sel ? ', picked' : n ? `, ${n} booking${n === 1 ? '' : 's'} during the event` : '',
+      tag: n ? el('i', { class: 'fl-bktag' }, `${n} booking${n === 1 ? '' : 's'}`) : null };
+  };
+  function tapEv(id) {
+    if (Date.now() - swiped < 400) return;
+    const u = unitOf(id, live()); if (!u) return;
+    if (u.tables.every(t => ev.sel.includes(t))) { ev.sel = ev.sel.filter(t => !u.tables.includes(t)); render(); return; }
+    ev.queue = u.tables.filter(t => !ev.sel.includes(t)); nextEv();
+  }
+  // (the tables still to pick, one by one: a table with bookings in the event's time asks first)
+  function nextEv() {
+    ev.ask = null;
+    while (ev.queue.length) {
+      const t = ev.queue.shift();
+      if (ev.sel.includes(t)) continue;
+      if (evBookings(t).length) { ev.ask = { table: t }; break; }
+      ev.sel.push(t);
+    }
+    render();
+  }
+  function wholeArea() {
+    const ids = area().tables.map(t => t.id);
+    if (ids.length && ids.every(t => ev.sel.includes(t))) { ev.sel = ev.sel.filter(t => !ids.includes(t)); render(); return; }
+    ev.queue = ids.filter(t => !ev.sel.includes(t)); nextEv();
+  }
+  // "Table 9, 10, 11, 13 AC hall + all 6 tables Terrace · ‹event›"
+  function evLine() {
+    const parts = [];
+    for (const x of areas) {
+      const mine = x.tables.filter(t => ev.sel.includes(t.id)); if (!mine.length) continue;
+      if (parts.length) parts.push(el('i', { 'aria-hidden': 'true' }, '+'));
+      parts.push(el('b', {}, mine.length === x.tables.length && mine.length > 1 ? `all ${mine.length} tables` : `Table ${runs(mine.map(t => t.name))}`), el('small', {}, x.name));
+    }
+    if (!parts.length) parts.push(el('span', {}, 'Tap tables in any area, or select a whole area'));
+    if (ev.name) parts.push(el('em', { 'aria-hidden': 'true' }, '·'), el('small', {}, ev.name));
+    return el('p', { class: 'fl-mmsel ev' }, ...parts);
+  }
+  // "9, 10, 11, 13"; 4 or more numbers in a row: "51 – 56"
+  function runs(names) {
+    const out = [], num = x => /^\d+$/.test(x);
+    for (let i = 0; i < names.length;) {
+      let j = i; while (j + 1 < names.length && num(names[j]) && num(names[j + 1]) && Number(names[j + 1]) === Number(names[j]) + 1) j++;
+      if (j - i >= 3) { out.push(`${names[i]} – ${names[j]}`); i = j + 1; } else { out.push(names[i]); i++; }
+    }
+    return out.join(', ');
+  }
+  function evBottom(a) {
+    const n = ev.sel.length, all = a.tables.length && a.tables.every(t => ev.sel.includes(t.id));
+    return el('footer', { class: 'fl-bot mm ev' }, evLine(), pageDots(a),
+      el('div', { class: 'fl-evbtns' },
+        el('button', { type: 'button', class: 'fl-evb line', 'aria-pressed': String(Boolean(all)), disabled: !a.tables.length, onclick: wholeArea }, evIcon(), 'Select whole area'),
+        el('button', { type: 'button', class: 'fl-evb solid', disabled: !n, onclick: saveEv }, icon('check'), n ? `Save ${n} table${n === 1 ? '' : 's'}` : 'Save tables')));
+  }
+  function saveEv() {
+    if (!ev?.sel.length) return;
+    const done = ev.onSave, ids = tables.filter(t => ev.sel.includes(t.id)).map(t => t.id), cancel = {};
+    for (const [t, list] of Object.entries(ev.cancel)) if (ids.includes(t) && list.length) cancel[t] = [...list];
+    ev = null; close(); done?.(ids, cancel);
+  }
+  // EVT2b: "Table 12 has a booking during the event", the booking, why, and Don't use this table · Cancel the booking ·
+  // Move the booking
+  const dateOf = t => { const d = new Date(t); return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]}, ${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]}`; };
+  // ("6:00–11:00 PM"; "11:00 AM – 2:00 PM")
+  const span = (a, b) => { const p = clock(a).split(' '), q = clock(b).split(' '); return p[1] === q[1] ? `${p[0]}–${q[0]} ${q[1]}` : `${clock(a)} – ${clock(b)}`; };
+  function evAskLayer() {
+    const t = ev.ask.table, list = evBookings(t), n = list.length, name = tableName(t), B = window.RestroBookings;
+    if (!n) { ev.ask = null; return el('span'); }
+    const s0 = ev.sessions[0], same = ev.sessions.every(x => clock(x.from) === clock(s0.from) && clock(x.to) === clock(s0.to));
+    const runsWords = same ? span(s0.from, s0.to) : `${dateOf(s0.from)}, ${clock(s0.from)} – ${dateOf(ev.sessions.at(-1).to)}, ${clock(ev.sessions.at(-1).to)}`;
+    const blocked = same ? `from ${clock(s0.from - HOUR)} to ${clock(s0.to + HOUR)}` : `from ${clock(s0.from - HOUR)} on ${dateOf(s0.from - HOUR)} to ${clock(ev.sessions.at(-1).to + HOUR)} on ${dateOf(ev.sessions.at(-1).to + HOUR)}`;
+    const row = r => el('div', { class: 'fl-evbk' }, el('b', {}, `${dateOf(r.at)} · ${clock(r.at)}`), el('span', {}, `${B?.nameOf?.(r) || 'Guest'} · ${guestsText(r.guests)}`));
+    const close1 = () => { ev.ask = null; nextEv(); };
+    return el('div', { class: 'fl-scrim', onclick: e => { if (e.target === e.currentTarget) close1(); } },
+      el('div', { class: 'fl-pop evask', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'fl-pop-t' },
+        el('div', { class: 'fl-pop-h' }, el('i', { class: 'fl-pop-ic evbk' }, evIcon()), el('h3', { id: 'fl-pop-t' }, `Table ${name} has ${n === 1 ? 'a booking' : `${n} bookings`} during the event`),
+          el('button', { type: 'button', class: 'fl-x', 'aria-label': 'Close', onclick: close1 }, icon('x'))),
+        el('div', { class: 'fl-evbks' }, list.map(row)),
+        el('p', { class: 'fl-evwhy' }, `The event runs ${runsWords}, so Table ${name} can’t take bookings ${blocked}.`),
+        el('div', { class: 'fl-btns three ev' },
+          el('button', { type: 'button', class: 'fl-btn white', onclick: close1 }, 'Don’t use this table'),
+          el('button', { type: 'button', class: 'fl-btn redtint', onclick: () => { ev.cancel[t] = [...new Set([...(ev.cancel[t] || []), ...list.map(r => r.id)])]; ev.sel.push(t); nextEv(); } }, n === 1 ? 'Cancel the booking' : 'Cancel the bookings'),
+          el('button', { type: 'button', class: 'fl-btn solid', onclick: () => evMove(t) }, n === 1 ? 'Move the booking' : 'Move the bookings'))));
+  }
+  // Move the booking: Pick a table for each one ("‹ Event tables"; the event's tables can't take it), then back here with
+  // the table picked; Back from Pick a table returns here with the question
+  function evMove(t) {
+    const list = evBookings(t), B = window.RestroBookings, keep = { ...ev };
+    let i = 0;
+    const step = () => {
+      const r = list[i];
+      if (!r) { ev = keep; res = null; chosen = []; mode = 'evpick'; if (!ev.sel.includes(t)) ev.sel.push(t); nextEv(); return; }
+      const at = tableById.get(t);
+      res = { back: 'Event tables', title: 'Pick a table', who: B?.nameOf?.(r) || 'Guest', guests: r.guests, at: r.at, except: r.id, when: `${dateOf(r.at)} · ${clock(r.at)}`, tables: [],
+        skip: [...new Set([t, ...ev.sel])], skipWord: 'Event', toEv: true, join: false,
+        onPick: ids => { if (!ids.length) return; B?.saveReservation?.({ id: r.id, tables: ids }); i++; step(); },
+        onBack: () => { ev = keep; ev.ask = { table: t }; } };
+      chosen = []; mode = 'reserve'; ev.ask = null;
+      if (at) { areaId = at.area; pageOf[at.area] = at.page; }
+      render(); root.querySelector('#floor-title')?.focus({ preventScroll: true });
+    };
+    step();
   }
 
   // ---------- Move / Merge (E1–E2: MM1–MM6b, CM2–CM4) and Move items (E3: CM6–CM8) ----------
@@ -709,7 +866,7 @@
   // straight back into it)
   let editor = null;
   function startEdit(opts = {}) {
-    editor = editor || window.RestroFloorEditor?.({ root, el, icon, fu, say, clock,
+    editor = editor || window.RestroFloorEditor?.({ root, el, icon, evIcon, fu, say, clock,
       live: () => live(), areaId: () => areaId,
       keepToast: () => { if (toastNode) root.append(toastNode); },
       toFloor: ({ area: id, page, say: m }) => {
@@ -907,12 +1064,19 @@
     }
     // (Move bookings from Edit layout: back to Edit layout, wherever the Floor was opened from)
     if (mode === 'reserve' && res?.toEdit) { const then = res.onBack; res = null; chosen = []; startEdit(); then?.(); return true; }
+    // (Update Pack 9, D1: Pick a table for a booking moved off an event table: back to Event tables, the question open;
+    // Event tables: its question closes first (the table not used), then back to New event, nothing changed)
+    if (mode === 'reserve' && res?.toEv) { const then = res.onBack; res = null; chosen = []; mode = 'evpick'; then?.(); render(); return true; }
+    if (mode === 'evpick' && ev) {
+      if (ev.ask) { ev.ask = null; nextEv(); return true; }
+      const then = ev.onBack; ev = null; close(); then?.(); return true;
+    }
     if (from === 'counter') { const picking = mode === 'pick'; close(); if (!picking) window.RestroCounter?.resume?.(); return true; }
     if (mode === 'reserve') { close(); return true; }
     return false;
   }
   dialog.addEventListener('cancel', e => { if (goBack()) e.preventDefault(); });
-  dialog.addEventListener('close', () => { pick = null; res = null; chosen = []; menuOpen = false; pop = null; mm = null; mmPop = null; mode = 'view'; clearInterval(tick); clearTimeout(toastTimer); toastNode = null; });
+  dialog.addEventListener('close', () => { pick = null; res = null; ev = null; chosen = []; menuOpen = false; pop = null; mm = null; mmPop = null; mode = 'view'; clearInterval(tick); clearTimeout(toastTimer); toastNode = null; });
   // (A1) the top bar, the lock or Recent apps close the menu or a pop-up, and only that
   window.addEventListener('restro:close-popups', () => { if (dialog.open && mode === 'edit') { editor?.closePopups(); return; } if (!dialog.open || (!pop && !menuOpen && !mmPop)) return; if (pop) closePop(); menuOpen = false; mmPop = null; render(); });
   window.addEventListener('restro:data-changed', () => { if (dialog.open) render(); });
@@ -934,16 +1098,20 @@
     open(options = {}) {
       // (picking a table for the Counter's order, or for a reservation: the Counter, or the reservation's form, stays
       // open under the Floor, and comes back once a table is picked or Back is tapped)
-      const over = Boolean(options.pick || options.reserve);
+      const over = Boolean(options.pick || options.reserve || options.evpick);
       if (!over) document.querySelectorAll('dialog[open]').forEach(d => { if (d !== dialog) d.close(); });
-      mode = options.reserve ? 'reserve' : options.pick ? 'pick' : options.items ? 'items' : options.mm ? 'mm' : 'view'; menuOpen = false; pop = null; mmPop = null;
-      from = options.reserve ? 'form' : options.pick || options.from === 'counter' || options.mm || options.items ? 'counter' : 'home';
+      mode = options.evpick ? 'evpick' : options.reserve ? 'reserve' : options.pick ? 'pick' : options.items ? 'items' : options.mm ? 'mm' : 'view'; menuOpen = false; pop = null; mmPop = null;
+      from = options.reserve || options.evpick ? 'form' : options.pick || options.from === 'counter' || options.mm || options.items ? 'counter' : 'home';
+      const e = options.evpick || null;
+      ev = e ? { name: String(e.name || ''), sessions: window.RestroEvents?.sessions?.({ start: e.start, end: e.end, daily: Boolean(e.daily) }) || [{ from: e.start, to: e.end }],
+        sel: (Array.isArray(e.picks) ? e.picks : []).filter(id => tableById.has(id)), cancel: e.cancel && typeof e.cancel === 'object' ? JSON.parse(JSON.stringify(e.cancel)) : {}, queue: [], ask: null,
+        onSave: typeof e.onSave === 'function' ? e.onSave : null, onBack: typeof e.onBack === 'function' ? e.onBack : null } : null;
       mm = options.items ? { kind: 'items', back: 'counter', sel: [], from: options.items.from, uid: options.items.uid, to: null, items: options.items }
         : options.mm ? { kind: 'mm', back: 'counter', sel: [] } : null;
       pick = options.pick ? { current: options.current || null, onPick: typeof options.onPick === 'function' ? options.onPick : null } : null;
       res = options.reserve ? { ...options.reserve, onPick: typeof options.reserve.onPick === 'function' ? options.reserve.onPick : null } : null;
       chosen = res ? (res.tables || []).filter(id => tableById.has(id)) : [];
-      const current = tableById.get(options.current || options.table || options.mm?.table || options.items?.from || chosen[0] || '') || (res?.area && areaById.get(res.area)?.tables[0]);
+      const current = tableById.get(options.current || options.table || options.mm?.table || options.items?.from || chosen[0] || ev?.sel[0] || '') || (res?.area && areaById.get(res.area)?.tables[0]);
       if (current) { areaId = current.area; pageOf[current.area] = current.page; }
       // (Move / Merge from the Counter: its order's table, picked)
       if (mm?.kind === 'mm' && options.mm.table) { const u = unitOf(options.mm.table, live()); if (u && !cantPick(u)) mm.sel = [u.key]; }
@@ -956,6 +1124,9 @@
       setTimeout(watchLate, 400);
       if (options.say) say(options.say);
     },
+    // (Update Pack 9, D1: QR Studio's New event › Pick tables on the Floor (EVT2): { name, start, end, daily, picks (the
+    // tables picked so far), cancel ({ ‹table›: [booking ids] }), onSave(ids, cancel), onBack() })
+    pickEventTables(opts = {}) { this.open({ evpick: opts }); },
     say,
     // (the system's Back: a pop-up or the menu, then where the Floor was opened from; false: the system closes it)
     goBack,

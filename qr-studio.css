@@ -453,7 +453,7 @@
 .qrs-daily.off .qrs-to{color:#A8A29E}
 /* QRs and Event tables: two choices in a grey track, the one on white with teal words */
 .qrs-seg{display:flex;gap:calc(5 * var(--fu));height:calc(60 * var(--fu));box-sizing:border-box;margin-top:calc(8 * var(--fu));padding:calc(5 * var(--fu));border-radius:calc(16 * var(--fu));background:#F1F0EE}
-.qrs-seg.from{width:calc(520 * var(--fu))}
+.qrs-seg.from{width:calc(560 * var(--fu))}
 .qrs-seg-o{flex:1;height:100%;border-radius:calc(12 * var(--fu))!important;color:#44403C;font-size:calc(17 * var(--fu))!important;font-weight:700!important}
 .qrs-seg:not(.veg) .qrs-seg-o{padding-bottom:calc(2 * var(--fu))}
 .qrs-seg-o.on{background:#FFFFFF!important;color:#0F766E;box-shadow:0 1px calc(3 * var(--fu)) rgba(28,25,23,.10)}
@@ -969,3 +969,40 @@
 .qrs-pop.byarea .qrs-pbar{gap:calc(12 * var(--fu));margin-top:calc(18 * var(--fu))}
 .qrs-pop.byarea .qrs-pbar .qrs-btn{height:calc(56.5 * var(--fu))}
 .qrs-pop.byarea .qrs-pbar .qrs-btn:not(.blue){border:calc(1.5 * var(--fu)) solid #D6D3D1!important}
+
+/* ---------- New event › Event tables (Update Pack 9, D1: EVT1, EVT3, EVT4) ----------
+   Under From Floor | Temporary numbers (560 wide), a white card 820 wide: nothing picked yet (EVT1), the words and Pick
+   tables on the Floor (blue); picked (EVT3), area by area (the area, its tables, what keeps its QR or gets a new one in
+   blue), then how many and Edit tables (white, a light blue line); temporary numbers (EVT4), the Names card: Prefix,
+   Start from, How many, "Tables will be W1 – W30" on light blue, and the grey "For events outside the restaurant only".
+   The line under it in grey. */
+.qrs-ftc{box-sizing:border-box;margin-top:calc(8 * var(--fu));padding:calc(15 * var(--fu)) calc(17.5 * var(--fu)) calc(15 * var(--fu)) calc(17.5 * var(--fu));border:1px solid #ECEDEE;border-radius:calc(16 * var(--fu));background:#FFFFFF}
+.qrs-ftc.empty{display:flex;align-items:center;gap:calc(28 * var(--fu))}
+.qrs-ftc.empty>p{flex:1;font-size:calc(16 * var(--fu));line-height:calc(23 * var(--fu));color:#44403C}
+.qrs-root .qrs-ftc .qrs-btn{flex:none;height:calc(54 * var(--fu));gap:calc(9 * var(--fu));padding:0 calc(19.5 * var(--fu)) 0 calc(18 * var(--fu))!important;border-radius:calc(14 * var(--fu))!important;font-size:calc(16.6 * var(--fu))!important;font-weight:700!important}
+.qrs-root .qrs-ftc .qrs-btn .qi{width:calc(22 * var(--fu));height:calc(22 * var(--fu))}
+.qrs-ftc .qrs-btn.blue{border:calc(1.5 * var(--fu)) solid #2A62C6!important}
+.qrs-ftrows{display:flex;flex-direction:column}
+.qrs-ftrow{display:grid;grid-template-columns:calc(108 * var(--fu)) 1fr auto;align-items:center;height:calc(36 * var(--fu))}
+.qrs-ftrow+.qrs-ftrow{box-shadow:inset 0 1px 0 #EEECE9}
+.qrs-ftrow b{font-size:calc(16 * var(--fu));font-weight:700;color:#1C1917;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrs-ftrow span{font-size:calc(16 * var(--fu));color:#1C1917;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrs-ftrow em{font-style:normal;font-size:calc(13.5 * var(--fu));font-weight:700;color:#2F6FDE;white-space:nowrap}
+.qrs-ftsum{display:flex;align-items:center;justify-content:space-between;gap:calc(16 * var(--fu));margin-top:calc(8 * var(--fu))}
+.qrs-ftsum>p{font-size:calc(16 * var(--fu));line-height:calc(22 * var(--fu));color:#57534E}
+.qrs-ftsum>p b{font-weight:700;color:#1C1917}
+.qrs-ftc+.qrs-fsum{margin-top:calc(7 * var(--fu))!important}
+.qrs-ftc.names{padding:calc(15 * var(--fu)) calc(17.5 * var(--fu)) calc(15 * var(--fu)) calc(17.5 * var(--fu))}
+.qrs-nrow{display:grid;grid-template-columns:calc(227 * var(--fu)) calc(130 * var(--fu)) calc(130 * var(--fu)) 1fr;gap:calc(16 * var(--fu));align-items:end}
+.qrs-nf{display:flex;flex-direction:column}
+.qrs-nf small{font-size:calc(13.5 * var(--fu));font-weight:500;line-height:calc(17 * var(--fu));color:#78716C}
+.qrs-nin{width:100%;box-sizing:border-box;margin-top:calc(4.5 * var(--fu));padding:calc(3 * var(--fu)) 0 calc(7.5 * var(--fu));border:0;border-bottom:calc(2 * var(--fu)) solid #D6D3D1;border-radius:0;background:transparent;font-family:inherit;font-size:calc(19.5 * var(--fu));font-weight:500;line-height:calc(24 * var(--fu));color:#1C1917;outline:none}
+.qrs-nin:focus{border-bottom-color:#2F6FDE}
+.qrs-nin::placeholder{color:#A8A29E;font-size:calc(16 * var(--fu))}
+.qrs-nwill{height:calc(59 * var(--fu));box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:calc(4 * var(--fu));padding:0 calc(13.5 * var(--fu));border-radius:calc(12 * var(--fu));background:#EEF4FF}
+.qrs-nwill small{font-size:calc(13 * var(--fu));font-weight:500;color:#78716C}
+.qrs-nwill b{font-size:calc(20 * var(--fu));font-weight:800;color:#1E4FB8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrs-nchip{display:inline-flex;align-items:center;height:calc(30 * var(--fu));margin-top:calc(10 * var(--fu));padding:0 calc(12.5 * var(--fu));border-radius:calc(15 * var(--fu));background:#F1F0EE;font-size:calc(14 * var(--fu));font-weight:700;color:#44403C}
+/* (the event's panel, EV7: the Floor tables that keep their own Table QR) */
+.qrs-evown{margin:calc(12 * var(--fu)) 0 0;font-size:calc(15 * var(--fu));line-height:calc(21 * var(--fu));color:#57534E}
+.qrs-evown b{font-weight:700;color:#1C1917}

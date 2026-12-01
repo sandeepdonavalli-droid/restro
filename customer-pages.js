@@ -4,13 +4,13 @@
 // RestroCustomerPages.mount(host, options) draws them on RestroCustomerMenu's page; the QR link's page (404.html) uses
 // it. Looks are in customer-pages.css, on the template's own colours and fonts (customer-menu.css).
 // - options: { template, accent, logo, restaurant, kind ('table' | 'takeaway' | 'menu' | 'event' | 'event-table'),
-//   place (the pill's words: 'Table 7', 'Takeaway', 'Menu', 'Event', 'Event table 3'), event (the event's name, for
-//   an event's QRs), categories (as RestroCustomerMenu.page: [{ id, name, items: [{ id, name, desc, about, price, veg,
-//   photo, out, gst }] }]; about: the dish page's longer words; gst: an event-only dish's own GST rate, 0.18), taxRate
-//   (0.05: CGST and SGST half each, D4), kds (true: the restaurant has a kitchen display, so Order placed shows the
-//   order's status: E1), history (true: the phone's Back closes what is open), full (true: fills the screen), hint
-//   (true: the Help bell's hint on a phone's first visit, C5), cart ({ ‹dish id›: quantity } to start with), status
-//   (true: a phone's status bar on the menu, for a preview), code (the QR's own code) }
+//   place (the pill's words: 'Table 7', 'Takeaway', 'Menu', 'Event', 'Table 3' for an event table), event (the event's
+//   name, for an event's QRs), categories (as RestroCustomerMenu.page: [{ id, name, items: [{ id, name, desc, about,
+//   price, veg, photo, out, gst }] }]; about: the dish page's longer words; gst: an event-only dish's own GST rate,
+//   0.18), taxRate (0.05: CGST and SGST half each, D4), kds (true: the restaurant has a kitchen display, so Order
+//   placed shows the order's status: E1), history (true: the phone's Back closes what is open), full (true: fills the
+//   screen), hint (true: the Help bell's hint on a phone's first visit, C5), cart ({ ‹dish id›: quantity } to start
+//   with), status (true: a phone's status bar on the menu, for a preview), code (the QR's own code) }
 // - Captain mode (Update Pack 7, J): options.captain, the captain's name, on a Table QR, an event table's or a whole
 //   event's, opened in the Captain app (ANDROID-BRIDGE.md, RESTROCaptain): the bar "Captain mode · ‹first name› ·
 //   Table 7 · no payment" on every page, no Help bell, "+ Note" under each dish in the cart, Send to kitchen instead of
@@ -580,11 +580,19 @@
         if (st.why === 'break') { ic = 'clock'; title = 'We’re closed for a break.'; sub = when && `We open again ${when}.`; }
         else if (st.why === 'weekly') { title = 'We’re closed today.'; sub = when && `We open ${when}.`; }
         else { title = 'We’re closed for today.'; sub = when && `We open ${when}.`; }
-      } else if (st.page === 'upcoming') { ic = 'calendar'; title = `This event ${st.again ? 'opens again' : 'begins'} on ${dayDate(at)} at ${clock(new Date(at))}.`; sub = o.event || ''; }
-      else { ic = 'calendar'; title = 'This event has ended.'; sub = `${o.event || 'Event'} · ${dayDate(at || Date.now())}`; note = 'Thank you for coming.'; thanks = true; }
+      } else if (st.page === 'upcoming') {
+        ic = 'calendar'; sub = o.event || '';
+        // (Update Pack 9, D2: an event table's QR, "This event opens today at 6:00 PM", "…tomorrow at…", "…on Fri, 13 Nov at…")
+        const d = new Date(at), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000);
+        title = kind === 'event-table' ? `This event opens ${st.again ? 'again ' : ''}${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `on ${WEEKDAYS[d.getDay()].slice(0, 3)}, ${d.getDate()} ${MONTHS[d.getMonth()]}`} at ${clock(d)}.`
+          : `This event ${st.again ? 'opens again' : 'begins'} on ${dayDate(at)} at ${clock(d)}.`;
+      } else { ic = 'calendar'; title = 'This event has ended.'; sub = `${o.event || 'Event'} · ${dayDate(at || Date.now())}`; note = 'Thank you for coming.'; thanks = true; }
+      // (Update Pack 9, D2: once an event table's event has ended, no new orders, but its bill can still be paid)
+      const due = st.page === 'ended' && dineIn && !captain ? tableDue() : 0;
       msgLayer = el('div', { class: 'cp-layer cp-page cp-msgpg' }, el('div', { class: 'cp-scroll' }, band(pill),
         el('div', { class: 'cp-msg' }, el('span', { class: 'cp-micon' }, icon(ic)), el('h2', { class: 'cp-mtitle' }, title), sub ? el('p', { class: 'cp-msub' }, sub) : null, note ? el('p', { class: `cp-mnote${thanks ? ' thanks' : ''}` }, note) : null)),
-      see ? el('footer', { class: 'cp-foot' }, button('cp-ghost cp-seemenu', 'See the menu', () => { seeMenu = true; build(); })) : null);
+      see ? el('footer', { class: 'cp-foot' }, button('cp-ghost cp-seemenu', 'See the menu', () => { seeMenu = true; build(); }))
+        : due ? el('footer', { class: 'cp-foot' }, button('cp-go', `Pay bill · ${fmt(due)}`, billPage)) : null);
       root.append(msgLayer); CM().fit(msgLayer);
     }
     // (paused, by hand or after the last order time: the menu stays, with this at the bottom; no ordering, G)

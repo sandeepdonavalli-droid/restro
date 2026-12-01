@@ -15,7 +15,9 @@
 //   lifts, a dashed outline stays where it was, the edit bar hides; dashed blue guide lines only while lined up with a
 //   neighbour's edge or centre (EL2e, EL2f); dropped on another table it slides to the nearest free spot; held at the
 //   left or right edge, the page turns.
-// - A table in use can be moved and resized; Name and Delete are greyed (EL3).
+// - A table in use can be moved and resized; Name and Delete are greyed (EL3). Delete asks first when the table has
+//   bookings coming (EL11), or is in an event that hasn't ended ("Table 9 is in the ‹event› · remove it from the event
+//   and delete?", Update Pack 9, B5).
 // - The area's options (its pencil, EL6): its name, its pages (each with its tables; + Add page; delete a page, EL16),
 //   Duplicate area (EL18), Delete area (EL17); an empty area copies another's layout (EL19). The tabs reorder with a long
 //   press and a drag.
@@ -24,8 +26,8 @@
 //   changes left behind are discarded (that tablet is told so).
 // - Save layout (B1, EL14, EL14b): every table re-checked (a table deleted here that got guests or a booking meanwhile
 //   stays, and so do seats a booking made meanwhile needs), the bookings cancelled with a deleted table cancelled then
-//   (their guests messaged), the QRs of deleted tables switched off, a Replace QR chosen after a rename (EL13) made, and
-//   the change written in the activity log (restro.floorLog.v1, shared).
+//   (their guests messaged), the QRs of deleted tables switched off and the tables taken out of their events, a Replace
+//   QR chosen after a rename (EL13) made, and the change written in the activity log (restro.floorLog.v1, shared).
 // Sizes are the design's pixels on the 1920 x 1080 screen (--fu). floor.js hosts it: RestroFloorEditor(ctx).
 (() => {
   const PAGE_W = 1920, PAGE_H = 868;   // a page's room for tables, under the top row and above the bottom row
@@ -45,7 +47,7 @@
   const HOUR = 3600000;
 
   window.RestroFloorEditor = ctx => {
-    const { root, el, icon, fu, say } = ctx;
+    const { root, el, icon, fu, say } = ctx, evIcon = ctx.evIcon || (() => icon('calendar'));
     // the session: { orig, draft, area, page: {}, sel, hist, fut, pop, added: [], at (when editing started), qr: { ‹table
     // id›: 'keep' | 'replace' } (EL13), cancel: { ‹table id›: [booking ids] } (EL11: cancelled once the layout is saved) }
     let S = null;
@@ -124,6 +126,8 @@
       return out;
     }
     const bookingsOn = (id, now = Date.now()) => (window.RestroBookings?.reservations?.() || []).filter(r => r.status === 'upcoming' && (r.tables || []).includes(id) && r.at > now - 2 * HOUR).sort((p, q) => p.at - q.at);
+    // (Update Pack 9, B5) the events that haven't ended which use this table (events.js)
+    const eventsOn = (id, now = Date.now()) => { const E = window.RestroEvents; return (E?.list?.() || []).filter(e => E.floorTables(e).includes(id) && Math.min(e.end, Number(e.endedAt) || Infinity) > now); };
 
     // ---------- names (B7) ----------
     const key = name => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -250,7 +254,8 @@
         const r = B?.reservation?.(b);
         if (r?.status === 'upcoming' && (r.tables || []).includes(id)) { B.cancel(b); B.message?.('cancelled', b); }
       }
-      // (B7: a deleted table's QR is switched off; Replace QR, chosen after a rename, makes the new one to print)
+      // (B7: a deleted table's QR is switched off, and it leaves the events that haven't ended (Update Pack 9, B5); Replace
+      // QR, chosen after a rename, makes the new one to print)
       const Q = window.RestroQrStudio;
       if (gone.length) Q?.tablesGone?.(gone);
       const renew = Object.keys(S.qr).filter(id => S.qr[id] === 'replace' && ids.has(id));
@@ -534,9 +539,11 @@
       change(() => { a.tables.splice(a.tables.indexOf(t), 1); Object.assign(t, { page, ...b }); if (page >= pagesOf(to)) to.pages = page + 1; to.tables.push(t); });
       S.pop = null; S.area = to.id; S.page[to.id] = page; S.sel = t.id; keep(); render();
     }
-    // (B5) a free table goes at once, with Undo (EL10); one with bookings coming asks first (EL11)
-    function remove(id) {
+    // (B5) a free table goes at once, with Undo (EL10); one in an event that hasn't ended (Update Pack 9, B5) or with
+    // bookings coming (EL11) asks first
+    function remove(id, asked = false) {
       const f = findT(id); if (!f) return;
+      if (!asked && eventsOn(id).length) { S.pop = { kind: 'event', id }; render(); return; }
       const list = bookingsOn(id);
       if (list.length) { S.pop = { kind: 'bookings', id }; render(); return; }
       const name = f.t.name;
@@ -718,7 +725,7 @@
     // ---------- the pop-ups (the Counter pop-up's look) ----------
     function popLayer(use) {
       const p = S.pop;
-      const cards = { discard: discardCard, rename: renameCard, move: moveCard, area: addAreaCard, several: severalCard, bookings: bookingsCard,
+      const cards = { discard: discardCard, rename: renameCard, move: moveCard, area: addAreaCard, several: severalCard, bookings: bookingsCard, event: eventCard,
         areaopts: areaOptsCard, delpage: delPageCard, delarea: delAreaCard, dup: dupCard, copy: copyCard, qr: qrCard };
       const card = cards[p.kind] ? cards[p.kind](use) : null;
       if (!card) { S.pop = null; return null; }
@@ -829,6 +836,19 @@
         el('div', { class: 'fl-btns three mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Keep table'),
           el('button', { type: 'button', class: 'fl-btn white red', onclick: del }, icon('trash-2'), 'Delete, cancel bookings'),
           el('button', { type: 'button', class: 'fl-btn solid', onclick: () => moveBookings(f.t.id) }, 'Move bookings')));
+    }
+    // (Update Pack 9, B5) "Table 9 is in the ‹event› · remove it from the event and delete?": Keep table · Remove and
+    // delete (then the bookings question when it has bookings coming). It leaves the event when the layout is saved with
+    // it deleted; Undo or Discard keeps it there.
+    function eventCard() {
+      const f = findT(S.pop.id); if (!f) return null;
+      // (the event ended meanwhile: no question; Delete again deletes it at once)
+      const list = eventsOn(f.t.id); if (!list.length) return null;
+      const one = list.length === 1, name = String(list[0].name || '').trim();
+      return popOf('event', popHead(evIcon(), 'blue', `Table ${f.t.name} is in ${one ? `${/^the\s/i.test(name) ? '' : 'the '}${name}` : `${list.length} events`}`),
+        el('div', { class: 'fl-card fe-note' }, `Remove it from the ${one ? 'event' : 'events'} and delete?`),
+        el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Keep table'),
+          el('button', { type: 'button', class: 'fl-btn danger', onclick: () => { S.pop = null; remove(f.t.id, true); } }, icon('trash-2'), 'Remove and delete')));
     }
     // ("Tonight · 9:30 PM", "Sat, 29 Nov · 1:00 PM")
     function whenOf(at, now = Date.now()) {
