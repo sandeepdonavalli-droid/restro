@@ -1013,8 +1013,10 @@
       // (worked out once for each choice while the pop-up is open)
       p.full = p.full || {}; if (p.full[p.how] == null) p.full[p.how] = noRoom(a, p.page, p.how, use);
       const full = p.full[p.how] > 0;
+      // (owner, 30 Nov 2026: Delete page stays red; tapped while page 1 has no room, the note says so in red, in place of
+      // its usual words, until the other choice is picked)
       const go = () => {
-        if (full) { say({ b: `Page ${to} is full`, t: ` · page ${p.page + 1} can’t be deleted until its tables fit there` }); return; }
+        if (full) { p.said = p.how; render(); return; }
         deletePage(a, p.page, p.how, use); S.pop = p.back || null; keep(); render();
       };
       const verb = busyT.length === 1 ? 'is' : 'are';
@@ -1022,9 +1024,10 @@
         el('div', { class: 'fl-card fe-ways' }, el('small', {}, `Page ${p.page + 1} has ${plural(on.length, 'table')} · ${tablesRange(on.map(t => t.name))}`),
           ways(p, [['move', `Move them to page ${to}`, 'Placed in free spots · drag them into place'],
             ['delete', 'Delete the tables too', busyT.length ? (free ? `Only the ${plural(free, 'free table')} · ${busyT.length} ${verb} in use or booked` : `${on.length === 1 ? 'It is' : `All ${on.length} are`} in use or booked`) : on.length === 1 ? 'The table is free' : `All ${on.length} tables are free`, !free]])),
-        busyT.length ? el('div', { class: 'fl-card fe-note' }, `${tablesAnd(busyT.map(t => t.name))} ${verb} in use or booked, so ${busyT.length === 1 ? 'it always moves' : 'they always move'} to page ${to}. ${busyT.length === 1 ? 'It' : 'They'} can’t be deleted.`) : null,
+        full && p.said === p.how ? el('div', { class: 'fl-card fe-note bad', role: 'alert' }, `Page ${to} is full · page ${p.page + 1} can’t be deleted until its tables fit there`)
+          : busyT.length ? el('div', { class: 'fl-card fe-note' }, `${tablesAnd(busyT.map(t => t.name))} ${verb} in use or booked, so ${busyT.length === 1 ? 'it always moves' : 'they always move'} to page ${to}. ${busyT.length === 1 ? 'It' : 'They'} can’t be deleted.`) : null,
         el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Cancel'),
-          el('button', { type: 'button', class: 'fl-btn danger', 'aria-disabled': full ? 'true' : null, onclick: go }, icon('trash-2'), 'Delete page')));
+          el('button', { type: 'button', class: 'fl-btn danger', onclick: go }, icon('trash-2'), 'Delete page')));
     }
 
     // (EL17) Delete area: Move them to another area (onto new pages there, where they stood), or Delete the tables too (the

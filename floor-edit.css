@@ -117,6 +117,7 @@
 .fe-pop .fl-pop-ic.orange{background:#FFF1E8;color:#C2410C}
 /* (the notes a little larger and heavier, 16.5 semibold on 24 lines, as every pop-up draws them: EL7, EL11, EL16, EL18) */
 .fe-note{padding:calc(16 * var(--fu)) calc(18 * var(--fu));font-size:calc(16.5 * var(--fu));font-weight:600;line-height:calc(24 * var(--fu));color:#44403C}
+.fe-note.bad{color:#C42B1C}
 .fe-what{display:flex;flex-direction:column;gap:calc(1 * var(--fu));padding:calc(16 * var(--fu)) calc(18 * var(--fu))}
 .fe-what b{font-size:calc(18 * var(--fu));font-weight:800;color:#1C1917}
 .fe-what span{font-size:calc(15 * var(--fu));font-weight:500;color:#57534E;line-height:1.4}
