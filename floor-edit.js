@@ -175,7 +175,13 @@
         }
         if (best) return best;
       }
-      return null;
+      // (none that near: the nearest free spot anywhere on the page)
+      let best = null, bestD = Infinity;
+      for (let y = 0; y + start.h <= PAGE_H; y += STEP) for (let x = 0; x + start.w <= PAGE_W; x += STEP) {
+        const d = Math.hypot(x - start.x, y - start.y); if (d >= bestD) continue;
+        const c = { ...start, x, y }; if (freeAt(a, page, c, except)) { best = c; bestD = d; }
+      }
+      return best;
     }
     // A free spot for a new table: the middle of the page, else the first free spot (rows from the top left), else null
     function spotFor(a, page, w, h) {
@@ -976,8 +982,7 @@
       if (!a.tables.some(t => t.page === i)) { deletePage(a, i, 'move', useOf()); keep(); render(); return; }
       S.pop = { kind: 'delpage', id: a.id, page: i, how: 'move', back: S.pop }; render();
     }
-    // (EL16: "Placed in free spots · drag them into place"; a table with no free spot there stands where it stood, for
-    // staff to drag into place)
+    // (EL16: "Placed in free spots · drag them into place")
     function deletePage(a, p, how, use) {
       const to = p === 0 ? 1 : 0, n = pagesOf(a);
       for (const t of a.tables.filter(x => x.page === p)) {
@@ -989,11 +994,29 @@
       a.pages = Math.max(1, n - 1);
       S.page[a.id] = Math.min(S.page[a.id] || 0, a.pages - 1);
     }
+    // (owner, 30 Nov 2026: a page whose tables don't all fit on page 1 can't be deleted) → how many of the tables that move
+    // find no free spot there
+    function noRoom(a, p, how, use) {
+      const to = p === 0 ? 1 : 0, tmp = { ...a, tables: a.tables.map(t => ({ ...t })) };
+      let n = 0;
+      for (const t of tmp.tables.filter(x => x.page === p)) {
+        if (how === 'delete' && !busyOf(t.id, use)) { tmp.tables.splice(tmp.tables.indexOf(t), 1); continue; }
+        const b = nearestFree(tmp, to, { x: t.x, y: t.y, w: t.w, h: t.h }, t.id);
+        if (b) Object.assign(t, { page: to, ...b }); else n++;
+      }
+      return n;
+    }
     function delPageCard(use) {
       const p = S.pop, a = areaOf(p.id); if (!a) return null;
       const on = a.tables.filter(t => t.page === p.page), busyT = on.filter(t => busyOf(t.id, use)), free = on.length - busyT.length, to = p.page === 0 ? 2 : 1;
       if (!free && p.how === 'delete') p.how = 'move';
-      const go = () => { deletePage(a, p.page, p.how, use); S.pop = p.back || null; keep(); render(); };
+      // (worked out once for each choice while the pop-up is open)
+      p.full = p.full || {}; if (p.full[p.how] == null) p.full[p.how] = noRoom(a, p.page, p.how, use);
+      const full = p.full[p.how] > 0;
+      const go = () => {
+        if (full) { say({ b: `Page ${to} is full`, t: ` · page ${p.page + 1} can’t be deleted until its tables fit there` }); return; }
+        deletePage(a, p.page, p.how, use); S.pop = p.back || null; keep(); render();
+      };
       const verb = busyT.length === 1 ? 'is' : 'are';
       return popOf('delpage', popHead(icon('trash-2'), 'red', `Delete page ${p.page + 1} of ${a.name}?`),
         el('div', { class: 'fl-card fe-ways' }, el('small', {}, `Page ${p.page + 1} has ${plural(on.length, 'table')} · ${tablesRange(on.map(t => t.name))}`),
@@ -1001,7 +1024,7 @@
             ['delete', 'Delete the tables too', busyT.length ? (free ? `Only the ${plural(free, 'free table')} · ${busyT.length} ${verb} in use or booked` : `${on.length === 1 ? 'It is' : `All ${on.length} are`} in use or booked`) : on.length === 1 ? 'The table is free' : `All ${on.length} tables are free`, !free]])),
         busyT.length ? el('div', { class: 'fl-card fe-note' }, `${tablesAnd(busyT.map(t => t.name))} ${verb} in use or booked, so ${busyT.length === 1 ? 'it always moves' : 'they always move'} to page ${to}. ${busyT.length === 1 ? 'It' : 'They'} can’t be deleted.`) : null,
         el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Cancel'),
-          el('button', { type: 'button', class: 'fl-btn danger', onclick: go }, icon('trash-2'), 'Delete page')));
+          el('button', { type: 'button', class: 'fl-btn danger', 'aria-disabled': full ? 'true' : null, onclick: go }, icon('trash-2'), 'Delete page')));
     }
 
     // (EL17) Delete area: Move them to another area (onto new pages there, where they stood), or Delete the tables too (the

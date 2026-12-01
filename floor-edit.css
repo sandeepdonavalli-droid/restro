@@ -128,7 +128,8 @@
 .fe-in.bad{border-bottom-color:#DC2626}
 .fe-bad{margin-top:calc(9 * var(--fu));font-size:calc(14.5 * var(--fu));font-weight:600;color:#C42B1C}
 .fl-btn.white.red{color:#C42B1C!important}
-.fl-btn[aria-disabled="true"]{opacity:.5}
+/* (greyed, as a disabled button, but a tap still says why) */
+.fe-pop .fl-btn[aria-disabled="true"]{background:#EEEEEC!important;color:#A8A29E!important;box-shadow:none!important;cursor:default}
 .fl-btns.three{grid-template-columns:1fr 1.24fr 1fr}
 /* Move to area: the areas as a list, the one picked in light blue */
 .fe-list{display:flex;flex-direction:column;padding:calc(6 * var(--fu))}
