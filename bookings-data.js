@@ -272,6 +272,8 @@
     const hi = b.first ? `Hi ${b.first}, ` : 'Hi, ', at = shop() ? ` at ${shop()}` : '', table = `your table for ${b.guests}${at}`;
     if (kind === 'confirm') return `${hi}${table} is booked for ${clock(b.at)} ${dayWord(b.at)}.`;
     if (kind === 'reminder') return `${hi}a reminder: ${table} is at ${clock(b.at)} today.`;
+    // (Update Pack 9, EL11: a table deleted in Edit layout with its bookings cancelled; the guests get a message)
+    if (kind === 'cancelled') return `${hi}we're sorry, we've had to cancel ${table} for ${clock(b.at)} ${dayWord(b.at)}.`;
     if (kind === 'added') return `${hi}you're on the waitlist${at}. We'll message you as soon as your table is ready.`;
     return `${hi}your table${at} is ready. Please come to the front desk.`; // (Notify: a reservation or the waitlist)
   }

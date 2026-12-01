@@ -362,6 +362,7 @@ working on its own), as the order-ready text does.
 | `reminder` | By itself, 1 hour before the reservation (not for one booked less than an hour ahead) | "Hi ‹first›, a reminder: your table for 4 at ‹restaurant› is at 8:30 PM today." |
 | `added` | By itself, when a guest with a phone number is added to the waitlist | "Hi ‹first›, you're on the waitlist at ‹restaurant›. We'll message you as soon as your table is ready." |
 | `notify` | Notify, by hand (a reservation or the waitlist; on the Floor's Reserved pop-up too) | "Hi ‹first›, your table at ‹restaurant› is ready. Please come to the front desk." |
+| `cancelled` | By itself, when a layout is saved with a table deleted in Floor › Edit layout and its bookings cancelled with it (Update Pack 9, EL11: Delete, cancel bookings) | "Hi ‹first›, we're sorry, we've had to cancel your table for 4 at ‹restaurant› for 8:30 PM today." |
 
 These wordings are RESTRO's defaults until Settings › Messages (each place Default or Custom) is drawn; like the order
 texts, they have to be registered on DLT and with Meta before they can go.
@@ -400,6 +401,19 @@ earlier names in the plan (`names`), so its old orders keep the name they had, a
 whom (`renamed: { at, by }`, for QR Studio). A layout saved on one tablet reaches the
 others at once (the page hears `restro:floor-plan`), with no restart. A layout being edited stays on its tablet only
 (`restro.floorEdit.draft.v1`) until Save layout.
+
+Edit layout is one tablet at a time (B1, EL15): the tablet editing holds it (`restro.floorEdit.lock.v1`, shared like the
+settings: `{ open, device, dev (its name), by (the staff's initials), at (the last touch), changes }`) until it saves or
+cancels, or 10 minutes pass with no touches; another tablet tapping Edit layout meanwhile gets "Layout is being edited
+by ‹initials› on ‹device› · try again when they finish". After the 10 minutes the next tablet takes it over and the
+changes left behind are discarded (both tablets are told). Every layout saved goes in the activity log
+(`restro.floorLog.v1`, the collection `floorLog`: `{ id, at, by, device, changes, kept }`), for Analytics › Activity
+later. At Save layout: a table deleted there that got guests or a booking meanwhile is kept, and so are seats a booking
+made meanwhile needs; the bookings cancelled with a deleted table are cancelled then (the guests get the `cancelled`
+message above); a deleted table's QR is switched off (its QR record goes, so the cloud stops taking its code); and a
+Replace QR chosen after a rename (EL13) gives the table's QR a new code ready to print, the printed one kept working
+(`prev: { code, path, name }` on the QR) until the new one is printed or sent, when the cloud stops taking it. A paid
+order shows its table by the name the table had when it was paid (`RestroFloor.tableNameAt(id, at)`).
 
 ## Orders (Update Pack 3): WhatsApp, the paper roll, delivery apps
 

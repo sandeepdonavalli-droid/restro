@@ -9,7 +9,10 @@
 //       a table never breaks a printed QR), code (6 characters), path ('<restaurant>/<T7 | TK | MN>-<code>'), name (the
 //       table's name as on the printed card), createdAt, createdBy, replacedAt, replacedBy, printedAt, printedBy (black
 //       and white, on the receipt printer), sentAt, sentBy (the colour PDF), quietOk (the quiet-QR warning hidden until
-//       then) }. The ...By fields hold the staff's names, and the screens show them in full (owner, 14 Nov 2026).
+//       then), prev ({ code, path, name }: the printed QR a Replace QR from the Floor's Edit layout put aside, Update Pack
+//       9, B7, EL13: it keeps working until the new one is printed or sent) }. The ...By fields hold the staff's names,
+//       and the screens show them in full (owner, 14 Nov 2026). A table deleted in Edit layout has its QR switched off
+//       (its record removed).
 //   Its link is https://<our website>/<path>. The domain is still to be decided (J); until then the links go to RESTRO's
 //   GitHub Pages site (owner, 14 Nov 2026), whose 404.html shows the customer the menu in the restaurant's menu design
 //   and its pages (customer-data.js, customer-pages.js; ANDROID-BRIDGE.md, "Our website for now").
@@ -1385,7 +1388,7 @@
     const t = tables.find(x => x.id === r.table), renamed = renamedOf(r, t), quiet = quietOf(r), s = scanOf(r);
     const why = !online() ? 'Needs internet' : '';
     let status;
-    if (notPrinted(r)) status = statusBox('blue', 'i', 'Not printed yet', el('p', {}, 'This QR isn’t on the table yet. Print it, or send it to print in colour.'));
+    if (notPrinted(r)) status = statusBox('blue', 'i', 'Not printed yet', el('p', {}, `This QR isn’t on the table yet. Print it, or send it to print in colour.${r.prev ? ' The old card keeps working until then.' : ''}`));
     else if (renamed) {
       const rn = t.renamed, when = rn?.at ? ` ${dayWord(rn.at)}` : '';
       status = statusBox('red', '!', `${tableLabel(r.name)} is now ${tableLabel(t.name)}`, el('p', {}, `Renamed on the Floor app${when}${byWho(rn?.by)}. The QR still works and orders go to ${tableLabel(t.name)}, but the printed card still shows ${r.name}.`),
@@ -1817,7 +1820,7 @@
     const at = Date.now(), name = freshName(r) ?? r.name, code = newCode();
     Object.assign(r, { code, path: pathFor(r.kind, name, code), replacedAt: at, replacedBy: who() });
     if (r.kind === 'table') r.name = name;
-    for (const k of ['printedAt', 'printedBy', 'sentAt', 'sentBy', 'quietOk']) delete r[k];
+    for (const k of ['printedAt', 'printedBy', 'sentAt', 'sentBy', 'quietOk', 'prev']) delete r[k];
     pop = null; store();
     toast(`${r.kind === 'table' ? tableLabel(r.name) : r.kind === 'takeaway' ? 'Takeaway' : 'Menu'} has a new QR · the old one no longer works`, ['Print now', () => printQrs([r])]);
   }
@@ -1851,7 +1854,7 @@
     printCards(list.map(printCard), ok => {
       if (!ok) { toast(`${manyWords(list, 'didn’t print')} · check the receipt printer`); return; }
       const at = Date.now(), by = who();
-      for (const r of list) { if (!records.includes(r)) continue; r.printedAt = at; r.printedBy = by; const n = freshName(r); if (n != null) r.name = n; }
+      for (const r of list) { if (!records.includes(r)) continue; r.printedAt = at; r.printedBy = by; delete r.prev; const n = freshName(r); if (n != null) r.name = n; }
       store(); toast(manyWords(list, 'printed'));
     });
   }
@@ -1943,7 +1946,7 @@
     Promise.resolve(send(job)).then(res => {
       if (res === false || res?.ok === false) { toast(`${manyWords(list, 'not sent')} · try again`); return; }
       const at = Date.now(), by = who();
-      for (const r of list) { if (!records.includes(r)) continue; r.sentAt = at; r.sentBy = by; const n = freshName(r); if (n != null) r.name = n; }
+      for (const r of list) { if (!records.includes(r)) continue; r.sentAt = at; r.sentBy = by; delete r.prev; const n = freshName(r); if (n != null) r.name = n; }
       store(); toast(`${manyWords(list, 'sent')} to ${to === 'email' ? 'email' : 'WhatsApp'} ${masked}`);
     }, () => toast(`${manyWords(list, 'not sent')} · try again`));
   }
@@ -2124,5 +2127,33 @@
   // (QR ordering's own clock: a pause ending, opening and closing, and the 10 s before it turns back on by itself)
   setInterval(() => { const n = attention(); if (n !== lastCount) changed(); else if (dialog.open && ((autoSince && pathOkSince) || [...evAuto.values()].some(a => a.okSince))) render(); }, 5000);
   window.RestroQrStudio = Object.freeze({ open, goBack, attention: () => attention(), ordering: () => { const s = ordering(); return { state: s.state, reason: s.auto?.reason || null }; },
-    scanned, path: setPath, list: () => records.map(r => ({ ...r })), events: () => events.map(e => ({ ...e })) });
+    scanned, path: setPath, list: () => records.map(r => ({ ...r })), events: () => events.map(e => ({ ...e })),
+    // (Update Pack 9, the Floor's Edit layout) QR ordering on: not turned off by hand, with Table QRs made (B1, B7)
+    qrOn: () => { load(); return ordering().state !== 'hand' && records.some(r => r.kind === 'table'); },
+    // a table's QR: the name on its card, printed or not, and its QR drawn with a name in the middle (EL13)
+    tableQr(id) { load(); const r = qrOfTable(id); return r ? { name: r.name, printed: !notPrinted(r), svg: mark => qrSvg(urlOf(r), mark, '#FFFFFF', 'plain') } : null; },
+    // Replace QR after a rename (EL13): a new QR with the table's new name, ready to print; the printed one keeps working
+    // until it is (prev)
+    renew(ids) {
+      load(); const { tables } = floor(), at = Date.now(), by = who(); let n = 0;
+      for (const id of ids) {
+        const r = qrOfTable(id), t = tables.find(x => x.id === id);
+        if (!r || !t || notPrinted(r) || t.name === r.name) continue;
+        const code = newCode();
+        r.prev = { code: r.code, path: r.path, name: r.name };
+        Object.assign(r, { code, path: pathFor('table', t.name, code), name: t.name, replacedAt: at, replacedBy: by });
+        for (const k of ['printedAt', 'printedBy', 'sentAt', 'sentBy', 'quietOk']) delete r[k];
+        n++;
+      }
+      if (n) store();
+      return n;
+    },
+    // a table deleted in Edit layout: its QR switched off (B7)
+    tablesGone(ids) {
+      load(); const gone = records.filter(r => r.kind === 'table' && ids.includes(r.table)); if (!gone.length) return 0;
+      records = records.filter(r => !gone.includes(r)); for (const r of gone) window.RestroSync?.removed('qr', r.id);
+      store(); return gone.length;
+    },
+    // how many of these tables have no Table QR yet (EL14b)
+    needQr: ids => { load(); return ids.filter(id => !qrOfTable(id)).length; } });
 })();

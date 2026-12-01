@@ -16,7 +16,7 @@
 //     as an order keeps them), note, off, offReason }], subtotal, discountPct, discount, servicePct, service, packaging,
 //     delivery, taxes, cgst, sgst, tax, roundOff, total (paise, as bill.js works them out) }; without its sums they are
 //     worked out from its lines (bill.js)
-//   ctx: { restaurant, business (Settings › Business details), taxRate, taxLabel, tableName(id), modLabel(id),
+//   ctx: { restaurant, business (Settings › Business details), taxRate, taxLabel, tableName(id, at: a paid order's time), modLabel(id),
 //     formatPhone(number, country), staff (who is signed in: the server of an order not saved yet) }
 // RestroReceipt.doc(order, kind, opts): the whole document: of(), what it is (kind 'bill' | 'receipt' | 'refund', and
 //   its title), its date and time, the REPRINT box, every payment, what is still due, refunds; opts: ctx and { prints
@@ -63,7 +63,8 @@
   // (25_printed-bill, Counter Update 7, for every kind of order; Update Pack 3, 7 D3, D4 and H2)
   function of(o, ctx = {}) {
     const t = sums(o, ctx), biz = ctx.business || {}, shop = String(ctx.restaurant || '').trim(), type = o.type || 'dine-in';
-    const tableName = id => (id && (ctx.tableName?.(id) || id)) || '';
+    // (Update Pack 9, B7: a paid order's table by the name it had then; ctx.tableName(id, at))
+    const tableName = id => (id && (ctx.tableName?.(id, o.paidAt || null) || id)) || '';
     // (CGST and SGST for each GST rate on the bill, lowest first: Update Pack 7 D4)
     const rates = (t.taxes?.length ? t.taxes : [{ rate: ctx.taxRate, cgst: t.cgst, sgst: t.sgst }]).map(x => ({ ...x, labels: window.RestroBill.labels(x.rate) }));
     const eventTable = o.type === 'event' && o.event?.table ? `Event table ${o.event.floor ? tableName(o.event.table) : o.event.table}` : '';
@@ -156,7 +157,7 @@
   // The receipt's part of the order and nothing more: no kitchen notes, no history, no staff but the server's first
   // name; its table and event table by name; each choice as it prints. ctx: { tableName(id), modLabel(id) }.
   function copy(o, ctx = {}) {
-    const name = id => (id && (ctx.tableName?.(id) || id)) || '';
+    const name = id => (id && (ctx.tableName?.(id, o.paidAt || null) || id)) || '';
     const keep = (from, keys) => Object.fromEntries(keys.filter(k => from[k] != null).map(k => [k, from[k]]));
     return {
       ...keep(o, ['uid', 'number', 'billNo', 'billYear', 'type', 'split', 'guests', 'subtotal', 'discountPct', 'discount', 'servicePct', 'service', 'packaging', 'delivery', 'taxes', 'cgst', 'sgst', 'tax',

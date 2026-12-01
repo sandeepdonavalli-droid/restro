@@ -107,14 +107,16 @@
 .fe-pop .fl-pop-h{height:calc(51.5 * var(--fu))}
 .fe-pop .fl-pop-ic.mm{width:calc(46 * var(--fu));height:calc(46 * var(--fu));margin-left:calc(-1 * var(--fu))}
 /* (the pencil and the calendar drawn a little smaller, as in EL12 and EL11) */
-.fe-pop.rename .fl-pop-ic .fi{width:calc(19 * var(--fu));height:calc(19 * var(--fu))}
+.fe-pop.rename .fl-pop-ic .fi,.fe-pop.areaopts .fl-pop-ic .fi{width:calc(19 * var(--fu));height:calc(19 * var(--fu))}
+.fe-pop.dup .fl-pop-ic .fi,.fe-pop.copy .fl-pop-ic .fi,.fe-pop.delpage .fl-pop-ic .fi,.fe-pop.delarea .fl-pop-ic .fi{width:calc(19 * var(--fu));height:calc(19 * var(--fu))}
 .fe-pop.bookings .fl-pop-ic .fi{width:calc(22 * var(--fu));height:calc(22 * var(--fu))}
 .fe-pop.mm .fl-x{width:calc(52 * var(--fu));height:calc(52 * var(--fu))}
 .fe-pop .fl-card{margin-top:calc(12 * var(--fu))}
 .fe-pop .fl-pop-h+.fl-card{margin-top:calc(19 * var(--fu))}
 .fe-pop .fl-pop-ic.red{background:#FDECEC;color:#C42B1C}
 .fe-pop .fl-pop-ic.orange{background:#FFF1E8;color:#C2410C}
-.fe-note{padding:calc(16 * var(--fu)) calc(18 * var(--fu));font-size:calc(16 * var(--fu));font-weight:500;line-height:1.5;color:#44403C}
+/* (the notes a little larger and heavier, 16.5 semibold on 24 lines, as every pop-up draws them: EL7, EL11, EL16, EL18) */
+.fe-note{padding:calc(16 * var(--fu)) calc(18 * var(--fu));font-size:calc(16.5 * var(--fu));font-weight:600;line-height:calc(24 * var(--fu));color:#44403C}
 .fe-what{display:flex;flex-direction:column;gap:calc(1 * var(--fu));padding:calc(16 * var(--fu)) calc(18 * var(--fu))}
 .fe-what b{font-size:calc(18 * var(--fu));font-weight:800;color:#1C1917}
 .fe-what span{font-size:calc(15 * var(--fu));font-weight:500;color:#57534E;line-height:1.4}
@@ -130,7 +132,7 @@
 .fl-btns.three{grid-template-columns:1fr 1.24fr 1fr}
 /* Move to area: the areas as a list, the one picked in light blue */
 .fe-list{display:flex;flex-direction:column;padding:calc(6 * var(--fu))}
-.fe-opt{display:flex!important;align-items:center;gap:calc(12 * var(--fu));height:calc(52 * var(--fu));padding:0 calc(12 * var(--fu))!important;border-radius:calc(12 * var(--fu))!important;background:transparent!important;color:#1C1917!important;text-align:left}
+.fe-opt{display:flex!important;align-items:center;gap:calc(15 * var(--fu));height:calc(52 * var(--fu));padding:0 calc(12 * var(--fu))!important;border-radius:calc(12 * var(--fu))!important;background:transparent!important;color:#1C1917!important;text-align:left}
 .fe-opt+.fe-opt{box-shadow:0 calc(-1 * var(--fu)) 0 #EEECE9}
 .fe-opt.on{background:#EAF1FD!important;box-shadow:none}
 .fe-opt.on+.fe-opt{box-shadow:none}
@@ -138,9 +140,10 @@
 .fe-opt small{font-size:calc(14 * var(--fu));font-weight:500;color:#78716C}
 .fe-opt:disabled{color:#B4AEA8!important;cursor:default}
 .fe-opt:disabled b{font-weight:700}
-.fe-radio{flex:none;width:calc(22 * var(--fu));height:calc(22 * var(--fu));box-sizing:border-box;border-radius:999px;box-shadow:inset 0 0 0 calc(2 * var(--fu)) #A8A29E;background:#FFFFFF}
-.fe-opt.on .fe-radio{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #2F6FDE,inset 0 0 0 calc(6 * var(--fu)) #FFFFFF;background:#2F6FDE}
-.fe-opt:disabled .fe-radio{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #DEDAD5}
+/* (the radio 24 across: a light grey ring; picked, a thick blue ring round a white dot: EL8, EL16, EL17, EL19) */
+.fe-radio{flex:none;width:calc(24 * var(--fu));height:calc(24 * var(--fu));box-sizing:border-box;border-radius:999px;box-shadow:inset 0 0 0 calc(2 * var(--fu)) #CBC6C0;background:#FFFFFF}
+.fe-opt.on .fe-radio,.fe-way.on .fe-radio{box-shadow:inset 0 0 0 calc(7 * var(--fu)) #2F6FDE;background:#FFFFFF}
+.fe-opt:disabled .fe-radio{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #E7E5E2}
 /* bookings on a table about to be deleted (EL11) */
 .fe-books{display:flex;flex-direction:column;padding:calc(15 * var(--fu)) calc(20 * var(--fu)) calc(16 * var(--fu))}
 .fe-book{display:flex;justify-content:space-between;align-items:center;height:calc(36.5 * var(--fu));font-size:calc(16.5 * var(--fu))}
@@ -201,3 +204,62 @@
 .fe-add .fe-sh.oval{width:calc(24 * var(--fu));height:calc(15 * var(--fu))}
 .fe-add .fe-sh.rect{width:calc(25 * var(--fu));height:calc(15 * var(--fu));border-radius:calc(4 * var(--fu))}
 .fe-add.several .fi{width:calc(24 * var(--fu));height:calc(24 * var(--fu))}
+
+/* Part 2 (Update Pack 9, B6, B7, B9) */
+/* The area tabs: a long press lifts one, to drag it into place (B2); the row scrolls by hand while editing */
+.fe-areas .fl-areas{touch-action:none}
+.fe-tab{-webkit-touch-callout:none;user-select:none}
+.fe-tab.lift{position:relative;z-index:2;transform:scale(1.06);box-shadow:0 calc(8 * var(--fu)) calc(20 * var(--fu)) rgba(28,25,23,.22)!important;cursor:grabbing}
+.fe-copy:disabled{opacity:.45;cursor:default}
+/* a card's caption: a bold word and a lighter line ("Pages  staff swipe between pages on the Floor") */
+.fe-cap2{margin:0;font-size:calc(15 * var(--fu));font-weight:500;line-height:calc(18 * var(--fu));color:#78716C}
+.fe-cap2 b{margin-right:calc(4 * var(--fu));font-weight:700;color:#1C1917}
+/* The area's options (EL6): its pages as tiles, each with its tables and a small red delete; + Add page */
+.fe-pages{padding:calc(16 * var(--fu)) calc(18 * var(--fu)) calc(16 * var(--fu))}
+.fe-pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(12 * var(--fu));margin-top:calc(12 * var(--fu))}
+.fe-page{height:calc(71 * var(--fu));box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 calc(10 * var(--fu)) 0 calc(18 * var(--fu));border-radius:calc(14 * var(--fu));background:#F3F4F7}
+.fe-page span{display:flex;flex-direction:column;gap:calc(1 * var(--fu))}
+.fe-page b{font-size:calc(18 * var(--fu));font-weight:800;color:#1C1917}
+.fe-page small{font-size:calc(13.5 * var(--fu));font-weight:500;color:#57534E}
+.fe-pdel{flex:none;width:calc(46 * var(--fu));height:calc(46 * var(--fu));display:grid!important;place-items:center;border-radius:calc(11 * var(--fu))!important;background:#FFFFFF!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #F3B5B0;color:#DC2626!important}
+.fe-pdel .fi{width:calc(18 * var(--fu));height:calc(18 * var(--fu))}
+.fe-pdel:disabled{box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #E2DFDB;color:#C9C4BF!important;cursor:default}
+.fe-addpage{height:calc(71 * var(--fu));display:flex!important;align-items:center;justify-content:center;gap:calc(8 * var(--fu));border-radius:calc(14 * var(--fu))!important;background:#FFFFFF!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #9DBCF2;color:#2F6FDE!important;font-size:calc(17.5 * var(--fu))!important;font-weight:700!important}
+.fe-addpage .fi{width:calc(20 * var(--fu));height:calc(20 * var(--fu));stroke-width:2.4}
+/* Duplicate area (light blue) · Delete area (light red), and what they do */
+.fe-acts{display:flex;align-items:center;gap:calc(12 * var(--fu));padding:calc(16 * var(--fu)) calc(18 * var(--fu))}
+.fe-act{flex:none;height:calc(54 * var(--fu));display:flex!important;align-items:center;gap:calc(9 * var(--fu));padding:0 calc(18 * var(--fu))!important;border-radius:calc(14 * var(--fu))!important;font-size:calc(17.5 * var(--fu))!important;font-weight:700!important;white-space:nowrap}
+.fe-act .fi{width:calc(18 * var(--fu));height:calc(18 * var(--fu))}
+.fe-act.blue{background:#EAF1FD!important;color:#2F6FDE!important}
+.fe-act.red{background:#FDECEC!important;color:#C42B1C!important}
+.fe-act:disabled,.fe-act[aria-disabled="true"]{background:#F3F4F7!important;color:#B4AEA8!important;cursor:default}
+.fe-acts p{margin:0;font-size:calc(15 * var(--fu));font-weight:500;line-height:calc(19.5 * var(--fu));color:#44403C}
+/* Delete a page or an area (EL16, EL17): two choices side by side, the one picked outlined in blue */
+/* (the choices 84 tall, 30 under them to the card's end, as drawn) */
+.fe-ways{padding:calc(16 * var(--fu)) calc(18 * var(--fu)) calc(30 * var(--fu))}
+.fe-ways>small{display:block;font-size:calc(15 * var(--fu));font-weight:700;color:#44403C}
+.fe-wrow{display:grid;grid-template-columns:1fr 1fr;gap:calc(12 * var(--fu));margin-top:calc(11 * var(--fu))}
+.fe-way{min-height:calc(84 * var(--fu));display:flex!important;align-items:center;gap:calc(15 * var(--fu));padding:calc(10 * var(--fu)) calc(16 * var(--fu)) calc(10 * var(--fu)) calc(20 * var(--fu))!important;border-radius:calc(16 * var(--fu))!important;background:#FFFFFF!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #DEDAD5;color:#1C1917!important;text-align:left}
+.fe-way.on{box-shadow:inset 0 0 0 calc(2.5 * var(--fu)) #2F6FDE}
+.fe-way span{display:flex;flex-direction:column}
+.fe-way b{font-size:calc(19 * var(--fu));font-weight:750}
+.fe-way small{font-size:calc(15 * var(--fu));font-weight:500;line-height:1.3;color:#57534E}
+.fe-way:disabled{color:#B4AEA8!important;cursor:default}
+.fe-way:disabled small{color:#C9C4BF}
+/* Duplicate area, Copy layout (EL18, EL19): the Table names card */
+.fe-names.copy .fe-nrow{margin-top:calc(10 * var(--fu))}
+.fe-names.copy .fe-will{background:#EEF4FF}
+.fe-names.copy .fe-nf .fe-in{border-bottom-color:#2F6FDE}
+/* Replace QR? (EL13): the printed QR and the new one, side by side */
+.fe-qrs{display:flex;align-items:center;gap:calc(14 * var(--fu));padding:calc(18 * var(--fu)) calc(18 * var(--fu)) calc(16 * var(--fu))}
+.fe-pop.dup .fl-btn .fi,.fe-pop.copy .fl-btn .fi{width:calc(20 * var(--fu));height:calc(20 * var(--fu))}
+.fe-pop.qr .fl-pop-ic .fi{width:calc(23 * var(--fu));height:calc(23 * var(--fu))}
+.fe-qrs figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:calc(8 * var(--fu))}
+.fe-qrs figure>span{width:calc(106 * var(--fu));height:calc(106 * var(--fu));box-sizing:border-box;display:grid;place-items:center;padding:calc(6 * var(--fu));border-radius:calc(12 * var(--fu));background:#FFFFFF;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #E7E5E2}
+.fe-qrs figure svg{width:100%;height:100%}
+.fe-qrs svg.plain text{fill:#57534E}
+.fe-qrs figcaption{font-size:calc(13.5 * var(--fu));font-weight:500;color:#57534E}
+.fe-qto{flex:none;margin:0 calc(4 * var(--fu)) calc(24 * var(--fu));color:#78716C}
+.fe-qto .fi{width:calc(20 * var(--fu));height:calc(20 * var(--fu))}
+.fe-qrs p{flex:1;margin:0 0 0 calc(2 * var(--fu));font-size:calc(16 * var(--fu));font-weight:500;line-height:1.45;color:#44403C}
+.fe-qrs p b{font-weight:800;color:#1C1917}

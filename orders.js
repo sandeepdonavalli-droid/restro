@@ -146,7 +146,9 @@
   const minutes = ms => Math.max(0, Math.floor(ms / 60000));
   // (owner, 17 Nov 2026) a person shown by their first name only; records keep the full name
   const firstOf = name => (typeof name === 'string' ? name.trim().split(/\s+/)[0] : '') || '';
-  const tableName = id => (id && (window.RestroFloor?.tableName(id) || id)) || '';
+  // (Update Pack 9, B7: a paid order keeps the name its table had then, so a table renamed or deleted since shows its old
+  // name on its old orders; an open order shows the table's name now)
+  const tableName = (id, at = null) => (id && ((at ? window.RestroFloor?.tableNameAt?.(id, at) : '') || window.RestroFloor?.tableName(id) || id)) || '';
   // "+91 90000 00000"; other lengths as typed; a delivery app's number as the app sends it ("+91 80 0000 0000")
   const phoneOf = (c, asSent = false) => {
     const raw = typeof c?.mobile === 'string' ? c.mobile.trim().replace(/\s+/g, ' ') : '', m = raw.replace(/\s+/g, ''); if (!m) return '';
@@ -271,10 +273,10 @@
     // (Update Pack 6, I) an event's order: "<event> · Dine-in" (or Takeaway), then the customer and their phone (one QR for
     // the whole event) or "Event table 3" (a QR per event table)
     const evo = !platform && o.type === 'event' && o.event && typeof o.event === 'object' ? o.event : null;
-    const ev = evo ? { name: String(evo.name || 'Event'), mode: evo.mode === 'takeaway' ? 'Takeaway' : 'Dine-in', where: evo.table ? `Event table ${evo.floor ? tableName(evo.table) : evo.table}` : '' } : null;
+    const ev = evo ? { name: String(evo.name || 'Event'), mode: evo.mode === 'takeaway' ? 'Takeaway' : 'Dine-in', where: evo.table ? `Event table ${evo.floor ? tableName(evo.table, o.paidAt) : evo.table}` : '' } : null;
     const who = ev ? { l1: `${ev.name} · ${ev.mode}`, l2: ev.where || [name, phone].filter(Boolean).join(' · ') }
       : dine
-      ? { l1: `Table ${tableName(o.table)}${o.guests ? ` · ${o.guests} guest${o.guests === 1 ? '' : 's'}` : ''}`, l2: server ? `Server: ${firstOf(server)}` : '' }
+      ? { l1: `Table ${tableName(o.table, o.paidAt)}${o.guests ? ` · ${o.guests} guest${o.guests === 1 ? '' : 's'}` : ''}`, l2: server ? `Server: ${firstOf(server)}` : '' }
       : { l1: name || (platform ? 'Customer' : 'Guest'), l2: platform ? phone : [phone, type.key === 'online' ? (o.source === 'App' ? 'App' : 'Website') : phone ? firstOf(server) : server ? `Server: ${firstOf(server)}` : ''].filter(Boolean).join(' · ') };
     if (platform && (o.callCode || o.handover || (o.platformType !== 'pickup' && o.riderAt))) who.codes = { call: o.callCode || '', handover: o.handover || '', rider: o.platformType !== 'pickup' && o.riderAt ? timeOf(o.riderAt) : '' };
     const status = statusOf(o, now), pay = payOf(o);
@@ -297,7 +299,7 @@
     return { o, id, when, type, qr, numbers, who, status, pay, tags, kot, third, buzz, lock, pending, failed, phone, name, server, dine, ev,
       taken, forDay: forDay && forDay !== taken ? forDay : null, paidDay: pay.at ? dayOf(pay.at) : null,
       find: { name: name.toLowerCase(), l1: who.l1.toLowerCase(), phone: (o.customer?.mobile || '').replace(/\D/g, ''), number: o.number, platformNo: String(o.platformNo || ''),
-        table: dine ? String(tableName(o.table)).toLowerCase() : '', pager: Number(o.pager) || 0, handover: String(o.handover || '') } };
+        table: dine ? String(tableName(o.table, o.paidAt)).toLowerCase() : '', pager: Number(o.pager) || 0, handover: String(o.handover || '') } };
   }
 
   // ---------- state ----------

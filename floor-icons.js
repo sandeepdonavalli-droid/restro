@@ -51,6 +51,7 @@
     // (our own: Set up your floor, F00: tables seen from above, two rectangles, a round one and another rectangle)
     'floor-setup': "<rect x='2.5' y='4' width='8.5' height='6.5' rx='2'/><rect x='13' y='4' width='8.5' height='6.5' rx='2'/><circle cx='6.75' cy='16.75' r='3.4'/><rect x='13' y='13.5' width='8.5' height='6.5' rx='2'/>",
     plus: "<path d='M5 12h14'/><path d='M12 5v14'/>",
+    'qr-code': "<rect width='5' height='5' x='3' y='3' rx='1'/><rect width='5' height='5' x='16' y='3' rx='1'/><rect width='5' height='5' x='3' y='16' rx='1'/><path d='M21 16h-3a2 2 0 0 0-2 2v3'/><path d='M21 21v.01'/><path d='M12 7v3a2 2 0 0 1-2 2H7'/><path d='M3 12h.01'/><path d='M12 3h.01'/><path d='M12 16v.01'/><path d='M16 12h1'/><path d='M21 12v.01'/><path d='M12 21v-1'/>",
     minus: "<path d='M5 12h14'/>",
     // (ours) two tables side by side: Merge and Unmerge (MM1–MM6b, their buttons and pop-ups), as drawn
     merge: "<rect x='2.975' y='6.975' width='7.95' height='10.05' rx='2.4' stroke-width='2.15'/><rect x='13.075' y='6.975' width='7.95' height='10.05' rx='2.4' stroke-width='2.15'/>",

@@ -33,6 +33,8 @@
   const pagesOf = area => Math.max(1, area.pages || 1, ...area.tables.map(t => t.page + 1));
   // (a table deleted from the layout keeps its last name for the orders it had, floor-plan.js)
   const tableName = id => tableById.get(id)?.name || window.RestroFloorLayout?.nameAt?.(id) || '';
+  // (Update Pack 9, B7: the name a table had at a time: an old order keeps a renamed or deleted table's old name)
+  const tableNameAt = (id, at) => (Number.isFinite(at) && at > 0 ? window.RestroFloorLayout?.nameAt?.(id, at) : '') || tableName(id);
 
   // ---------- small helpers ----------
   function el(tag, props = {}, ...children) {
@@ -300,6 +302,8 @@
   function renderReserve(a, L, now) {
     const B = window.RestroBookings; if (!B?.tablesFor) return;
     const all = B.tablesFor({ at: res.seat ? now : res.at, guests: res.guests, except: res.except, now, lock: Boolean(res.seat) });
+    // (Move bookings from Edit layout: the tables being deleted neither count as free nor join)
+    for (const id of res.skip || []) { const s = all.get(id); if (s) all.set(id, { ...s, state: 'gone', fits: false }); }
     const info = new Map(areas.map(x => [x.id, B.areaFor(x.id, all, res.guests)]));
     root.replaceChildren(reserveHead(info), reserveCanvas(a, L, all, now), reserveBottom(a, all));
     if (toastNode) root.append(toastNode);
@@ -344,13 +348,15 @@
   function reserveTile(group, s, o, now) {
     const x = Math.min(...group.map(t => t.x)), y = Math.min(...group.map(t => t.y)), w = Math.max(...group.map(t => t.x + t.w)) - x, h = Math.max(...group.map(t => t.y + t.h)) - y;
     const t0 = group[0], shape = group.length > 1 ? 'rect' : t0.shape, sel = chosen.includes(t0.id);
-    const kind = s.state === 'booked' ? 'bk' : o || s.state === 'busy' || s.state === 'maybe' ? 'oc' : sel || s.fits || res.join ? 'ok' : 'na';
+    // (Edit layout's Move bookings: the table being deleted, and the ones deleted in the layout being edited, can't take it)
+    const gone = Boolean(res.skip?.includes(t0.id));
+    const kind = gone ? 'na' : s.state === 'booked' ? 'bk' : o || s.state === 'busy' || s.state === 'maybe' ? 'oc' : sel || s.fits || res.join ? 'ok' : 'na';
     const number = o && o.tables.length > 1 ? o.tables.map(tableName).filter(Boolean).join(' + ') : t0.name;
-    const line = kind === 'bk' ? el('span', { class: 'fl-ln' }, `Booked ${clock(s.booking.at)}`)
+    const line = gone ? el('span', { class: 'fl-ln' }, 'Being deleted') : kind === 'bk' ? el('span', { class: 'fl-ln' }, `Booked ${clock(s.booking.at)}`)
       : kind === 'oc' ? el('span', { class: 'fl-ln time' }, icon('clock'), `Seated ${since(o?.at || now, now)}`)
         : kind === 'na' ? el('span', { class: 'fl-ln' }, `N/A · ${t0.seats} seats`)
           : el('span', { class: 'fl-ln seat' }, icon('chair'), `${t0.seats} seats`);
-    const label = `Table ${number}, ${{ ok: `${t0.seats} seats`, na: `too small, ${t0.seats} seats`, oc: 'occupied now, can’t pick', bk: `booked ${clock(s.booking?.at || now)}, can’t pick` }[kind]}${sel ? ', picked' : ''}`;
+    const label = gone ? `Table ${number}, being deleted, can’t pick` : `Table ${number}, ${{ ok: `${t0.seats} seats`, na: `too small, ${t0.seats} seats`, oc: 'occupied now, can’t pick', bk: `booked ${clock(s.booking?.at || now)}, can’t pick` }[kind]}${sel ? ', picked' : ''}`;
     return el('button', { type: 'button', class: `fl-t rs ${shape} ${kind}${sel ? ' sel' : ''}`, 'data-id': t0.id, 'aria-label': label, 'aria-disabled': kind === 'ok' ? null : 'true',
       style: `left:${fu(x)};top:${fu(y)};width:${fu(w - 24)};height:${fu(h - 24)}`, onclick: () => { if (kind === 'ok') tapReserve(t0.id); } },
     el('span', { class: 'fl-in' }, el('b', { class: o && o.tables.length > 1 ? 'fl-no join' : 'fl-no' }, number), line),
@@ -360,10 +366,16 @@
     if (Date.now() - swiped < 400) return;
     // (Seat now: the table tapped is picked, "Seat at Table N" seats them)
     if (!res.join && res.seat) { chosen = [id]; render(); return; }
-    if (!res.join) { const done = res.onPick; close(); done?.([id]); return; }
+    if (!res.join) { finishPick([id]); return; }
     if (chosen.includes(id)) chosen = chosen.filter(x => x !== id);
     else chosen = [...chosen, id];
     render();
+  }
+  // (the pick goes back to the reservation's form under the Floor, or to Edit layout (Update Pack 9, EL11: Move bookings))
+  function finishPick(ids) {
+    const done = res?.onPick;
+    if (res?.toEdit) { res = null; chosen = []; startEdit(); } else close();
+    done?.(ids);
   }
   function toggleJoin() {
     res.join = !res.join;
@@ -373,7 +385,7 @@
   function reserveBottom(a) {
     const pages = pagesOf(a), page = pageNow(a);
     const dots = pages > 1 ? el('div', { class: 'fl-dots', role: 'tablist', 'aria-label': 'Pages' }, ...Array.from({ length: pages }, (_, i) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(i === page), 'aria-label': `Page ${i + 1}`, class: i === page ? 'on' : '', onclick: () => { pageOf[a.id] = i; render(); } }))) : null;
-    const take = () => { const done = res.onPick, ids = [...chosen]; close(); done?.(ids); };
+    const take = () => finishPick([...chosen]);
     // (Seat now, D B11: "Seat at Table 3" at the bottom right seats them)
     const seatBtn = () => el('button', { type: 'button', class: 'fl-seat', disabled: !chosen.length, onclick: take },
       chosen.length ? `Seat at ${chosen.length > 1 ? 'Tables' : 'Table'} ${chosen.map(tableName).join(' + ')}` : 'Seat at a table');
@@ -705,10 +717,19 @@
         if (id && areaById.has(id)) { areaId = id; pageOf[id] = Math.min(page || 0, pagesOf(areaById.get(id)) - 1); }
         render(); root.querySelector('#floor-title')?.focus({ preventScroll: true });
         if (m) say(m);
+      },
+      // (EL11, Move bookings: Pick a table on the Floor for one booking, then back to Edit layout)
+      pickTable: ({ who, guests, at, except, when, from: tid, skip, onPick, onBack }) => {
+        const t = tableById.get(tid);
+        res = { back: 'Edit layout', title: 'Pick a table', who, guests, at, except, when, tables: [], skip: [...(skip || [])], toEdit: true, join: false, onPick, onBack };
+        chosen = []; mode = 'reserve'; menuOpen = false; pop = null; mmPop = null;
+        if (t) { areaId = t.area; pageOf[t.area] = t.page; }
+        render(); root.querySelector('#floor-title')?.focus({ preventScroll: true });
       } });
     if (!editor) return;
     mode = 'edit'; menuOpen = false; pop = null;
-    editor.start({ area: areaId, pages: { ...pageOf }, ...opts });
+    // (EL15: another tablet is editing the layout: the Floor stays, with the toast)
+    if (editor.start({ area: areaId, pages: { ...pageOf }, ...opts }) === false) return;
     root.querySelector('#floor-title')?.focus({ preventScroll: true });
   }
   // (B10, F00) A new restaurant with no floor yet: "Set up your floor" and Set up floor, which opens Edit layout ready to
@@ -862,7 +883,7 @@
     const drop = () => { clearTimeout(toastTimer); toastNode?.remove(); toastNode = null; }, err = m.kind === 'error';
     toastNode = el('div', { class: `fl-toast${err ? ' err' : ''}`, role: err ? 'alert' : 'status' }, el('span', {}, m.b ? el('b', {}, m.b) : null, m.t || ''),
       // (Update Pack 9: Edit layout's "Table 11 deleted | Undo" (EL10), a light blue word after a thin line)
-      m.link ? el('i', { class: 'fl-tsep', 'aria-hidden': 'true' }) : null,
+      m.link && m.bar ? el('i', { class: 'fl-tsep', 'aria-hidden': 'true' }) : null,
       m.link ? el('button', { type: 'button', class: 'fl-tlink', onclick: () => { drop(); m.link.run(); } }, m.link.label) : null,
       m.undo ? el('button', { type: 'button', onclick: () => { drop(); m.undo(); } }, 'UNDO') : null,
       m.retry ? el('button', { type: 'button', onclick: () => { drop(); m.retry(); } }, 'RETRY') : null,
@@ -884,6 +905,8 @@
       if (mm.back === 'counter') { close(); window.RestroCounter?.resume?.(); return true; }
       mode = 'view'; mm = null; render(); return true;
     }
+    // (Move bookings from Edit layout: back to Edit layout, wherever the Floor was opened from)
+    if (mode === 'reserve' && res?.toEdit) { const then = res.onBack; res = null; chosen = []; startEdit(); then?.(); return true; }
     if (from === 'counter') { const picking = mode === 'pick'; close(); if (!picking) window.RestroCounter?.resume?.(); return true; }
     if (mode === 'reserve') { close(); return true; }
     return false;
@@ -937,6 +960,7 @@
     // (the system's Back: a pop-up or the menu, then where the Floor was opened from; false: the system closes it)
     goBack,
     tableName,
+    tableNameAt,
     table: id => { const t = tableById.get(id); return t ? { ...t } : null; },
     areaOf: id => tableById.get(id)?.area || null,
     // (the area the Floor shows: Seat now looks there first)

@@ -680,10 +680,10 @@
   }
   // The messages sent, the last of each kind: ✓ green when it went, ✗ red when it didn't (A3)
   const MSG_WORDS = { added: ['Added to waitlist', 'Waitlist message failed'], confirm: ['Confirmation sent', 'Confirmation failed'], reminder: ['Reminder sent', 'Reminder failed'],
-    notify: ['Notify sent', 'Notify failed'], buzz: ['Buzz sent', 'Buzz failed'] };
+    notify: ['Notify sent', 'Notify failed'], buzz: ['Buzz sent', 'Buzz failed'], cancelled: ['Cancellation sent', 'Cancellation failed'] };
   function msgItems(x) {
     const last = new Map(); for (const m of x.msgs || []) last.set(m.kind, m);
-    const items = ['added', 'confirm', 'reminder', 'notify', 'buzz'].filter(k => last.has(k)).map(k => { const m = last.get(k); return el('span', { class: `bl-msg ${m.ok ? 'ok' : 'no'}` }, icon(m.ok ? 'check' : 'x'), MSG_WORDS[k][m.ok ? 0 : 1]); });
+    const items = ['added', 'confirm', 'reminder', 'notify', 'buzz', 'cancelled'].filter(k => last.has(k)).map(k => { const m = last.get(k); return el('span', { class: `bl-msg ${m.ok ? 'ok' : 'no'}` }, icon(m.ok ? 'check' : 'x'), MSG_WORDS[k][m.ok ? 0 : 1]); });
     return items.length ? items : [el('span', { class: 'bl-msg none' }, x.phone ? 'None yet' : 'No phone number')];
   }
   const lastMsg = (x, kind) => [...(x.msgs || [])].reverse().find(m => m.kind === kind) || null;
@@ -1090,6 +1090,9 @@
   };
   window.addEventListener('restro:bookings-changed', refresh);
   window.addEventListener('restro:data-changed', refresh);
+  // (Update Pack 9, B7: a layout saved, here or on another tablet: the areas and tables as they are now, once the Floor
+  // has taken it)
+  window.addEventListener('restro:floor-plan', () => setTimeout(refresh, 0));
   // (the minutes waited, "in 18 min", the NOW line: each half minute)
   setInterval(() => { if (dialog.open && view && !pad && !pagerOpen && document.activeElement?.tagName !== 'INPUT') render(); }, 30000);
 

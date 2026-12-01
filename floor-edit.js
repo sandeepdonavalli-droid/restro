@@ -16,6 +16,16 @@
 //   neighbour's edge or centre (EL2e, EL2f); dropped on another table it slides to the nearest free spot; held at the
 //   left or right edge, the page turns.
 // - A table in use can be moved and resized; Name and Delete are greyed (EL3).
+// - The area's options (its pencil, EL6): its name, its pages (each with its tables; + Add page; delete a page, EL16),
+//   Duplicate area (EL18), Delete area (EL17); an empty area copies another's layout (EL19). The tabs reorder with a long
+//   press and a drag.
+// - One editor at a time (B1, EL15): the tablet editing holds the layout (restro.floorEdit.lock.v1, shared) until it
+//   saves or cancels, or 10 minutes pass with no touches; then the next tablet to open Edit layout takes it, and the
+//   changes left behind are discarded (that tablet is told so).
+// - Save layout (B1, EL14, EL14b): every table re-checked (a table deleted here that got guests or a booking meanwhile
+//   stays, and so do seats a booking made meanwhile needs), the bookings cancelled with a deleted table cancelled then
+//   (their guests messaged), the QRs of deleted tables switched off, a Replace QR chosen after a rename (EL13) made, and
+//   the change written in the activity log (restro.floorLog.v1, shared).
 // Sizes are the design's pixels on the 1920 x 1080 screen (--fu). floor.js hosts it: RestroFloorEditor(ctx).
 (() => {
   const PAGE_W = 1920, PAGE_H = 868;   // a page's room for tables, under the top row and above the bottom row
@@ -29,11 +39,16 @@
   // (a new table: EL5's 204 x 204 square; a round one as wide, an oval longer)
   const NEW = { round: [204, 204], oval: [300, 204], rect: [204, 204] };
   const DRAFT_KEY = 'restro.floorEdit.draft.v1';
+  const LOCK_KEY = 'restro.floorEdit.lock.v1';  // who is editing: { open, device, dev (its name), by (initials), at, changes }
+  const LOG_KEY = 'restro.floorLog.v1';         // the activity log: [{ id, at, by, device, changes, kept }]
+  const IDLE = 10 * 60000;                      // the lock goes after 10 minutes with no touches (B1)
   const HOUR = 3600000;
 
   window.RestroFloorEditor = ctx => {
     const { root, el, icon, fu, say } = ctx;
-    let S = null;          // the session: { orig, draft, area, page: {}, sel, hist, fut, pop, added: [] }
+    // the session: { orig, draft, area, page: {}, sel, hist, fut, pop, added: [], at (when editing started), qr: { ‹table
+    // id›: 'keep' | 'replace' } (EL13), cancel: { ‹table id›: [booking ids] } (EL11: cancelled once the layout is saved) }
+    let S = null;
     let drag = null;       // a move or a resize going on
     let probe = null;
 
@@ -47,9 +62,30 @@
     const pagesOf = a => Math.max(1, a.pages || 1, ...a.tables.map(t => t.page + 1));
     const pageNow = a => Math.min(S.page[a.id] || 0, pagesOf(a) - 1);
     const changed = () => JSON.stringify(plain(S.draft)) !== JSON.stringify(plain(S.orig));
-    function keep() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...S, pop: null, hist: S.hist.slice(-40), fut: S.fut.slice(-40) })); } catch {} }
+    function keep() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...S, pop: null, hist: S.hist.slice(-40), fut: S.fut.slice(-40) })); } catch {} touch(); }
     function drop() { try { localStorage.removeItem(DRAFT_KEY); } catch {} }
     const stored = () => { try { const v = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return v && v.draft && v.orig ? v : null; } catch { return null; } };
+
+    // ---------- one editor at a time (B1, EL15) ----------
+    const me = () => { const d = window.RestroSync?.device; return { id: d?.id || 'here', name: d?.name || 'this tablet' }; };
+    const initials = name => String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    const readLock = () => { try { const v = JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch { return null; } };
+    function writeLock(v) { try { localStorage.setItem(LOCK_KEY, JSON.stringify(v)); } catch {} window.RestroSync?.wrote?.(LOCK_KEY); }
+    // (another tablet's: holding the layout now when touched within 10 minutes)
+    const otherLock = () => { const L = readLock(); return L && L.device && L.device !== me().id ? L : null; };
+    const holding = L => Boolean(L && L.open && Date.now() - (Number(L.at) || 0) < IDLE);
+    const editingWords = L => `Layout is being edited${L.by ? ` by ${L.by}` : ''} on ${L.dev || 'another tablet'}`;
+    let touchedAt = 0;
+    function takeLock() { touchedAt = Date.now(); writeLock({ open: true, device: me().id, dev: me().name, by: initials(window.RestroStaff?.current?.name) || null, at: touchedAt, changes: Boolean(S && changed()) }); }
+    // (a touch keeps the layout: written at most every 30 s, and at once when there come to be changes or none)
+    function touch() {
+      if (!S) return;
+      const L = readLock(), c = changed();
+      if (L && L.device === me().id && L.open && Date.now() - touchedAt < 30000 && Boolean(L.changes) === c) return;
+      if (otherLock()?.open) return;
+      takeLock();
+    }
+    const release = () => writeLock({ open: false, device: me().id, dev: me().name, at: Date.now() });
     // A change: what it was goes on the Undo list (B2: everything until Save; Redo clears)
     function change(run) {
       const before = JSON.stringify(plain(S.draft));
@@ -150,24 +186,43 @@
     }
 
     // ---------- open, close ----------
+    // → false when another tablet is editing the layout (EL15: the Floor stays, with the toast)
     function start(opts = {}) {
+      // (B1: one editor at a time. Another tablet touched it within 10 minutes: not here. A draft of this tablet's that
+      // another tablet has taken over since (after 10 minutes with no touches) is gone, as that tablet was told.)
+      const L = otherLock();
+      let note = null;
+      if (L && stored()) { drop(); S = null; note = { b: 'Your unsaved layout changes were discarded', t: ` · the layout was edited on ${L.dev || 'another tablet'} meanwhile` }; }
+      if (holding(L)) { S = null; ctx.toFloor({ say: { b: editingWords(L), t: ' · try again when they finish' } }); return false; }
+      if (L && L.open && L.changes && !note) note = { b: `${L.by ? `${L.by}’s` : 'The'} unsaved layout changes were discarded`, t: ` · the layout was left on ${L.dev || 'another tablet'} for over 10 minutes` };
       const saved = plain(window.RestroFloorLayout?.get?.() || { areas: [] });
       const kept = opts.fresh ? null : stored();
       if (kept) { S = { ...kept, pop: null }; S.hist = S.hist || []; S.fut = S.fut || []; S.added = S.added || []; }
-      else S = { orig: clone(saved), draft: clone(saved), area: opts.area || ctx.areaId() || saved.areas[0]?.id || null, page: { ...(opts.pages || {}) }, sel: null, hist: [], fut: [], pop: null, added: [] };
+      else S = { orig: clone(saved), draft: clone(saved), area: opts.area || ctx.areaId() || saved.areas[0]?.id || null, page: { ...(opts.pages || {}) }, sel: null, hist: [], fut: [], pop: null, added: [], at: Date.now() };
+      S.at = S.at || Date.now(); S.qr = S.qr || {}; S.cancel = S.cancel || {};
       if (!areaOf(S.area)) S.area = S.draft.areas[0]?.id || null;
       // (B10: a floor with no areas yet starts by adding one)
-      if (opts.setup || !S.draft.areas.length) S.pop = { kind: 'area' };
-      keep();
+      if (opts.setup || (!S.draft.areas.length && !changed())) S.pop = { kind: 'area' };
+      takeLock(); keep();
       render();
+      if (note) say(note);
+      return true;
     }
     const active = () => Boolean(S);
     const hasDraft = () => Boolean(stored());
-    function leave(saved = false) {
+    function leave(m = null) {
       const area = S?.area, page = area ? S.page[area] || 0 : 0;
-      S = null; drag = null; drop();
-      ctx.toFloor({ area, page, say: saved ? { b: 'Layout saved' } : null });
+      S = null; drag = null; drop(); release();
+      ctx.toFloor({ area, page, say: m });
     }
+    // (another tablet took the layout: this one was left more than 10 minutes, or both opened it at once)
+    window.addEventListener('restro:data-changed', e => {
+      if (!S || !(e.detail?.collections || []).includes('settings')) return;
+      const L = otherLock(); if (!L || !L.open) return;
+      const had = changed(), area = S.area, page = S.page[area] || 0;
+      S = null; drag = null; drop();
+      ctx.toFloor({ area, page, say: { b: editingWords(L), t: had ? ' · your unsaved changes were discarded' : ' · try again when they finish' } });
+    });
     // ‹ Floor, Cancel, the system's Back (B1): with changes, "Discard your layout changes?" first
     function back() {
       if (!S) return false;
@@ -178,10 +233,71 @@
     function cancel() { if (changed()) { S.pop = { kind: 'discard' }; render(); } else leave(); }
     function save() {
       if (!changed()) return;
+      const now = Date.now(), use = useOf(), kept = recheck(now, use);
+      const what = changesOf(), was = new Map(S.orig.areas.flatMap(a => a.tables.map(t => [t.id, t])));
       window.RestroFloorLayout?.save?.(S.draft);
-      leave(true);
+      const ids = new Set(allTables().map(x => x.t.id)), gone = [...was.keys()].filter(id => !ids.has(id)), fresh = [...ids].filter(id => !was.has(id));
+      // (EL11: the bookings cancelled with a table deleted here, now that it is; their guests get a message)
+      const B = window.RestroBookings;
+      for (const id of gone) for (const b of S.cancel[id] || []) if (B?.reservation?.(b)?.status === 'upcoming') { B.cancel(b); B.message?.('cancelled', b); }
+      // (B7: a deleted table's QR is switched off; Replace QR, chosen after a rename, makes the new one to print)
+      const Q = window.RestroQrStudio;
+      if (gone.length) Q?.tablesGone?.(gone);
+      const renew = Object.keys(S.qr).filter(id => S.qr[id] === 'replace' && ids.has(id));
+      if (renew.length) Q?.renew?.(renew);
+      // (B1: the activity log: who, when, what)
+      log({ at: now, changes: what, kept: kept.map(k => k.words) });
+      // (EL14, EL14b: "Layout saved", and the new tables with no QR yet when QR ordering is on)
+      const need = fresh.length && Q?.qrOn?.() ? Q.needQr?.(fresh) || 0 : 0;
+      const t = [...kept.map(k => k.words), need ? `${need} new table${need === 1 ? ' needs a QR code' : 's need QR codes'}` : ''].filter(Boolean).map(x => ` · ${x}`).join('');
+      leave({ b: 'Layout saved', t, link: need ? { label: 'Open QR Studio', run: () => Q?.open?.('table') } : null });
     }
-    function closePop() { if (!S) return; S.pop = null; render(); }
+    // (B1: Re-check at Save) A table deleted here that got guests or a booking while the layout was being edited is kept;
+    // so are the seats a booking made meanwhile needs. → [{ words }] for the toast
+    function recheck(now, use) {
+      const out = [], was = new Map(S.orig.areas.flatMap(a => a.tables.map(t => [t.id, { t, a }]))), here = new Set(allTables().map(x => x.t.id));
+      const booked = id => bookingsOn(id, now).filter(r => !(S.cancel[id] || []).includes(r.id));
+      for (const [id, { t, a }] of was) {
+        if (here.has(id)) continue;
+        const why = use.has(id) ? 'guests' : booked(id).length ? 'booked' : null;
+        if (!why) continue;
+        putBack(clone(t), a);
+        out.push({ name: t.name, why, words: `Table ${t.name} kept, ${why === 'guests' ? 'guests were seated' : 'it was booked'} while you were editing` });
+      }
+      for (const { t } of allTables()) {
+        const o = was.get(t.id)?.t; if (!o || t.seats >= o.seats) continue;
+        const b = booked(t.id).find(r => (Number(r.createdAt) || 0) > S.at && r.guests > capacityFor(r, t.id, t.seats));
+        if (b) { t.seats = o.seats; out.push({ name: t.name, why: 'seats', words: `Table ${t.name} keeps ${o.seats} seats, it was booked for ${b.guests} while you were editing` }); }
+      }
+      if (out.length > 2) return [{ words: `${out.length} tables kept as they were, they were taken or booked while you were editing` }];
+      return out;
+    }
+    // (a table put back where it was: its area, else the first one (or its own again, when none is left); its page and
+    // place when free, else the nearest free spot, else a new page. A table added here since with its name takes the
+    // next one in its style.)
+    function putBack(t, from) {
+      let a = areaOf(from.id) || S.draft.areas[0];
+      if (!a) { a = { id: from.id, name: from.name, pages: 1, tables: [] }; S.draft.areas.push(a); }
+      const clash = takenBy(t.name); if (clash) clash.t.name = nextInStyle(clash.t.name);
+      let page = Math.min(t.page, pagesOf(a) - 1), b = nearestFree(a, page, { x: t.x, y: t.y, w: t.w, h: t.h });
+      if (!b) { page = pagesOf(a); a.pages = page + 1; b = { x: t.x, y: t.y, w: t.w, h: t.h }; }
+      a.tables.push({ ...t, page, ...b });
+    }
+    // The activity log (B1): every layout saved, with who, on which tablet and what changed (shared by all the tablets;
+    // Analytics › Activity shows it later)
+    function log(entry) {
+      let list = []; try { const v = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); if (Array.isArray(v)) list = v; } catch {}
+      list.push({ id: `fl${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, by: window.RestroStaff?.current?.name || null, device: me().name, ...entry });
+      try { localStorage.setItem(LOG_KEY, JSON.stringify(list)); } catch {}
+      window.RestroSync?.wrote?.(LOG_KEY);
+    }
+    // (a pop-up opened from another one goes back to it; the area's options, closed, put back what was done in them)
+    function popBack() {
+      const p = S.pop;
+      if (p?.kind === 'areaopts') { S.draft = JSON.parse(p.before); settle(); }
+      S.pop = p?.back || null;
+    }
+    function closePop() { if (!S) return; popBack(); keep(); render(); }
 
     // ---------- the screen ----------
     function render() {
@@ -206,15 +322,18 @@
       const tab = x => {
         const on = x.id === S.area;
         return el('button', { type: 'button', role: 'tab', 'aria-selected': String(on), class: `fl-area mm fe-tab${on ? ' on' : ''}`, 'data-area': x.id,
-          onclick: () => { if (on) return; S.area = x.id; S.sel = null; keep(); render(); } },
+          onclick: () => { if (on || Date.now() < tabsQuietUntil) return; S.area = x.id; S.sel = null; keep(); render(); } },
         el('span', { class: 'fl-area-n' }, x.name),
-        on ? el('i', { class: 'fe-pen', role: 'button', tabindex: '0', 'aria-label': `${x.name} options`, onclick: e => { e.stopPropagation(); areaOptions(); } }, icon('pencil')) : null);
+        on ? el('i', { class: 'fe-pen', role: 'button', tabindex: '0', 'aria-label': `${x.name} options`, onclick: e => { e.stopPropagation(); areaOptions(); },
+          onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); areaOptions(); } } }, icon('pencil')) : null);
       };
+      const nav = el('nav', { class: 'fl-areas', role: 'tablist', 'aria-label': 'Areas' }, ...S.draft.areas.map(tab),
+        el('button', { type: 'button', class: 'fe-addarea', onclick: () => { if (Date.now() < tabsQuietUntil) return; S.pop = { kind: 'area' }; render(); } }, icon('plus'), 'Add area'));
+      tabGestures(nav);
       return el('header', { class: 'fl-top mm fe-top' },
         el('div', { class: 'fl-mmt' }, el('button', { type: 'button', class: 'fl-back', onclick: back }, icon('chevron-left'), 'Floor'),
           el('h2', { id: 'floor-title', tabindex: '-1' }, 'Edit layout')),
-        el('div', { class: 'fl-areas-wrap mm fe-areas' }, el('nav', { class: 'fl-areas', role: 'tablist', 'aria-label': 'Areas' }, ...S.draft.areas.map(tab),
-          el('button', { type: 'button', class: 'fe-addarea', onclick: () => { S.pop = { kind: 'area' }; render(); } }, icon('plus'), 'Add area'))),
+        el('div', { class: 'fl-areas-wrap mm fe-areas' }, nav),
         el('div', { class: 'fe-undo' },
           el('button', { type: 'button', class: 'fe-ur', disabled: !S.hist.length, onclick: undo }, icon('undo-2'), 'Undo'),
           el('button', { type: 'button', class: 'fe-ur', disabled: !S.fut.length, onclick: redo }, icon('redo-2'), 'Redo')));
@@ -226,7 +345,7 @@
       if (!a) return box;
       const page = pageNow(a), pages = pagesOf(a), list = a.tables.filter(t => t.page === page);
       if (!a.tables.length) box.append(el('div', { class: 'fe-empty' }, el('b', {}, `${a.name} is empty`), el('span', {}, 'Add tables from the strip below · Round, Oval, Square / rectangle, or several at once'),
-        el('button', { type: 'button', class: 'fe-copy', onclick: () => say({ b: 'Copy layout from another area', t: ' · comes in the next part' }) }, icon('copy'), 'Copy layout from another area')));
+        el('button', { type: 'button', class: 'fe-copy', disabled: !copyFrom(a).length, onclick: () => openCopy(a) }, icon('copy'), 'Copy layout from another area')));
       for (const t of list) box.append(tileOf(t, use.get(t.id)));
       const sel = S.sel && list.find(t => t.id === S.sel);
       // (EL8, EL12: while a pop-up is open the table's edit bar steps away)
@@ -589,8 +708,9 @@
     // ---------- the pop-ups (the Counter pop-up's look) ----------
     function popLayer(use) {
       const p = S.pop;
-      const card = p.kind === 'discard' ? discardCard() : p.kind === 'rename' ? renameCard() : p.kind === 'move' ? moveCard() : p.kind === 'area' ? addAreaCard()
-        : p.kind === 'several' ? severalCard() : p.kind === 'bookings' ? bookingsCard() : null;
+      const cards = { discard: discardCard, rename: renameCard, move: moveCard, area: addAreaCard, several: severalCard, bookings: bookingsCard,
+        areaopts: areaOptsCard, delpage: delPageCard, delarea: delAreaCard, dup: dupCard, copy: copyCard, qr: qrCard };
+      const card = cards[p.kind] ? cards[p.kind](use) : null;
       if (!card) { S.pop = null; return null; }
       return el('div', { class: 'fl-scrim fe-scrim', onclick: e => { if (e.target === e.currentTarget) closePop(); } }, card);
     }
@@ -629,7 +749,7 @@
       const wasA = new Map(S.orig.areas.map(a => [a.id, a]));
       for (const a of S.draft.areas) { const o = wasA.get(a.id); if (!o) out.push(`${a.name} added`); else { if (o.name !== a.name) out.push(`${o.name} renamed ${a.name}`); if ((o.pages || 1) !== (a.pages || 1)) out.push(`${a.name} pages changed`); } }
       for (const o of S.orig.areas) if (!areaOf(o.id)) out.push(`${o.name} deleted`);
-      if (!out.length && changed()) out.push('The order of the areas');
+      if (S.orig.areas.map(a => a.id).filter(id => areaOf(id)).join() !== S.draft.areas.map(a => a.id).filter(id => wasA.has(id)).join()) out.push('Areas reordered');
       return out;
     }
 
@@ -638,7 +758,8 @@
     function renameCard() {
       const f = findT(S.pop.id); if (!f) return null;
       const v = S.pop.value, clean = cleanName(v), other = clean && takenBy(clean, f.t.id), can = Boolean(clean) && !other && clean !== f.t.name;
-      const go = () => { if (!can) return; change(() => { f.t.name = clean; }); S.pop = null; keep(); render(); };
+      // (EL13: with QR ordering on and the table's QR printed, "Replace Table 9's QR code too?")
+      const go = () => { if (!can) return; change(() => { f.t.name = clean; }); const q = qrOf(f.t.id); S.pop = q && q.name !== clean ? { kind: 'qr', id: f.t.id } : null; keep(); render(); };
       const input = el('input', { id: 'fe-name', class: `fe-in${other ? ' bad' : ''}`, value: v, maxlength: '8', autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'fe-name-n',
         oninput: e => { S.pop.value = e.target.value.slice(0, 8); const pos = e.target.selectionStart; render(); const i = root.querySelector('#fe-name'); i?.focus(); i?.setSelectionRange(pos, pos); },
         onkeydown: e => { if (e.key === 'Enter') go(); } });
@@ -682,26 +803,52 @@
     // (EL11) a table with bookings coming: Keep table · Delete, cancel bookings · Move bookings
     function bookingsCard() {
       const f = findT(S.pop.id); if (!f) return null;
-      const now = Date.now(), list = bookingsOn(f.t.id, now), B = window.RestroBookings;
-      // ("Tonight · 9:30 PM", "Sat, 29 Nov · 1:00 PM")
-      const when = r => {
-        const d = new Date(r.at), same = new Date(now).toDateString() === d.toDateString();
-        if (same) return `${d.getHours() >= 17 ? 'Tonight' : 'Today'} · ${ctx.clock(r.at)}`;
-        return `${d.toLocaleDateString('en-IN', { weekday: 'short' })}, ${d.getDate()} ${d.toLocaleDateString('en-IN', { month: 'short' })} · ${ctx.clock(r.at)}`;
-      };
+      const now = Date.now(), list = bookingsOn(f.t.id, now), when = r => whenOf(r.at, now);
+      // (B1, nothing is live until Save layout: the bookings are cancelled, and their guests messaged, when the layout is
+      // saved with the table deleted; Undo or Discard keeps them)
       const del = () => {
-        for (const r of list) B?.cancel?.(r.id);
-        const name = f.t.name;
+        const name = f.t.name, id = f.t.id;
         change(() => { f.a.tables.splice(f.a.tables.indexOf(f.t), 1); });
+        S.cancel[id] = list.map(r => r.id);
         S.pop = null; S.sel = null; keep(); render();
-        say({ b: `Table ${name} deleted`, t: ` · ${list.length} booking${list.length === 1 ? '' : 's'} cancelled` });
+        say({ b: `Table ${name} deleted`, t: ` · ${list.length === 1 ? 'its booking is' : `its ${list.length} bookings are`} cancelled when you save the layout` });
       };
       return popOf('bookings', popHead(icon('calendar'), 'orange', `Table ${f.t.name} has ${list.length} upcoming booking${list.length === 1 ? '' : 's'}`),
         el('div', { class: 'fl-card fe-books' }, ...list.slice(0, 4).map(r => el('div', { class: 'fe-book' }, el('b', {}, when(r)), el('span', {}, `${r.first || 'Guest'} · ${r.guests} guests`)))),
         el('div', { class: 'fl-card fe-note' }, 'Move the bookings to another table first, or delete the table anyway and cancel them. The guests get a cancellation message.'),
         el('div', { class: 'fl-btns three mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Keep table'),
           el('button', { type: 'button', class: 'fl-btn white red', onclick: del }, icon('trash-2'), 'Delete, cancel bookings'),
-          el('button', { type: 'button', class: 'fl-btn solid', 'aria-disabled': 'true', onclick: () => say({ b: 'Move bookings', t: ' · comes in the next part' }) }, 'Move bookings')));
+          el('button', { type: 'button', class: 'fl-btn solid', onclick: () => moveBookings(f.t.id) }, 'Move bookings')));
+    }
+    // ("Tonight · 9:30 PM", "Sat, 29 Nov · 1:00 PM")
+    function whenOf(at, now = Date.now()) {
+      const d = new Date(at);
+      if (new Date(now).toDateString() === d.toDateString()) return `${d.getHours() >= 17 ? 'Tonight' : 'Today'} · ${ctx.clock(at)}`;
+      return `${d.toLocaleDateString('en-IN', { weekday: 'short' })}, ${d.getDate()} ${d.toLocaleDateString('en-IN', { month: 'short' })} · ${ctx.clock(at)}`;
+    }
+    // (EL11, Move bookings) Pick a table on the Floor for each booking in turn, then the table goes. Only tables of the
+    // saved floor take bookings; the ones deleted here can't be picked.
+    function moveBookings(id) {
+      const f = findT(id); if (!f) return;
+      const list = bookingsOn(id), B = window.RestroBookings, name = f.t.name;
+      const here = new Set(allTables().map(x => x.t.id));
+      const skip = (window.RestroFloorLayout?.get?.().areas || []).flatMap(a => a.tables.map(t => t.id)).filter(x => x === id || !here.has(x));
+      S.pop = null; keep();
+      let moved = 0;
+      const next = i => {
+        const r = list[i];
+        if (!r) {
+          const g = findT(id); if (!g || !S) return;
+          change(() => { g.a.tables.splice(g.a.tables.indexOf(g.t), 1); });
+          S.sel = null; keep(); render();
+          say({ b: `Table ${name} deleted`, t: ` · ${moved === 1 ? 'its booking' : `its ${moved} bookings`} moved` });
+          return;
+        }
+        ctx.pickTable({ who: r.first || 'Guest', guests: r.guests, at: r.at, except: r.id, when: whenOf(r.at), from: id, skip,
+          onPick: ids => { if (!ids.length) return; B?.saveReservation?.({ id: r.id, tables: ids }); moved++; next(i + 1); },
+          onBack: () => { if (moved) say({ b: `${moved} booking${moved === 1 ? '' : 's'} moved`, t: ` · Table ${name} still has ${list.length - moved}` }); } });
+      };
+      next(0);
     }
 
     // ---------- Add several tables (B8: EL4, EL4b, EL4c, EL5) ----------
@@ -758,11 +905,279 @@
           el('button', { type: 'button', class: 'fl-btn solid', disabled: !can, onclick: go }, icon('plus'), `Add ${p.count} table${p.count === 1 ? '' : 's'}`)));
     }
 
-    // ---------- the area's options (Part 2) ----------
-    function areaOptions() { say({ b: 'Area options', t: ' · come in the next part' }); }
+    // ---------- the area's options (B6: EL6), its pages (EL16), Duplicate (EL18), Delete (EL17), Copy layout (EL19) ----------
+    const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+    const tablesRange = names => `${names.length === 1 ? 'Table' : 'Tables'} ${rangeWords(names)}`;
+    const tablesAnd = names => `${names.length === 1 ? 'Table' : 'Tables'} ${andWords(sortNames(names))}`;
+    const cleanArea = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    const areaTaken = (name, except = null) => S.draft.areas.some(a => a.id !== except && key(a.name) === key(name));
+    const newAreaId = () => `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    // (a suggested prefix for the copies: the new area's first letter, R for Rooftop hall, G for Garden: EL18, EL19)
+    const firstLetter = name => (String(name || '').trim().match(/^[A-Za-z]/)?.[0] || '').toUpperCase();
+    // (a table that never goes with a page or an area: in use now (B2), or with bookings coming)
+    const busyOf = (id, use) => use.has(id) || bookingsOn(id).length > 0;
+    const busyWords = (list, use) => (list.every(t => use.has(t.id)) ? 'in use' : list.some(t => use.has(t.id)) ? 'in use or booked' : 'booked');
+    // (the area the tables of a deleted area go to: the next tab, else the one before)
+    const neighbour = a => { const i = S.draft.areas.indexOf(a); return S.draft.areas[i + 1] || S.draft.areas[i - 1] || null; };
+    const ways = (p, list) => el('div', { class: 'fe-wrow', role: 'radiogroup' }, ...list.map(([how, title, sub, off]) =>
+      el('button', { type: 'button', role: 'radio', 'aria-checked': String(p.how === how), class: `fe-way${p.how === how ? ' on' : ''}`, disabled: Boolean(off), onclick: () => { p.how = how; render(); } },
+        el('i', { class: 'fe-radio' }), el('span', {}, el('b', {}, title), el('small', {}, sub)))));
+
+    // The options work on the layout as they go; Cancel (or the close button) puts it back as it was, Done keeps it all as
+    // one change (one Undo)
+    const optsPop = a => ({ kind: 'areaopts', id: a.id, name: a.name, before: JSON.stringify(plain(S.draft)) });
+    function areaOptions() {
+      if (Date.now() < tabsQuietUntil) return;
+      const a = curArea(); if (!a) return;
+      S.sel = null; S.pop = optsPop(a); render();
+    }
+    function optsDone(p) {
+      const a = areaOf(p.id), clean = cleanArea(p.name);
+      if (a && clean && !areaTaken(clean, a.id)) a.name = clean;
+      if (JSON.stringify(plain(S.draft)) !== p.before) { S.hist.push(p.before); if (S.hist.length > 80) S.hist.shift(); S.fut = []; }
+    }
+    function areaOptsCard(use) {
+      const p = S.pop, a = areaOf(p.id); if (!a) return null;
+      const clean = cleanArea(p.name), dup = clean && areaTaken(clean, a.id), pages = pagesOf(a), n = a.tables.length;
+      const done = () => { if (!clean || dup) return; optsDone(p); S.pop = null; keep(); render(); };
+      const input = el('input', { id: 'fe-aname', class: `fe-in${dup ? ' bad' : ''}`, value: p.name, maxlength: '30', autocomplete: 'off',
+        oninput: e => { p.name = e.target.value; const pos = e.target.selectionStart; render(); const i = root.querySelector('#fe-aname'); i?.focus(); i?.setSelectionRange(pos, pos); },
+        onkeydown: e => { if (e.key === 'Enter') done(); } });
+      const tile = i => {
+        const k = a.tables.filter(t => t.page === i).length;
+        return el('div', { class: 'fe-page' }, el('span', {}, el('b', {}, `Page ${i + 1}`), el('small', {}, k ? plural(k, 'table') : 'No tables')),
+          el('button', { type: 'button', class: 'fe-pdel', 'aria-label': `Delete page ${i + 1}`, disabled: pages < 2, onclick: () => askPage(a, i) }, icon('trash-2')));
+      };
+      // (B6: the last area can be deleted, with all its tables; not while one of them is in use or booked)
+      const last = S.draft.areas.length === 1, busyT = last ? a.tables.filter(t => busyOf(t.id, use)) : [];
+      const held = busyT.length ? { b: `${tablesAnd(busyT.map(t => t.name))} ${busyT.length === 1 ? 'is' : 'are'} ${busyWords(busyT, use)}`, t: ` · delete once ${busyT.length === 1 ? 'it’s' : 'they’re'} free` } : null;
+      const line = held ? `${held.b}${held.t}` : !n ? 'Duplicate copies the layout · Delete removes the area' : last ? `Duplicate copies the layout · Delete removes it with its ${plural(n, 'table')}` : `Duplicate copies the layout · Delete asks about its ${plural(n, 'table')}`;
+      return popOf('areaopts', popHead(icon('pencil'), 'blue', a.name),
+        el('label', { class: 'fl-card fe-field' }, el('small', {}, 'Area name'), input, dup ? el('span', { class: 'fe-bad' }, `${clean} already exists · each area needs its own name`) : null),
+        el('div', { class: 'fl-card fe-pages' }, el('p', { class: 'fe-cap2' }, el('b', {}, 'Pages'), ' staff swipe between pages on the Floor'),
+          el('div', { class: 'fe-pgrid' }, ...Array.from({ length: pages }, (_, i) => tile(i)),
+            el('button', { type: 'button', class: 'fe-addpage', onclick: () => { a.pages = pages + 1; keep(); render(); } }, icon('plus'), 'Add page'))),
+        el('div', { class: 'fl-card fe-acts' },
+          el('button', { type: 'button', class: 'fe-act blue', disabled: !n, onclick: () => openDup(a) }, icon('copy'), 'Duplicate area'),
+          el('button', { type: 'button', class: 'fe-act red', 'aria-disabled': held ? 'true' : null, onclick: () => (held ? say(held) : openDelArea(a)) }, icon('trash-2'), 'Delete area'),
+          el('p', {}, line)),
+        el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Cancel'),
+          el('button', { type: 'button', class: 'fl-btn solid', disabled: !clean || dup, onclick: done }, icon('check'), 'Done')));
+    }
+
+    // (EL16) A page with tables asks first: Move them to page 1, or Delete the tables too (the ones in use or booked always
+    // move); an empty page goes at once
+    function askPage(a, i) {
+      if (!a.tables.some(t => t.page === i)) { deletePage(a, i, 'move', useOf()); keep(); render(); return; }
+      S.pop = { kind: 'delpage', id: a.id, page: i, how: 'move', back: S.pop }; render();
+    }
+    // (→ how many found no free spot there: they stand where they stood, on top of others, to be dragged into place)
+    function deletePage(a, p, how, use) {
+      const to = p === 0 ? 1 : 0, n = pagesOf(a);
+      let full = 0;
+      for (const t of a.tables.filter(x => x.page === p)) {
+        if (how === 'delete' && !busyOf(t.id, use)) { a.tables.splice(a.tables.indexOf(t), 1); continue; }
+        const b = nearestFree(a, to, { x: t.x, y: t.y, w: t.w, h: t.h }, t.id);
+        if (!b) full++;
+        Object.assign(t, { page: to, ...(b || { x: t.x, y: t.y, w: t.w, h: t.h }) });
+      }
+      for (const t of a.tables) if (t.page > p) t.page--;
+      a.pages = Math.max(1, n - 1);
+      S.page[a.id] = Math.min(S.page[a.id] || 0, a.pages - 1);
+      return full;
+    }
+    function delPageCard(use) {
+      const p = S.pop, a = areaOf(p.id); if (!a) return null;
+      const on = a.tables.filter(t => t.page === p.page), busyT = on.filter(t => busyOf(t.id, use)), free = on.length - busyT.length, to = p.page === 0 ? 2 : 1;
+      if (!free && p.how === 'delete') p.how = 'move';
+      const go = () => {
+        const full = deletePage(a, p.page, p.how, use); S.pop = p.back || null; keep(); render();
+        if (full) say({ b: `No room on page 1 for ${plural(full, 'table')}`, t: ` · ${full === 1 ? 'it’s' : 'they’re'} on top of others, drag ${full === 1 ? 'it' : 'them'} into place` });
+      };
+      const verb = busyT.length === 1 ? 'is' : 'are';
+      return popOf('delpage', popHead(icon('trash-2'), 'red', `Delete page ${p.page + 1} of ${a.name}?`),
+        el('div', { class: 'fl-card fe-ways' }, el('small', {}, `Page ${p.page + 1} has ${plural(on.length, 'table')} · ${tablesRange(on.map(t => t.name))}`),
+          ways(p, [['move', `Move them to page ${to}`, 'Placed in free spots · drag them into place'],
+            ['delete', 'Delete the tables too', busyT.length ? (free ? `Only the ${plural(free, 'free table')} · ${busyT.length} ${verb} in use or booked` : `${on.length === 1 ? 'It is' : `All ${on.length} are`} in use or booked`) : on.length === 1 ? 'The table is free' : `All ${on.length} tables are free`, !free]])),
+        busyT.length ? el('div', { class: 'fl-card fe-note' }, `${tablesAnd(busyT.map(t => t.name))} ${verb} in use or booked, so ${busyT.length === 1 ? 'it always moves' : 'they always move'} to page ${to}. ${busyT.length === 1 ? 'It' : 'They'} can’t be deleted.`) : null,
+        el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Cancel'),
+          el('button', { type: 'button', class: 'fl-btn danger', onclick: go }, icon('trash-2'), 'Delete page')));
+    }
+
+    // (EL17) Delete area: Move them to another area (onto new pages there, where they stood), or Delete the tables too (the
+    // ones in use or booked always move). The last area takes its tables with it (B6).
+    function openDelArea(a) { optsDone(S.pop); S.pop = { kind: 'delarea', id: a.id, how: 'move', back: optsPop(a) }; render(); }
+    function delAreaCard(use) {
+      const p = S.pop, a = areaOf(p.id); if (!a) return null;
+      const to = neighbour(a), n = a.tables.length, pages = pagesOf(a), busyT = a.tables.filter(t => busyOf(t.id, use)), free = n - busyT.length;
+      const used = new Set(a.tables.map(t => t.page)).size;
+      if (!free && p.how === 'delete') p.how = 'move';
+      const parts = [];
+      if (!n) parts.push(el('div', { class: 'fl-card fe-note' }, `${a.name} has no tables.`));
+      else if (!to) parts.push(el('div', { class: 'fl-card fe-note' }, `${a.name} has ${plural(n, 'table')} on ${plural(pages, 'page')}. It’s the only area, so its tables are deleted too, and the Floor shows Set up your floor until an area is added.`));
+      else {
+        parts.push(el('div', { class: 'fl-card fe-ways' }, el('small', {}, `${a.name} has ${plural(n, 'table')} on ${plural(pages, 'page')}`),
+          ways(p, [['move', 'Move them to another area', `${to.name} · placed on ${used > 1 ? `${used} new pages` : 'a new page'}`],
+            ['delete', 'Delete the tables too', busyT.length ? (free ? `Only the ${plural(free, 'free table')} · ${busyT.length} ${busyT.length === 1 ? 'is' : 'are'} in use or booked` : `All ${n} are in use or booked`) : n === 1 ? 'The table is free' : `All ${n} tables are free`, !free]])));
+        parts.push(el('div', { class: 'fl-card fe-note' }, 'Tables in use or booked always move, so their orders and bookings stay safe.'));
+      }
+      return popOf('delarea', popHead(icon('trash-2'), 'red', `Delete the ${a.name} area?`), ...parts,
+        el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Cancel'),
+          el('button', { type: 'button', class: 'fl-btn danger', onclick: () => removeArea(a, to, p.how, use) }, icon('trash-2'), 'Delete area')));
+    }
+    function removeArea(a, to, how, use) {
+      const name = a.name, mv = to ? a.tables.filter(t => how === 'move' || busyOf(t.id, use)) : [], gone = a.tables.length - mv.length;
+      let first = 0;
+      change(() => {
+        if (to && mv.length) {
+          // (each page with tables moving becomes a new page there, the tables where they stood)
+          const base = pagesOf(to), used = [...new Set(mv.map(t => t.page))].sort((x, y) => x - y);
+          for (const t of mv) to.tables.push({ ...t, page: base + used.indexOf(t.page) });
+          to.pages = base + used.length; first = base;
+        }
+        S.draft.areas.splice(S.draft.areas.indexOf(a), 1);
+      });
+      S.pop = null; S.sel = null; S.area = (to && mv.length ? to.id : null) || to?.id || S.draft.areas[0]?.id || null;
+      if (to && mv.length) S.page[to.id] = first;
+      keep(); render();
+      const bits = [gone ? `${plural(gone, 'table')} deleted` : '', mv.length ? `${plural(mv.length, 'table')} moved to ${to.name}, page ${first + 1}` : ''].filter(Boolean);
+      say({ b: `${name} deleted`, t: bits.map(x => ` · ${x}`).join('') });
+    }
+
+    // (EL18, EL19) The names of the copies: Prefix (optional) · Start from · "Tables will be R1 – R20" (red when one is taken)
+    const namesStart = (count, prefix) => ({ count, prefix, prefixTyped: false, from: freeRun(prefix, count), fromTyped: false });
+    function namesCard(p, names, taken, okName) {
+      const refocus = (id, pos) => { const i = root.querySelector(id); i?.focus(); try { i?.setSelectionRange(pos, pos); } catch {} };
+      return el('div', { class: 'fl-card fe-names copy' }, el('p', { class: 'fe-cap2' }, el('b', {}, 'Table names'), ' names must be unique, so the copies get new ones'),
+        el('div', { class: 'fe-nrow' },
+          el('label', { class: 'fe-nf pre' }, el('small', {}, 'Prefix (optional)'), el('input', { id: 'fe-pre', class: 'fe-in', value: p.prefix, maxlength: '6', placeholder: 'e.g. E, T, VIP', autocomplete: 'off',
+            oninput: e => { const pos = e.target.selectionStart; p.prefix = e.target.value.replace(/\s+/g, ' ').slice(0, 6); p.prefixTyped = true; p.from = freeRun(p.prefix, p.count); p.fromTyped = false; render(); refocus('#fe-pre', pos); } })),
+          el('label', { class: 'fe-nf from' }, el('small', {}, 'Start from'), el('input', { id: 'fe-from', class: 'fe-in', value: String(p.from), inputmode: 'numeric', maxlength: '4', autocomplete: 'off',
+            oninput: e => { const pos = e.target.selectionStart; p.from = Math.max(1, Math.min(9999, Number(e.target.value.replace(/\D/g, '')) || 1)); p.fromTyped = true; render(); refocus('#fe-from', pos); } })),
+          taken ? el('div', { class: 'fe-will bad' }, el('small', {}, 'Already taken'), el('b', {}, `${taken.t.name} already exists in ${taken.a.name}`))
+            : el('div', { class: 'fe-will' }, el('small', {}, 'Tables will be'), el('b', {}, !names.length ? '—' : names.length > 1 ? `${names[0]} – ${names[names.length - 1]}` : names[0]))),
+        okName ? null : el('p', { class: 'fe-hint' }, 'Names can be up to 8 characters'));
+    }
+    // A copy of an area's floor plan (B9): every table's shape, size, place and seats, and the pages; named in the order
+    // of the tables' own names (R1 where 1 stood). Into a new area (Duplicate), or an empty one (Copy layout).
+    function copyInto(src, dst, name, names) {
+      const order = sortNames(src.tables.map(t => t.name)), byName = new Map(src.tables.map(t => [t.name, t]));
+      const made = order.map((nm, i) => { const t = byName.get(nm); return { id: newId(), name: names[i], seats: t.seats, shape: t.shape, page: t.page, x: t.x, y: t.y, w: t.w, h: t.h }; });
+      let a = dst;
+      change(() => {
+        if (!a) { a = { id: newAreaId(), name, pages: pagesOf(src), tables: [] }; S.draft.areas.push(a); }
+        else a.pages = Math.max(pagesOf(a), pagesOf(src));
+        a.tables.push(...made);
+      });
+      S.added.push(...made.map(t => t.id)); S.pop = null; S.sel = null; S.area = a.id; S.page[a.id] = 0; keep(); render();
+      say(dst ? { b: `${plural(made.length, 'table')} copied from ${src.name}`, t: ` · ${tablesRange(names)} · drag them into place` }
+        : { b: `${name} added`, t: ` · ${tablesRange(names)} on ${plural(pagesOf(a), 'page')}` });
+    }
+    function openDup(a) {
+      optsDone(S.pop);
+      S.pop = { kind: 'dup', id: a.id, value: '', ...namesStart(a.tables.length, ''), back: optsPop(a) }; render();
+      setTimeout(() => root.querySelector('#fe-dname')?.focus(), 30);
+    }
+    function dupCard() {
+      const p = S.pop, a = areaOf(p.id); if (!a) return null;
+      const clean = cleanArea(p.value), dup = clean && areaTaken(clean), names = namesOf(p), taken = names.map(x => takenBy(x)).find(Boolean), okName = names.every(x => x.length <= 8);
+      const can = Boolean(clean) && !dup && !taken && okName;
+      const go = () => { if (can) copyInto(a, null, clean, names); };
+      const input = el('input', { id: 'fe-dname', class: `fe-in${dup ? ' bad' : ''}`, value: p.value, maxlength: '30', autocomplete: 'off', placeholder: 'e.g. Rooftop hall',
+        oninput: e => {
+          p.value = e.target.value; const pos = e.target.selectionStart;
+          if (!p.prefixTyped) { p.prefix = firstLetter(p.value); if (!p.fromTyped) p.from = freeRun(p.prefix, p.count); }
+          render(); const i = root.querySelector('#fe-dname'); i?.focus(); i?.setSelectionRange(pos, pos);
+        }, onkeydown: e => { if (e.key === 'Enter') go(); } });
+      return popOf('dup', popHead(icon('copy'), 'blue', `Duplicate ${a.name}`),
+        el('label', { class: 'fl-card fe-field' }, el('small', {}, 'New area name'), input, dup ? el('span', { class: 'fe-bad' }, `${clean} already exists · each area needs its own name`) : null),
+        namesCard(p, names, taken, okName),
+        el('div', { class: 'fl-card fe-note' }, `Copies all ${plural(a.tables.length, 'table')} on ${plural(pagesOf(a), 'page')}: shapes, sizes, places and seats. Orders and bookings are not copied.`),
+        el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Cancel'),
+          el('button', { type: 'button', class: 'fl-btn solid', disabled: !can, onclick: go }, icon('copy'), 'Duplicate area')));
+    }
+    // (EL19) Copy layout from another area, on an empty area: the areas with tables, each with its tables and pages
+    const copyFrom = a => S.draft.areas.filter(x => x.id !== a.id && x.tables.length);
+    function openCopy(a) { if (!copyFrom(a).length) return; S.sel = null; S.pop = { kind: 'copy', id: a.id, src: null, ...namesStart(0, firstLetter(a.name)) }; render(); }
+    function copyCard() {
+      const p = S.pop, a = areaOf(p.id); if (!a) return null;
+      const src = p.src ? areaOf(p.src) : null;
+      const names = src ? namesOf(p) : [], taken = names.map(x => takenBy(x)).find(Boolean), okName = names.every(x => x.length <= 8);
+      const can = Boolean(src) && !taken && okName && !a.tables.length;
+      const row = x => el('button', { type: 'button', role: 'radio', 'aria-checked': String(x.id === p.src), class: `fe-opt${x.id === p.src ? ' on' : ''}`,
+        onclick: () => { p.src = x.id; p.count = x.tables.length; if (!p.fromTyped) p.from = freeRun(p.prefix, p.count); render(); } },
+      el('i', { class: 'fe-radio' }), el('b', {}, x.name), el('small', {}, `${plural(x.tables.length, 'table')} · ${plural(pagesOf(x), 'page')}`));
+      return popOf('copy', popHead(icon('copy'), 'blue', `Copy a layout into ${a.name}`),
+        el('div', { class: 'fl-card fe-list', role: 'radiogroup' }, ...copyFrom(a).map(row)),
+        namesCard(p, names, taken, okName),
+        el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: closePop }, 'Cancel'),
+          el('button', { type: 'button', class: 'fl-btn solid', disabled: !can, onclick: () => { if (can) copyInto(src, a, null, names); } }, icon('copy'), src ? `Copy ${plural(names.length, 'table')}` : 'Copy tables')));
+    }
+
+    // ---------- Rename and the QR (B7: EL13) ----------
+    // (only with QR ordering on, for a table whose QR is printed)
+    const qrOf = id => { const Q = window.RestroQrStudio; if (!Q?.qrOn?.()) return null; const q = Q.tableQr?.(id); return q && q.printed ? q : null; };
+    // (the table's real QR, its name in the middle in small grey letters on white, as EL13 draws it)
+    function qrPic(q, mark) {
+      const svg = q.svg(mark), n = Number((svg.getAttribute('viewBox') || '').split(' ')[2]) || 0, t = svg.querySelector('text'), r = svg.querySelectorAll('rect');
+      if (n && t && r.length === 2) {
+        const fs = n * 0.15, w = Math.max(n * 0.24, String(mark).length * fs * 0.62 + n * 0.1), h = fs * 1.55;
+        t.setAttribute('font-size', String(fs)); r[1].remove();
+        for (const [k, v] of Object.entries({ x: (n - w) / 2, y: (n - h) / 2, width: w, height: h, rx: h * 0.22 })) r[0].setAttribute(k, String(v));
+      }
+      return svg;
+    }
+    function qrCard() {
+      const f = findT(S.pop.id), q = f && qrOf(f.t.id); if (!q) return null;
+      const was = q.name, now = f.t.name;
+      const choose = c => { S.qr[f.t.id] = c; S.pop = null; keep(); render(); };
+      return popOf('qr', popHead(icon('qr-code'), 'blue', `Replace Table ${was}’s QR code too?`),
+        el('div', { class: 'fl-card fe-qrs' },
+          el('figure', {}, el('span', {}, qrPic(q, was)), el('figcaption', {}, 'Printed now')), el('i', { class: 'fe-qto', 'aria-hidden': 'true' }, icon('chevron-right')),
+          el('figure', {}, el('span', {}, qrPic(q, now)), el('figcaption', {}, 'New QR')),
+          el('p', {}, `Table ${was} is now `, el('b', {}, now), '. The printed QR still works, but it shows ', el('b', {}, was), ' in the middle, which may confuse guests.')),
+        el('div', { class: 'fl-card fe-note' }, `Replace QR makes a new QR showing "${now}", ready to print in QR Studio. The old one keeps working until the new one is printed.`),
+        el('div', { class: 'fl-btns two mm' }, el('button', { type: 'button', class: 'fl-btn white', onclick: () => choose('keep') }, 'Keep current QR'),
+          el('button', { type: 'button', class: 'fl-btn solid', onclick: () => choose('replace') }, 'Replace QR')));
+    }
+
+    // ---------- the area tabs: a long press and a drag reorders them (B2); a short drag scrolls them, a tap picks one ----------
+    let tabsQuietUntil = 0;
+    function tabGestures(nav) {
+      nav.addEventListener('contextmenu', e => e.preventDefault());
+      nav.addEventListener('pointerdown', e => {
+        if (e.button > 0 || S?.pop) return;
+        const tab = e.target.closest('.fe-tab'), pid = e.pointerId, x0 = e.clientX, y0 = e.clientY, sl = nav.scrollLeft;
+        let how = null;
+        const timer = tab ? setTimeout(() => { how = 'lift'; drag = { tabs: true }; tab.classList.add('lift'); try { nav.setPointerCapture(pid); } catch {} }, 450) : 0;
+        const mv = ev => {
+          if (ev.pointerId !== pid) return;
+          const dx = ev.clientX - x0, dy = ev.clientY - y0;
+          if (!how) { if (Math.hypot(dx, dy) <= 8) return; clearTimeout(timer); how = 'scroll'; drag = { tabs: true }; try { nav.setPointerCapture(pid); } catch {} }
+          if (how === 'scroll') { nav.scrollLeft = sl - dx; return; }
+          // (the tab lifted goes among the others where the finger is)
+          const before = [...nav.querySelectorAll('.fe-tab')].find(n => n !== tab && ev.clientX < n.getBoundingClientRect().left + n.getBoundingClientRect().width / 2);
+          const at = before || nav.querySelector('.fe-addarea');
+          if (at && tab.nextElementSibling !== at) nav.insertBefore(tab, at);
+        };
+        const up = ev => {
+          if (ev.pointerId !== pid) return;
+          clearTimeout(timer); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+          if (!how) return;
+          drag = null; tabsQuietUntil = Date.now() + 350;
+          if (how === 'lift' && S) {
+            tab.classList.remove('lift');
+            const order = [...nav.querySelectorAll('.fe-tab')].map(n => areaOf(n.dataset.area)).filter(Boolean);
+            change(() => { S.draft.areas = order; });
+            keep(); render();
+          }
+        };
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      });
+    }
 
     // the top bar, the lock or Recent apps close a pop-up, and only that (Pack 8, A1)
-    function closePopups() { if (!S?.pop) return false; closePop(); return true; }
+    function closePopups() { if (!S?.pop) return false; while (S.pop) popBack(); keep(); render(); return true; }
 
     return { start, render, back, closePopups, active, hasDraft, isDragging: () => Boolean(drag), get areaId() { return S?.area || null; } };
   };

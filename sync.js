@@ -60,7 +60,9 @@
     bookings: { key: 'restro.bookings.v1', id: r => (typeof r?.id === 'string' ? r.id : null), rules: { keyed: { msgs: m => `${m.kind}@${m.at}` } } },
     waitlist: { key: 'restro.waitlist.v1', id: w => (typeof w?.id === 'string' ? w.id : null), rules: { keyed: { msgs: m => `${m.kind}@${m.at}` } } },
     // (Update Pack 8, E1: free tables merged on the Floor before anyone sits there, until an order is saved on them)
-    joins: { key: 'restro.floor.joins.v1', id: j => (typeof j?.id === 'string' ? j.id : null) }
+    joins: { key: 'restro.floor.joins.v1', id: j => (typeof j?.id === 'string' ? j.id : null) },
+    // (Update Pack 9, B1: the activity log of Floor › Edit layout, every layout saved: who, when, on which tablet, what)
+    floorLog: { key: 'restro.floorLog.v1', id: e => (typeof e?.id === 'string' ? e.id : null) }
   };
   // Settings: one value per key, synced as the records { value } of 'settings'. The name's placeholder is no name, so it
   // never travels (a new tablet takes the restaurant's name from the others).
@@ -90,7 +92,10 @@
     // (Update Pack 7, B: QR Studio's Menu design, the template customers see, its accent colour and the logo photo)
     menuDesign: { key: 'restro.menuDesign.v1' },
     // (Update Pack 9, B: the floor plan saved in Floor › Edit layout, its areas, pages and tables; floor-plan.js)
-    floorPlan: { key: 'restro.floorPlan.v1' }
+    floorPlan: { key: 'restro.floorPlan.v1' },
+    // (Update Pack 9, B1: one editor at a time: the tablet editing the layout, until it saves or cancels, or 10 minutes
+    // pass with no touches; floor-edit.js)
+    floorEditLock: { key: 'restro.floorEdit.lock.v1' }
   };
   const NAMES = [...Object.keys(COLLECTIONS), 'settings'];
   const TICKET_KEY = 'restro.counter.ticket.v2'; // { day, next }: after the highest number this tablet has given or seen today

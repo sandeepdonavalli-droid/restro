@@ -3100,7 +3100,7 @@
   const asKept = o => ({ ...o, lines: o.lines.map(l => ({ id: l.id, name: itemOf(l).name, price: eachOf(l), qty: l.qty, mods: l.mods || [], note: l.note || '',
     ...(l.off ? { off: l.off, ...(l.offReason ? { offReason: l.offReason } : {}) } : {}), ...(l.ev ? { ev: l.ev } : {}) })), ...totalsOf(o) });
   const billCtx = () => ({ restaurant: localStorage.getItem('restro.restaurantName') || '', business: window.RestroPrefs?.get('business') || {}, taxRate: menu.taxRate, taxLabel: menu.taxLabel,
-    tableName: id => window.RestroFloor?.tableName(id), modLabel, formatPhone: (n, c) => window.RestroProfile?.formatPhone?.(n, c) || '', staff: staffName() });
+    tableName: (id, at) => (at && window.RestroFloor?.tableNameAt?.(id, at)) || window.RestroFloor?.tableName(id), modLabel, formatPhone: (n, c) => window.RestroProfile?.formatPhone?.(n, c) || '', staff: staffName() });
   // Update Pack 3 (04_Printed-slips): the first print of a bill, and of a receipt, is plain; every later print of the
   // same one has a bold black REPRINT box at the top ("Reprinted 7 Nov 2026 12:20 PM · by ‹first name›"), black only. The receipt
   // after payment is a document of its own: TAX INVOICE · RECEIPT, and a boxed "PAID · UPI ₹837" line with the time
