@@ -586,7 +586,7 @@
       onclick: () => { if (L.tab !== id) { L.tab = id; L.menu = null; L.cal = null; render(); } } }, icon(ic), label);
     return el('header', { class: 'bl-top' },
       el('h2', { id: 'bookings-title', class: 'bl-hide', tabindex: '-1' }, 'Bookings'),
-      el('button', { type: 'button', class: 'bl-floor', onclick: toFloor }, icon('chevron-left'), 'Floor'),
+      el('button', { type: 'button', class: 'bk-back bl-floor', onclick: toFloor }, icon('chevron-left'), 'Floor'),
       el('div', { class: 'bl-tabs', role: 'tablist', 'aria-label': 'Waitlist or reservations' }, tab('waitlist', 'timer', 'Waitlist'), tab('reservations', 'calendar', 'Reservations')),
       el('button', { type: 'button', class: 'bl-add', onclick: L.tab === 'waitlist' ? () => openWait(null) : () => window.RestroBookingsApp.newReservation({ from: 'bookings' }) },
         icon('plus'), L.tab === 'waitlist' ? 'Add to waitlist' : 'New reservation'));

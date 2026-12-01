@@ -201,8 +201,9 @@ html[data-nav="bar"] .bk-form{bottom:calc(24 * var(--fu))}
    ===================================================================================================================== */
 .bl-hide{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
 .bl-top{position:absolute;left:0;right:0;top:0;height:calc(108 * var(--fu));background:#FFFFFF}
-.bl-floor{position:absolute;left:calc(33.5 * var(--fu));top:calc(26 * var(--fu));height:calc(56 * var(--fu));display:flex!important;align-items:center;gap:calc(8.5 * var(--fu));font-size:calc(21 * var(--fu))!important;font-weight:700!important;color:#1E4FB8!important}
-.bl-floor .fi{width:calc(26 * var(--fu));height:calc(26 * var(--fu));stroke-width:2.3}
+/* "‹ Floor": the same white button as every other back button (owner, 30 Nov 2026; B05 drew it as blue words), in the
+   middle of the white top */
+.bl-top .bl-floor{top:calc(26 * var(--fu))}
 /* Waitlist | Reservations: a grey pill, the one picked white */
 .bl-tabs{position:absolute;left:50%;top:calc(16 * var(--fu));width:calc(618 * var(--fu));height:calc(76 * var(--fu));box-sizing:border-box;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;column-gap:calc(6 * var(--fu));padding:calc(5 * var(--fu));
   border:1px solid #E1E3E8;border-radius:calc(22 * var(--fu));background:#EDEFF3}
