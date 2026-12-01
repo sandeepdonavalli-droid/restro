@@ -669,7 +669,9 @@
           el('span', {}, label), el('small', {}, String(n)), picking && id !== 'all' && ticked ? el('span', { class: 'qrs-chip-tick' }, String(ticked), icon('check')) : null);
       };
       const count = area ? `${area.name.toUpperCase()} · ${shown.filter(t => qrOfTable(t.id)).length} OF ${shown.length} HAVE A QR` : `${withQr.length} OF ${tables.length} HAVE A QR`;
-      kids.push(el('div', { class: 'qrs-chips' }, chip('all', 'All', tables.length), areas.map(a => chip(a.id, a.name, a.tables.length)),
+      // (the chips scroll sideways when the Floor has more areas than fit, as the Floor's own tabs do; Search table and the
+      // count stay where they are)
+      kids.push(el('div', { class: 'qrs-chips' }, el('div', { class: 'qrs-chipline' }, chip('all', 'All', tables.length), areas.map(a => chip(a.id, a.name, a.tables.length))),
         el('label', { class: 'qrs-search' }, icon('search'), el('input', { type: 'search', placeholder: 'Search table', value: view.search, 'aria-label': 'Search table', autocomplete: 'off', oninput: e => { view.search = e.target.value; paintGrid(); } })),
         el('span', { class: 'qrs-count' }, count)));
     }
@@ -2065,10 +2067,12 @@
 
   // ---------- drawing it all ----------
   const phoneAt = { key: null, top: 0 };
+  let chipOn = null;
   function render() {
     if (!dialog.open) return;
     // (a field being typed in keeps the typing: Search table, New event's name)
     const st = ordering(), scroll = root?.querySelector('.qrs-scroll')?.scrollTop || 0, typing = ['.qrs-search input', '.qrs-nev .qrs-input'].find(q => document.activeElement?.matches?.(q));
+    const chipX = root?.querySelector('.qrs-chipline')?.scrollLeft ?? null;
     const { tables } = floor();
     if (view.page === 'table' && !records.some(r => r.id === view.selected && r.kind === 'table' && tables.some(t => t.id === r.table))) view.selected = tables.map(t => qrOfTable(t.id)).find(Boolean)?.id || null;
     tally = null;
@@ -2078,6 +2082,14 @@
     if (root) root.replaceWith(fresh); else dialog.append(fresh);
     root = fresh;
     const sc = root.querySelector('.qrs-scroll'); if (sc) sc.scrollTop = scroll;
+    // (the area chips: the one picked in the middle when the page opens or another is picked, as on the Floor; else they
+    // keep their place while the screen redraws)
+    const cl = root.querySelector('.qrs-chipline'), on = cl?.querySelector('.qrs-chip.on');
+    if (cl && cl.scrollWidth > cl.clientWidth) {
+      if (chipX != null && chipOn === view.area) cl.scrollLeft = chipX;
+      else if (on) cl.scrollLeft = Math.max(0, on.offsetLeft - (cl.clientWidth - on.offsetWidth) / 2);
+    }
+    chipOn = cl ? view.area : null;
     // (the big phone keeps its place while the screen redraws, until another template or QR is picked)
     const ps = root.querySelector('.qrs-md-phone.big .cm-scroll'), key = `${view.tpl}/${view.tplKind}`;
     if (ps) { if (key === phoneAt.key) ps.scrollTop = phoneAt.top; phoneAt.key = key; ps.addEventListener('scroll', () => { phoneAt.top = ps.scrollTop; }, { passive: true }); }

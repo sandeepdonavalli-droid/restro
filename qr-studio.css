@@ -130,6 +130,10 @@
 /* The area chips (Floor's areas), Search table and how many have a QR */
 .qrs-chips{flex:none;display:flex;align-items:center;gap:calc(8 * var(--fu));height:calc(48 * var(--fu));margin-top:calc(16 * var(--fu));padding:0 calc(1 * var(--fu))}
 .qrs-banner+.qrs-chips{margin-top:calc(10 * var(--fu))}
+/* (more areas than fit: the chips scroll sideways, as the Floor's tabs do, and Search table and the count stay in view) */
+.qrs-chipline{position:relative;flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:calc(8 * var(--fu));height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain}
+.qrs-chipline::-webkit-scrollbar{display:none}
+.qrs-count{flex:none}
 /* (EV9) Event QRs: an event paused by itself, right under the page's line; the events 24 below it */
 .qrs-banner.ev{gap:calc(14.5 * var(--fu));margin:calc(2 * var(--fu)) 0 0 calc(1 * var(--fu))}
 .qrs-banner.ev+.qrs-banner.ev{margin-top:calc(10 * var(--fu))}
