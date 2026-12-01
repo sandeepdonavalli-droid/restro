@@ -38,6 +38,9 @@
 //   templates, customer-menu.js; null until the restaurant picks one: B3, there is no default), accent ('#RRGGBB' for
 //   the buttons, tabs and cart bar, or null: the template's own), logo ({ id, url }: the logo photo, picked from the
 //   Gallery; null until there is one), at, by }. The customers' menu shows the template; QRs never change with it.
+// - Menu by area (Update Pack 9, C): restro.menuByArea.v1, the restaurant's (synced): { off: { ‹area id›: [category
+//   ids] }, at, by }: the menu categories the guests scanning a table QR in that area don't see (every one on until
+//   switched off). Only the guests' QR menu on Table QRs; the Counter always shows the whole menu.
 // - Scans come from the cloud (RestroQrStudio.scanned, ANDROID-BRIDGE.md); each device keeps them: restro.qrScans.v1.
 // - The path for QR orders (internet → printer device → kitchen printer) comes from the Android app:
 //   RestroQrStudio.path(status) or a restro:qr-path event (ANDROID-BRIDGE.md). Each live event that takes orders has
@@ -48,6 +51,7 @@
   const dialog = document.querySelector('#qr-studio-dialog');
   if (!dialog) return;
   const KEY = 'restro.qr.v1', ORDERING_KEY = 'restro.qrOrdering.v1', SCANS_KEY = 'restro.qrScans.v1', EVENTS_KEY = 'restro.events.v1', DESIGN_KEY = 'restro.menuDesign.v1';
+  const AREA_MENU_KEY = 'restro.menuByArea.v1';
   // (our website until the domain is decided: the GitHub Pages site, 404.html)
   const HOST = 'sandeepdonavalli-droid.github.io/restro';
   const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // (no 0 / O, 1 / I / L: easy to type from the card)
@@ -104,6 +108,8 @@
     // (the banners' own: narrow bars close together, as the designs)
     pausebn: ['f', '<path d="M7.9 6.3h3.5v11.4H7.9zM12.6 6.3h3.5v11.4h-3.5z"/>'],
     plus: ['s', '<path d="M12 5v14M5 12h14"/>'],
+    // (Update Pack 9, QM0: Menu by area, Lucide's list-check)
+    listcheck: ['s', '<path d="M11 18H3"/><path d="m15 18 2 2 4-4"/><path d="M16 12H3"/><path d="M16 6H3"/>'],
     // (Update Pack 6, owner 16 Nov 2026: where a dish has no photo, "Add photo")
     addphoto: ['s', '<path d="M13.6 4.6H6.4a2.2 2.2 0 0 0-2.2 2.2v11a2.2 2.2 0 0 0 2.2 2.2h11a2.2 2.2 0 0 0 2.2-2.2v-7.2"/><path d="m4.6 16.4 3.9-3.9 3 3 2.1-2.1 5.4 5.2M18.4 2.8v5.6M15.6 5.6h5.6"/>'],
     grid: ['s', '<rect x="4.2" y="4.2" width="6.4" height="6.4" rx="1.8"/><rect x="13.4" y="4.2" width="6.4" height="6.4" rx="1.8"/><rect x="4.2" y="13.4" width="6.4" height="6.4" rx="1.8"/><path d="M13.6 13.4h1.6v2.2M19.8 13.4v6.4h-6.2"/>'],
@@ -651,7 +657,8 @@
     const tools = picking
       ? [btn('del', 'Delete', () => openPop('delete-many'), 'trash', { off: !pickedCount || !online(), why: !online() ? 'Needs internet' : '', showWhy: true }), btn('', 'Cancel', stopPicking),
         btn('', 'Print', () => printQrs(pickedRecords()), 'print', { off: !pickedCount }), btn('blue', 'Send', () => openPop('send', { ids: [...view.picked] }), 'send', { off: !pickedCount || !online(), why: !online() ? 'Needs internet' : '' })]
-      : [btn('', 'Print all', () => printQrs(tables.map(t => qrOfTable(t.id)).filter(Boolean)), 'print', { off: !anyQr }),
+      : [btn('line', 'Menu by area', openByArea, 'listcheck', { off: !areas.length }),
+        btn('', 'Print all', () => printQrs(tables.map(t => qrOfTable(t.id)).filter(Boolean)), 'print', { off: !anyQr }),
         btn('', 'Send all', () => openPop('send', { ids: tables.map(t => qrOfTable(t.id)?.id).filter(Boolean), all: true }), 'send', { off: !anyQr || !online(), why: anyQr && !online() ? 'Needs internet' : '' })];
     const help = el('button', { type: 'button', class: `qrs-help${pop?.kind === 'help' ? ' on' : ''}`, 'aria-label': 'About Table QRs', 'aria-expanded': String(pop?.kind === 'help'), onclick: () => openPop('help') }, '?');
     const kids = [headEl('Table QRs', help, tools, picking ? 'pick' : ''), el('p', { class: 'qrs-line' }, 'One QR per table from your floor plan. Customers scan, order and pay. The KOT prints as Dine-in.'), bannerEl(st, 'table')];
@@ -971,7 +978,7 @@
     if (form.step === 2) return menuStepPage();
     if (form.step === 3) return printersStepPage();
     const f = form, multi = multiDay(), tables = f.qrs === 'tables', menuOnly = !tables && f.mode === 'menu', problem = formProblem();
-    const next = btn('teal', 'Next: choose the menu', nextStep); next.disabled = Boolean(problem);
+    const next = btn('main', 'Next: choose the menu', nextStep); next.disabled = Boolean(problem);
     const line = el('p', { class: 'qrs-line' }, tables ? 'Step 1 of 3 · details and tables. Then the menu and the printers.' : menuOnly ? 'Step 1 of 2 · details and QR. Then the menu.' : 'Step 1 of 3 · details and QR. Then the menu and the printers.');
     const step = (n, label, on) => el('li', { class: `qrs-step${on ? ' on' : ''}`, 'aria-current': on ? 'step' : null }, el('span', {}, String(n)), el('b', {}, label));
     const joint = () => el('li', { class: 'qrs-step-line', 'aria-hidden': 'true' });
@@ -1035,7 +1042,7 @@
   function paintForm() {
     const old = root?.querySelector('.qrs-nev-r'); if (!old || !form) return;
     old.replaceWith(previewEl()); fitPreview();
-    const next = root.querySelector('.qrs-tools .qrs-btn.teal'); if (next) next.disabled = Boolean(formProblem());
+    const next = root.querySelector('.qrs-tools .qrs-btn.main'); if (next) next.disabled = Boolean(formProblem());
   }
   function nextStep() { if (!form || formProblem()) return; form.step = 2; form.pick = null; if (!form.menu.cat) form.menu.cat = menuCats()[0]?.id || null; render(); }
 
@@ -1105,7 +1112,7 @@
     const cats = [...new Map(all.map(d => [d.cat.id, d.cat])).values()], cat = cats.find(c => c.id === p.cat) || cats[0] || null;
     if (cat) p.cat = cat.id;
     const n = p.sel.size, problem = formProblem();
-    const create = btn('teal', 'Create event', createEvent); create.disabled = Boolean(problem) || !all.length;
+    const create = btn('main', 'Create event', createEvent); create.disabled = Boolean(problem) || !all.length;
     const pill = c => { const k = all.filter(d => d.cat === c && p.sel.has(d.key)).length, on = c === cat;
       return el('button', { type: 'button', class: `qrs-mcat${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: () => { p.cat = c.id; render(); } }, el('span', {}, c.name), k ? el('i', { class: 'qrs-mbadge', 'aria-label': `${k} selected` }, String(k), icon('check')) : null); };
     let panel = null;
@@ -1175,7 +1182,7 @@
   function menuStepPage() {
     const f = form, m = f.menu, cats = menuCats(), cat = cats.find(c => c.id === m.cat) || cats[0] || null, menuOnly = f.qrs === 'whole' && f.mode === 'menu', name = f.name.trim(), sum = menuSum();
     if (cat) m.cat = cat.id;
-    const next = btn('teal', menuOnly ? 'Create event' : 'Next: printers', () => { if (!sum.total) return; if (menuOnly) createEvent(); else { f.step = 3; render(); } }); next.disabled = !sum.total;
+    const next = btn('main', menuOnly ? 'Create event' : 'Next: printers', () => { if (!sum.total) return; if (menuOnly) createEvent(); else { f.step = 3; render(); } }); next.disabled = !sum.total;
     const step = stepLi, joint = stepJoint;
     const ownIn = c => m.own.filter(d => d.cat === c.id);
     const countOf = c => { const n = c.items.length, t = c.items.filter(i => m.picked.has(i.id)).length, o = ownIn(c).length; return { text: `${t === n && n ? `All ${n}` : `${t} of ${n}`}${o ? ` + ${o}` : ''}`, some: t + o > 0 }; };
@@ -1406,6 +1413,60 @@
         btn('', 'Replace QR', () => openPop('replace', { id: r.id }), 'replace'), btn('del', 'Delete', () => openPop('delete', { id: r.id }), 'trash', { off: !online(), why, showWhy: true })),
       // (not under a box with its own buttons: QS25, QS35)
       renamed || (quiet && !notPrinted(r)) ? null : el('p', { class: 'qrs-note' }, el('b', {}, 'Reprint'), ' prints the same QR in black and white on the receipt printer; for colour, use ', el('b', {}, 'Send'), '. ', el('b', {}, 'Replace'), ' makes a new QR; the old one stops working.'));
+  }
+
+  // ---------- Menu by area (Update Pack 9, C: QM0–QM2) ----------
+  // Which menu categories guests see when they scan a table QR, area by area (the Floor's areas): every category on to
+  // begin with, and for an area added or copied in Edit layout. Only the guests' QR menu on Table QRs: the Counter always
+  // shows the whole menu, and an event's menu takes its place on the event's tables during the event. By area and
+  // category only. Kept as restro.menuByArea.v1, the restaurant's (synced): { off: { ‹area id›: [category ids] }, at,
+  // by }; the guests' menu (the cloud, Phase 2) leaves out the categories off for the area of the table scanned.
+  let areaMenu = { off: {} };
+  function loadAreaMenu() {
+    let v = null; try { v = JSON.parse(localStorage.getItem(AREA_MENU_KEY) || 'null'); } catch {}
+    const off = {};
+    for (const [id, list] of Object.entries(v && typeof v.off === 'object' && v.off ? v.off : {})) if (Array.isArray(list)) off[id] = list.filter(c => typeof c === 'string');
+    areaMenu = { off, at: Number(v?.at) || 0, by: typeof v?.by === 'string' ? v.by : null };
+  }
+  loadAreaMenu();
+  const andWords = list => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
+  // (it opens on the area shown, else the area of the table picked, else the first)
+  function openByArea() {
+    const { areas, tables } = floor(); if (!areas.length) return;
+    const r = records.find(x => x.id === view.selected), t = r && tables.find(x => x.id === r.table);
+    openPop('byarea', { area: (view.area !== 'all' && view.area) || t?.area || areas[0].id, off: JSON.parse(JSON.stringify(areaMenu.off)) });
+  }
+  // The pop-up (QM1, QM2): the areas in a row, each with its categories on ("13 of 19"); the categories with a switch
+  // each; a line on what the area's guests won't see; Cancel · Save. Nothing changes until Save.
+  function byAreaBody(areas) {
+    const cats = menuCats(), n = cats.length; if (!areas.length) return null;
+    if (!areas.some(a => a.id === pop.area)) pop.area = areas[0].id;
+    const offOf = id => new Set((pop.off[id] || []).filter(c => cats.some(x => x.id === c)));
+    const a = areas.find(x => x.id === pop.area), off = offOf(a.id);
+    const tab = x => el('button', { type: 'button', role: 'tab', 'aria-selected': String(x.id === a.id), class: `qrs-atab${x.id === a.id ? ' on' : ''}`, onclick: () => { pop.area = x.id; render(); } },
+      el('b', {}, x.name), el('small', {}, `${n - offOf(x.id).size} of ${n}`));
+    const flip = c => { const set = offOf(a.id); if (set.has(c.id)) set.delete(c.id); else set.add(c.id); pop.off[a.id] = [...set]; render(); };
+    const row = c => el('div', { class: 'qrs-cat' }, el('span', {}, c.name),
+      el('button', { type: 'button', role: 'switch', 'aria-checked': String(!off.has(c.id)), 'aria-label': `${c.name}, ${a.name}`, class: `qrs-switch${off.has(c.id) ? '' : ' on'}`, onclick: () => flip(c) }, el('span')));
+    const hidden = cats.filter(c => off.has(c.id)).map(c => c.name), sold = ' Sold-out dishes still follow the Availability app.';
+    const scanning = `Guests scanning ${/^[aeiou]/i.test(a.name) ? 'an' : 'a'} ${a.name} table QR won’t see`; // (an AC hall, a Terrace)
+    const note = !hidden.length ? [`Guests here see the full menu.${sold}`]
+      : hidden.length === n ? [`${scanning} any of the menu.${sold}`]
+        : [`${scanning} `, el('b', {}, andWords(hidden)), `.${sold}`];
+    return [el('div', { class: 'qrs-bah' }, el('i', { class: 'qrs-baic' }, icon('listcheck')), el('h3', {}, 'Menu by area'),
+      el('button', { type: 'button', class: 'qrs-x', 'aria-label': 'Close', onclick: closePop }, icon('close'))),
+    el('p', { class: 'qrs-bap' }, 'Choose which menu categories guests see when they scan a table QR in each area. Staff on the Counter always see the full menu.'),
+    el('div', { class: 'qrs-atabs', role: 'tablist', 'aria-label': 'Areas' }, areas.map(tab)),
+    el('div', { class: 'qrs-cats' }, cats.map(row)),
+    el('p', { class: 'qrs-banote' }, ...note),
+    el('div', { class: 'qrs-pbar' }, btn('', 'Cancel', closePop), btn('blue', 'Save', saveByArea))];
+  }
+  function saveByArea() {
+    const cats = menuCats(), off = {};
+    for (const [id, list] of Object.entries(pop.off || {})) { const ok = [...new Set(list)].filter(c => cats.some(x => x.id === c)); if (ok.length) off[id] = ok; }
+    areaMenu = { off, at: Date.now(), by: who() };
+    try { localStorage.setItem(AREA_MENU_KEY, JSON.stringify(areaMenu)); } catch {}
+    window.RestroSync?.wrote(AREA_MENU_KEY); pop = null; render();
   }
 
   // ---------- Menu design (Update Pack 7, B4: QS7 all 7 templates, QS8 one full size) ----------
@@ -1679,6 +1740,7 @@
         el('div', { class: 'qrs-greybox list' }, el('b', {}, 'While paused'), el('span', {}, `· Table and Takeaway QRs show the menu with “${CUSTOMER_PAUSED}”`), el('span', {}, '· Orders already paid keep going to the kitchen'), el('span', {}, '· The Menu QR works as normal')),
         el('div', { class: 'qrs-pbar' }, btn('', 'Cancel', closePop), btn('blue', label2, () => pauseFor(pop.choice), 'pause'))];
     } else if (pop.kind === 'devices') { body = devicesBody(); cls = `devices ${body.cls}`; body = body.kids; }
+    else if (pop.kind === 'byarea') { body = byAreaBody(areas); if (!body) return null; }
     return el('div', { class: `qrs-scrim k-${pop.kind}`, onclick: e => { if (e.target === e.currentTarget && pop?.kind !== 'test') closePop(); } },
       el('div', { class: `qrs-pop ${cls}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': pop.kind,
         onclick: e => { if (pop?.langList && !e.target.closest?.('.qrs-more-w')) { pop.langList = false; render(); } } }, body));
@@ -2085,7 +2147,7 @@
 
   // ---------- opening, closing, Back ----------
   function open(page) {
-    load(); loadScans(); loadEvents(); loadKitchen(); loadDesign(); view.page = KINDS[page] || page === 'design' ? page : 'table'; view.picked = null; view.search = ''; view.evTab = 'events'; view.evAvail = null; view.tpl = null; view.tplKind = 'table'; pop = null; form = null;
+    load(); loadScans(); loadEvents(); loadKitchen(); loadDesign(); loadAreaMenu(); view.page = KINDS[page] || page === 'design' ? page : 'table'; view.picked = null; view.search = ''; view.evTab = 'events'; view.evAvail = null; view.tpl = null; view.tplKind = 'table'; pop = null; form = null;
     noteOrders();
     if (!dialog.open) dialog.showModal();
     render(); dialog.querySelector('#qr-studio-title')?.focus({ preventScroll: true });
@@ -2114,7 +2176,7 @@
   window.addEventListener('restro:data-changed', e => {
     const c = e.detail?.collections || [];
     if (c.includes('events')) loadEvents();
-    if (c.includes('settings')) loadDesign();
+    if (c.includes('settings')) { loadDesign(); loadAreaMenu(); }
     if (c.includes('qr') || c.includes('settings') || c.includes('events')) { load(); loadScans(); changed(); }
     // (an event's orders: its counts on the Event QRs page, and Delete off once it has one)
     if (c.includes('orders') && events.length) { noteOrders(); if (dialog.open && view.page === 'event') render(); }

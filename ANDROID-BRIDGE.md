@@ -881,6 +881,14 @@ Orders' Midnight.
   `cloudAvailable` is false; Delete says "Needs internet"). Replace works offline: the new code starts working once the change reaches
   the cloud, and QR ordering is paused anyway while there is no internet. The cloud finds a table QR's table by its
   code, so the card of a renamed table keeps working; reprinting it prints the same QR with the new name.
+- **Menu by area** (Update Pack 9, C; QM0–QM2): which menu categories guests see when they scan a table QR, area by area
+  (the Floor's areas), in `restro.menuByArea.v1` (synced, SYNC.md): `{ off: { ‹area id›: [category ids] }, at, by }`;
+  every category is on until switched off, and an area added or copied in Edit layout starts with all of them on. **The
+  cloud (Phase 2)** leaves the categories off for the area of the table scanned out of that guest's QR menu (the table's
+  area at the time of the scan), and only there: the Counter always shows the whole menu, a captain (captain mode) is
+  staff and sees it whole too, the Takeaway and Menu QRs are not by area, and during an event the event's menu takes its
+  place on the event's tables, from 1 hour before the start until the event ends. Sold-out dishes still follow
+  Availability. The QR link's page does the same now where RESTRO runs in the same browser (customer-data.js).
 - **The card** (the screens' preview, the print and the PDF): the restaurant's name; "Scan · Order · Pay" (Menu: "Scan
   to see our menu"); the QR, with a table's number on a rounded tile in the middle; the title ("Table 7", "Takeaway",
   "Menu"); two lines; a table card's "Need a waiter or the bill? Tap the bell on the menu"; then "QR not scanning? Type

@@ -35,7 +35,9 @@ SURFACE = {
   '#1E4FB8': '#2F6FDE', '#2F6FE4': '#2F6FDE', '#2F6FDE': '#2F6FDE', '#0F766E': '#0F766E', '#16A34A': '#16A34A', '#15803D': '#15803D',
   '#D92D20': '#D92D20', '#DC2626': '#DC2626', '#B91C1C': '#B91C1C', '#F7F4EE': '#F7F4EE',
   # (Update Pack 7, QS7: Menu design's photos line, the divider between the two groups, an empty photo square)
-  '#FEF3E2': '#3A2A08', '#E2DFDA': '#28344C'}
+  '#FEF3E2': '#3A2A08', '#E2DFDA': '#28344C',
+  # (Update Pack 9, QM1: Menu by area's icon square, as the other light blue tints; a switch off, as QR ordering's)
+  '#EAF1FC': '#162B54', '#C9C4BE': '#28344C'}
 TEXT = {
   '#1C1917': '#F1F4FA', '#292524': '#F1F4FA', '#44403C': '#C5CEDD', '#57534E': '#A3ADBF', '#78716C': '#8D97AB', '#726F6C': '#8D97AB',
   '#A8A29E': '#7A869C', '#B3AEAB': '#6B778D', '#C4C0BC': '#7A869C', '#9A9895': '#7A869C', '#D6D3D1': '#5A6782',

@@ -400,9 +400,13 @@
 .qrs-card.k-etable .qrs-card-date{white-space:normal}
 .qrs-card.k-event.k-etable .qrs-card-title{font-size:calc(33.85 * var(--cu))}
 /* ---------- New event, step 1 (Update Pack 6, E: EV3, EV3b, EV3c, EV3d): the steps and the form (820 wide) on the left,
-   the card preview (344) on the right; Cancel and Next: choose the menu (teal) at the top ---------- */
+   the card preview (344) on the right; Cancel and Next: choose the menu (blue since Update Pack 9) at the top ---------- */
 .qrs-btn.teal{border-color:#0F766E!important;background:#0F766E!important;color:#FFFFFF}
 .qrs-btn.teal:disabled{border-color:#E7E5E4!important;background:#F5F5F4!important;color:#A8A29E!important}
+/* (Update Pack 9, A: the New event steps' main buttons in the system blue, "Next: choose the menu", "Next: printers" and
+   "Create event"; teal stays for the event QR card, the Event QRs pill and the event icons) */
+.qrs-btn.main{border-color:#2F6FDE!important;background:#2F6FDE!important;color:#FFFFFF}
+.qrs-btn.main:disabled{border-color:#E7E5E4!important;background:#F5F5F4!important;color:#A8A29E!important}
 .qrs-nev{flex:1;min-height:0;display:flex;align-items:flex-start;gap:calc(36 * var(--fu));margin:calc(22 * var(--fu)) calc(-1 * var(--fu)) 0 calc(1 * var(--fu))}
 .qrs-nev-l{flex:none;align-self:stretch;width:calc(820 * var(--fu));box-sizing:content-box;min-height:0;margin:0 calc(-20 * var(--fu));padding:0 calc(20 * var(--fu)) calc(40 * var(--fu));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .qrs-nev-l::-webkit-scrollbar{display:none}
@@ -920,3 +924,44 @@
   #print-qr .pq-small{margin-top:3mm;font-size:3mm}
   #print-qr .pq-link{font-size:3.4mm;font-weight:700;overflow-wrap:anywhere}
 }
+
+/* ---------- Menu by area (Update Pack 9, C: QM0–QM2) ----------
+   QM0: the button before Print all, white with a light blue line and blue words. QM1, QM2: the pop-up, 900 wide on light
+   grey; its icon in a light blue square, the title, the close button white; what it does; the Floor's areas in a grey
+   track (the one shown on white, its count blue); the categories in two columns, a switch each (on green, off grey); a
+   light blue line on what the area's guests won't see; Cancel · Save. */
+.qrs-btn.line{--bt:#9DBCF2;border:calc(1.5 * var(--fu)) solid var(--bt)!important;box-shadow:inset 0 0 0 calc(.5 * var(--fu)) var(--bt);color:#2F6FDE}
+/* (as drawn: 182 wide, the icon 24.5 in and 10.5 before the words) */
+.qrs-root .qrs-tools .qrs-btn.line{gap:calc(8 * var(--fu));padding:0 calc(20.5 * var(--fu)) 0 calc(21.5 * var(--fu))!important}
+.qrs-scrim.k-byarea{align-items:center}
+.qrs-pop.byarea{width:calc(900 * var(--fu));padding:calc(23 * var(--fu)) calc(23 * var(--fu)) calc(25.5 * var(--fu));background:#F5F5F4}
+/* (a long menu: the categories scroll inside, so Save stays on the screen) */
+.qrs-pop.byarea{display:flex;flex-direction:column;max-height:calc(100% - 32 * var(--fu))}
+.qrs-pop.byarea>:not(.qrs-cats){flex-shrink:0}
+.qrs-bah{display:flex;align-items:center;gap:calc(13.5 * var(--fu));height:calc(44 * var(--fu))}
+.qrs-baic{flex:none;width:calc(44 * var(--fu));height:calc(44 * var(--fu));display:grid;place-items:center;border-radius:calc(12 * var(--fu));background:#EAF1FC;color:#2F6FDE}
+.qrs-baic .qi{width:calc(22 * var(--fu));height:calc(22 * var(--fu));stroke-width:2.2}
+.qrs-bah h3{flex:1;position:relative;top:calc(1.5 * var(--fu));font-size:calc(24 * var(--fu));font-weight:800;line-height:calc(30 * var(--fu));color:#1C1917}
+.qrs-bah .qrs-x{margin:0!important;background:#FFFFFF!important;box-shadow:0 calc(1 * var(--fu)) calc(4 * var(--fu)) rgba(28,25,23,.14);color:#1C1917}
+.qrs-bap{margin:calc(10 * var(--fu)) 0 0;font-size:calc(16 * var(--fu));line-height:calc(23 * var(--fu));color:#57534E}
+.qrs-atabs{display:flex;gap:calc(7 * var(--fu));margin-top:calc(14.5 * var(--fu));padding:calc(5 * var(--fu));border-radius:calc(16 * var(--fu));background:#E7E5E4;overflow-x:auto;scrollbar-width:none}
+.qrs-atab{flex:1 1 0;min-width:calc(104 * var(--fu));height:calc(60 * var(--fu));display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:calc(.5 * var(--fu));padding:0 calc(6 * var(--fu))!important;border-radius:calc(12 * var(--fu))!important;background:transparent!important;color:#44403C}
+.qrs-atab b{position:relative;top:calc(1.5 * var(--fu));font-size:calc(15 * var(--fu));font-weight:600;white-space:nowrap}
+.qrs-atab small{font-size:calc(13.25 * var(--fu));font-weight:500;color:#78716C;white-space:nowrap}
+.qrs-atab.on{background:#FFFFFF!important;box-shadow:0 calc(1 * var(--fu)) calc(3 * var(--fu)) rgba(28,25,23,.12);color:#1C1917}
+.qrs-atab.on small{color:#2F6FDE}
+.qrs-cats{display:grid;grid-template-columns:1fr 1fr;column-gap:calc(41 * var(--fu));margin-top:calc(12 * var(--fu));padding:calc(5 * var(--fu)) calc(18 * var(--fu)) calc(6 * var(--fu)) calc(19 * var(--fu));border-radius:calc(16 * var(--fu));background:#FFFFFF;
+  flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.qrs-cats::-webkit-scrollbar{display:none}
+.qrs-cat{display:flex;align-items:center;justify-content:space-between;gap:calc(12 * var(--fu));height:calc(52 * var(--fu))}
+.qrs-cat:nth-child(n+3){box-shadow:inset 0 calc(1 * var(--fu)) 0 #F0EEEB}
+.qrs-cat>span{font-size:calc(17.5 * var(--fu));font-weight:500;color:#1C1917;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrs-cat .qrs-switch{width:calc(51 * var(--fu));height:calc(28 * var(--fu));border-radius:calc(14 * var(--fu))!important;background:#C9C4BE!important}
+.qrs-cat .qrs-switch span{top:calc(2.5 * var(--fu));left:calc(2.5 * var(--fu));width:calc(23 * var(--fu));height:calc(23 * var(--fu))}
+.qrs-cat .qrs-switch.on{background:#22A06B!important}
+.qrs-cat .qrs-switch.on span{transform:translateX(calc(23 * var(--fu)))}
+.qrs-banote{margin:calc(11.5 * var(--fu)) 0 0;padding:calc(12 * var(--fu)) calc(17 * var(--fu));border-radius:calc(12 * var(--fu));background:#EEF4FF;font-size:calc(16 * var(--fu));line-height:calc(23 * var(--fu));color:#1E3A8A}
+.qrs-banote b{font-weight:700}
+.qrs-pop.byarea .qrs-pbar{gap:calc(12 * var(--fu));margin-top:calc(18 * var(--fu))}
+.qrs-pop.byarea .qrs-pbar .qrs-btn{height:calc(56.5 * var(--fu))}
+.qrs-pop.byarea .qrs-pbar .qrs-btn:not(.blue){border:calc(1.5 * var(--fu)) solid #D6D3D1!important}

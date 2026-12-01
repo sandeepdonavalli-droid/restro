@@ -95,7 +95,9 @@
     floorPlan: { key: 'restro.floorPlan.v1' },
     // (Update Pack 9, B1: one editor at a time: the tablet editing the layout, until it saves or cancels, or 10 minutes
     // pass with no touches; floor-edit.js)
-    floorEditLock: { key: 'restro.floorEdit.lock.v1' }
+    floorEditLock: { key: 'restro.floorEdit.lock.v1' },
+    // (Update Pack 9, C: QR Studio's Menu by area, the menu categories each area's table QRs show guests)
+    menuByArea: { key: 'restro.menuByArea.v1' }
   };
   const NAMES = [...Object.keys(COLLECTIONS), 'settings'];
   const TICKET_KEY = 'restro.counter.ticket.v2'; // { day, next }: after the highest number this tablet has given or seen today

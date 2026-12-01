@@ -8,8 +8,10 @@
 //   Not yet: until then a phone without RESTRO gets null.
 // - null: the page shows B3's neutral page, "Our menu is coming soon. Please ask staff."; so does a restaurant that
 //   hasn't picked a menu design yet (template null).
-// RestroCustomerData.read(link) -> { restaurant, template, accent, logo, kind, place, event, eventMode, categories,
-//   taxRate, kds, key, state, bill, business } | null
+// RestroCustomerData.read(link, { staff }) -> { restaurant, template, accent, logo, kind, place, event, eventMode,
+//   categories, taxRate, kds, key, state, bill, business } | null
+//   categories: a table QR's leave out those switched off for its table's area (QR Studio › Menu by area, Update Pack
+//   9, C), except for staff (captain mode)
 //   key: the QR's own name on this phone, its link ('‹restaurant›/T7-‹code›'), for what the phone keeps (its requests,
 //   its orders)
 //   state (Update Pack 7, G): { page: 'dead' | 'closed' | 'upcoming' | 'ended' } shows a message instead of the menu;
@@ -32,7 +34,7 @@
 // RestroCustomerData.watch(fn): fn() whenever RESTRO, in another tab of this browser, changes what read() reads.
 (() => {
   const KEYS = ['restro.restaurantName', 'restro.menuDesign.v1', 'restro.menu.availability.v1', 'restro.events.v1', 'restro.qr.v1', 'restro.qrOrdering.v1',
-    'restro.hours.v1', 'restro.business.v1', 'restro.counter.orders.v1'];
+    'restro.hours.v1', 'restro.business.v1', 'restro.counter.orders.v1', 'restro.floorPlan.v1', 'restro.menuByArea.v1'];
   const get = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const json = key => { try { return JSON.parse(get(key) || 'null'); } catch { return null; } };
   // (the restaurant's part of a QR's link, as QR Studio makes it)
@@ -123,9 +125,18 @@
       guests: Number(o.guests) > 0 ? Number(o.guests) : 0, server: String(o.server || '').trim().split(/\s+/)[0] || null,
       order: window.RestroReceipt?.copy(o, { tableName, modLabel }) || null };
   }
+  // (the floor plan saved in Floor › Edit layout (floor-plan.js), else the sample floor (floor-data.js) until one is)
+  const areas = () => { const v = json('restro.floorPlan.v1'); return (v && Array.isArray(v.areas) ? v.areas : window.RestroFloorPlan?.areas || []).filter(a => a && Array.isArray(a.tables)); };
   // (a table's name as the POS prints it (floor.js), and a dish's choice ("Extra gravy +₹40", counter.js))
-  const tableName = id => (window.RestroFloorPlan?.areas || []).flatMap(a => a.tables || []).find(t => t.id === id)?.name || '';
-  const tableSeats = id => Number((window.RestroFloorPlan?.areas || []).flatMap(a => a.tables || []).find(t => t.id === id)?.seats) || 0;
+  const tableName = id => areas().flatMap(a => a.tables).find(t => t?.id === id)?.name || '';
+  const tableSeats = id => Number(areas().flatMap(a => a.tables).find(t => t?.id === id)?.seats) || 0;
+  // Menu by area (Update Pack 9, C; QR Studio): a table QR's menu leaves out the categories switched off for the area its
+  // table is in now. Only the guests': a captain is staff, and staff always see the whole menu.
+  function byArea(cats, tableId, staff) {
+    if (staff) return cats;
+    const a = areas().find(x => x.tables.some(t => t?.id === tableId)), off = a && json('restro.menuByArea.v1')?.off?.[a.id];
+    return Array.isArray(off) && off.length ? cats.filter(c => !off.includes(c.id)) : cats;
+  }
   const modLabel = id => {
     const g = (window.RestroMenu?.modifierGroups || []).find(x => (x.options || []).some(y => y.id === id)), x = g?.options.find(y => y.id === id);
     const price = Number(x?.price) || 0;
@@ -137,8 +148,8 @@
     return { address: String(b.address || ''), phone: String(b.phone || ''), phoneCountry: String(b.phoneCountry || 'IN'), email: String(b.email || ''), gstin: String(b.gstin || ''), fssai: String(b.fssai || ''), footer: String(b.footer ?? 'Thank you! Visit again.') };
   };
 
-  // From this browser's RESTRO: only for the same restaurant
-  function local(link) {
+  // From this browser's RESTRO: only for the same restaurant (opts.staff: captain mode, the whole menu)
+  function local(link, opts = {}) {
     const name = get('restro.restaurantName');
     if (!name || slugOf(name) !== link.slug) return null;
     const design = json('restro.menuDesign.v1') || {}, soldOut = json('restro.menu.availability.v1')?.soldOut;
@@ -163,12 +174,13 @@
     const qrs = Array.isArray(json('restro.qr.v1')) ? json('restro.qr.v1') : [];
     const qr = qrs.find(r => r && r.kind === link.kind && r.code === link.code);
     const state = !qr ? dead : link.kind === 'menu' ? null : restaurantStatus();
-    return { ...base, kind: link.kind, place: link.kind === 'table' ? `Table ${qr?.name || link.table}` : link.kind === 'takeaway' ? 'Takeaway' : 'Menu', categories: menuOf(soldOut), state,
+    const categories = qr && link.kind === 'table' ? byArea(menuOf(soldOut), qr.table, opts.staff) : menuOf(soldOut);
+    return { ...base, kind: link.kind, place: link.kind === 'table' ? `Table ${qr?.name || link.table}` : link.kind === 'takeaway' ? 'Takeaway' : 'Menu', categories, state,
       ...(link.kind === 'table' ? { table: (qr && tableName(qr.table)) || qr?.name || link.table, seats: (qr && tableSeats(qr.table)) || 0 } : {}),
       bill: qr && link.kind === 'table' ? tableBill(o => o.table === qr.table && (o.type === 'dine-in' || (Boolean(o.type) && o.split === true))) : null };
   }
 
-  const read = link => (link && window.RestroMenu ? local(link) : null);
+  const read = (link, opts) => (link && window.RestroMenu ? local(link, opts || {}) : null);
   function watch(fn) { addEventListener('storage', e => { if (e.key === null || KEYS.includes(e.key)) fn(); }); }
   window.RestroCustomerData = Object.freeze({ read, watch, slugOf, restaurantStatus, eventStatus });
 })();
