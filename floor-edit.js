@@ -1005,11 +1005,12 @@
     }
 
     // (EL17) Delete area: Move them to another area (onto new pages there, where they stood), or Delete the tables too (the
-    // ones in use or booked always move). The last area takes its tables with it (B6).
-    function openDelArea(a) { optsDone(S.pop); S.pop = { kind: 'delarea', id: a.id, how: 'move', back: optsPop(a) }; render(); }
+    // ones in use or booked always move). The area they move to is the staff's choice (owner, 30 Nov 2026): the areas listed
+    // under the choices, the next tab picked to begin with. The last area takes its tables with it (B6).
+    function openDelArea(a) { optsDone(S.pop); S.pop = { kind: 'delarea', id: a.id, how: 'move', to: neighbour(a)?.id || null, back: optsPop(a) }; render(); }
     function delAreaCard(use) {
       const p = S.pop, a = areaOf(p.id); if (!a) return null;
-      const to = neighbour(a), n = a.tables.length, pages = pagesOf(a), busyT = a.tables.filter(t => busyOf(t.id, use)), free = n - busyT.length;
+      const to = (p.to && p.to !== a.id && areaOf(p.to)) || neighbour(a), n = a.tables.length, pages = pagesOf(a), busyT = a.tables.filter(t => busyOf(t.id, use)), free = n - busyT.length;
       const used = new Set(a.tables.map(t => t.page)).size;
       if (!free && p.how === 'delete') p.how = 'move';
       const parts = [];
@@ -1019,6 +1020,14 @@
         parts.push(el('div', { class: 'fl-card fe-ways' }, el('small', {}, `${a.name} has ${plural(n, 'table')} on ${plural(pages, 'page')}`),
           ways(p, [['move', 'Move them to another area', `${to.name} · placed on ${used > 1 ? `${used} new pages` : 'a new page'}`],
             ['delete', 'Delete the tables too', busyT.length ? (free ? `Only the ${plural(free, 'free table')} · ${busyT.length} ${busyT.length === 1 ? 'is' : 'are'} in use or booked` : `All ${n} are in use or booked`) : n === 1 ? 'The table is free' : `All ${n} tables are free`, !free]])));
+        // (the area they go to, whenever tables move: all of them, or the ones in use or booked)
+        if (p.how === 'move' || busyT.length) {
+          const row = x => el('button', { type: 'button', role: 'radio', 'aria-checked': String(x.id === to.id), class: `fe-opt${x.id === to.id ? ' on' : ''}`, onclick: () => { p.to = x.id; render(); } },
+            el('i', { class: 'fe-radio' }), el('b', {}, x.name), el('small', {}, plural(pagesOf(x), 'page')));
+          parts.push(el('div', { class: 'fl-card fe-list fe-to', role: 'radiogroup', 'aria-label': 'Move them to' },
+            el('small', {}, p.how === 'move' ? 'Move them to' : `The ${busyT.length === 1 ? 'table' : 'tables'} in use or booked move to`),
+            ...S.draft.areas.filter(x => x.id !== a.id).map(row)));
+        }
         parts.push(el('div', { class: 'fl-card fe-note' }, 'Tables in use or booked always move, so their orders and bookings stay safe.'));
       }
       return popOf('delarea', popHead(icon('trash-2'), 'red', `Delete the ${a.name} area?`), ...parts,

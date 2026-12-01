@@ -2128,8 +2128,9 @@
   setInterval(() => { const n = attention(); if (n !== lastCount) changed(); else if (dialog.open && ((autoSince && pathOkSince) || [...evAuto.values()].some(a => a.okSince))) render(); }, 5000);
   window.RestroQrStudio = Object.freeze({ open, goBack, attention: () => attention(), ordering: () => { const s = ordering(); return { state: s.state, reason: s.auto?.reason || null }; },
     scanned, path: setPath, list: () => records.map(r => ({ ...r })), events: () => events.map(e => ({ ...e })),
-    // (Update Pack 9, the Floor's Edit layout) QR ordering on: not turned off by hand, with Table QRs made (B1, B7)
-    qrOn: () => { load(); return ordering().state !== 'hand' && records.some(r => r.kind === 'table'); },
+    // (Update Pack 9, the Floor's Edit layout, B1 and B7) QR ordering on: not turned off in QR Studio (paused for a while,
+    // or closed for the day, it is still on). The merchant's plan including QR Studio: there are no plans yet, so it does.
+    qrOn: () => { load(); return ordering().state !== 'hand'; },
     // a table's QR: the name on its card, printed or not, and its QR drawn with a name in the middle (EL13)
     tableQr(id) { load(); const r = qrOfTable(id); return r ? { name: r.name, printed: !notPrinted(r), svg: mark => qrSvg(urlOf(r), mark, '#FFFFFF', 'plain') } : null; },
     // Replace QR after a rename (EL13): a new QR with the table's new name, ready to print; the printed one keeps working
