@@ -1016,14 +1016,14 @@
     function delAreaCard(use) {
       const p = S.pop, a = areaOf(p.id); if (!a) return null;
       const to = (p.to && p.to !== a.id && areaOf(p.to)) || neighbour(a), n = a.tables.length, pages = pagesOf(a), busyT = a.tables.filter(t => busyOf(t.id, use)), free = n - busyT.length;
-      const used = new Set(a.tables.map(t => t.page)).size;
       if (!free && p.how === 'delete') p.how = 'move';
       const parts = [];
       if (!n) parts.push(el('div', { class: 'fl-card fe-note' }, `${a.name} has no tables.`));
       else if (!to) parts.push(el('div', { class: 'fl-card fe-note' }, `${a.name} has ${plural(n, 'table')} on ${plural(pages, 'page')}. It’s the only area, so its tables are deleted too, and the Floor shows Set up your floor until an area is added.`));
       else {
         parts.push(el('div', { class: 'fl-card fe-ways' }, el('small', {}, `${a.name} has ${plural(n, 'table')} on ${plural(pages, 'page')}`),
-          ways(p, [['move', 'Move them to another area', `${to.name} · placed on ${used > 1 ? `${used} new pages` : 'a new page'}`],
+          // ("Non-AC · placed on a new page", as drawn, however many pages they take: owner, 30 Nov 2026)
+          ways(p, [['move', 'Move them to another area', `${to.name} · placed on a new page`],
             ['delete', 'Delete the tables too', busyT.length ? (free ? `Only the ${plural(free, 'free table')} · ${busyT.length} ${busyT.length === 1 ? 'is' : 'are'} in use or booked` : `All ${n} are in use or booked`) : n === 1 ? 'The table is free' : `All ${n} tables are free`, !free]])));
         // (the area they go to, whenever tables move: all of them, or the ones in use or booked)
         if (p.how === 'move' || busyT.length) {
