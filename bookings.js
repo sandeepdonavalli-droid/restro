@@ -1,6 +1,7 @@
 'use strict';
 // Bookings (Update Pack 8, C and D): one app, three screens in #bookings-dialog.
-// 1. The app (D: B01–B11): Waitlist | Reservations. "‹ Floor", the switch, + Add to waitlist / + New reservation; on the
+// 1. The app (D: B01–B11): Waitlist | Reservations. "‹ Floor" (opened from the Home screen: Home and Floor), the switch,
+//    + Add to waitlist / + New reservation; on the
 //    left the day (Today ▾), the filter (All ▾) and the list (who is waiting, or the bookings after the NOW line, then
 //    Earlier today, greyed); on the right the one picked: who they are, Edit, where they stand, and Remove / Cancel
 //    reservation · Notify · Buzz · Seat now (Notify and Buzz with the short green or red bar: A3). Seat now: a waitlist
@@ -529,8 +530,8 @@
   // ======================================================================================================================
   // The app (D: B01–B11)
   // ======================================================================================================================
-  // L: the tab; where it was opened from (Home or the Floor: "‹ Floor" goes to the Floor either way, Back goes Home when
-  // it was opened there) and the Floor's own back (Home or the Counter); per tab the day (a business day; null = today),
+  // L: the tab; where it was opened from (the Floor: "‹ Floor" and Back go to the Floor; Home: Home and Back go Home, Floor
+  // to the Floor) and the Floor's own back (Home or the Counter); per tab the day (a business day; null = today),
   // the filter ('all' or a status) and the one picked; the menu open ('day' | 'filter') and the date menu's month; the
   // pop-up open ({ kind: 'cancel' | 'remove', id, why }).
   const L = { tab: 'waitlist', from: 'home', floorFrom: 'home', day: { waitlist: null, reservations: null }, filter: { waitlist: 'all', reservations: 'all' },
@@ -580,13 +581,18 @@
     const sc = root.querySelector('.bl-scroll'); if (sc) sc.scrollTop = top;
     if (toastNode) root.append(toastNode);
   }
-  // The top: "‹ Floor", Waitlist | Reservations (no counts), the blue button of the tab
+  // The top: "‹ Floor" when it was opened from the Floor; opened from the Home screen, Home, as the Floor has it (a back
+  // button shows where the screen was opened from: Pack 8, B1), and Floor, with the Floor app's icon, to go to the Floor
+  // (owner, 5 Dec 2026); Waitlist | Reservations (no counts), the blue button of the tab
   function listTop() {
     const tab = (id, ic, label) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(L.tab === id), class: L.tab === id ? 'on' : '',
       onclick: () => { if (L.tab !== id) { L.tab = id; L.menu = null; L.cal = null; render(); } } }, icon(ic), label);
+    const nav = L.from === 'floor' ? el('button', { type: 'button', class: 'bk-back bl-floor', onclick: toFloor }, icon('chevron-left'), 'Floor')
+      : [el('button', { type: 'button', class: 'bl-home', 'aria-label': 'Home', title: 'Home', onclick: () => document.querySelector('#system-home')?.click() }, homeIcon()),
+        el('button', { type: 'button', class: 'bl-tofloor', onclick: toFloor }, el('img', { src: 'assets/app-icons/floor.webp', alt: '', draggable: 'false' }), 'Floor')];
     return el('header', { class: 'bl-top' },
       el('h2', { id: 'bookings-title', class: 'bl-hide', tabindex: '-1' }, 'Bookings'),
-      el('button', { type: 'button', class: 'bk-back bl-floor', onclick: toFloor }, icon('chevron-left'), 'Floor'),
+      nav,
       el('div', { class: 'bl-tabs', role: 'tablist', 'aria-label': 'Waitlist or reservations' }, tab('waitlist', 'timer', 'Waitlist'), tab('reservations', 'calendar', 'Reservations')),
       el('button', { type: 'button', class: 'bl-add', onclick: L.tab === 'waitlist' ? () => openWait(null) : () => window.RestroBookingsApp.newReservation({ from: 'bookings' }) },
         icon('plus'), L.tab === 'waitlist' ? 'Add to waitlist' : 'New reservation'));
@@ -1100,6 +1106,8 @@
   // ---------- icons drawn here ----------
   // (Material Icons "edit", Apache 2.0) the note's pencil
   function pencilIcon() { return svgOf('0 0 24 24', '<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>', 'bk-pencil'); }
+  // (the Floor's Home button's house, floor.js)
+  function homeIcon() { return svgOf('0 0 24 24', '<path d="M4.5 11.2 L12 4.6 L19.5 11.2 V18.4 a1.6 1.6 0 0 1 -1.6 1.6 H14.6 V15.4 a2.6 2.6 0 0 0 -5.2 0 V20 H6.1 a1.6 1.6 0 0 1 -1.6 -1.6 Z"/>'); }
   // (ours) Pick a table on the Floor: three tables and a plus
   function floorIcon() { return svgOf('0 0 24 24', '<rect x="3.5" y="4.2" width="7" height="6.4" rx="2"/><rect x="13.5" y="4.2" width="7" height="6.4" rx="2"/><rect x="3.5" y="13.4" width="7" height="6.4" rx="2"/><path d="M14 16.6h6M17 13.6v6"/>', 'fi fi-stroke bk-flic'); }
 

@@ -204,6 +204,14 @@ html[data-nav="bar"] .bk-form{bottom:calc(24 * var(--fu))}
 /* "‹ Floor": the same white button as every other back button (owner, 30 Nov 2026; B05 drew it as blue words), in the
    middle of the white top */
 .bl-top .bl-floor{top:calc(26 * var(--fu))}
+/* Opened from the Home screen, in its place: Home, the Floor's own Home button (Pack 8, B1), and Floor, a white button with
+   the Floor app's icon (owner, 5 Dec 2026), each centred on the white top as "‹ Floor" is */
+.bl-home{position:absolute;left:calc(28 * var(--fu));top:calc(24 * var(--fu));width:calc(60 * var(--fu));height:calc(60 * var(--fu));display:grid!important;place-items:center;border-radius:999px;background:#FFFFFF!important;
+  box-shadow:inset 0 0 0 1px rgba(17,24,39,.10),0 calc(2 * var(--fu)) calc(4 * var(--fu)) rgba(15,23,42,.10),0 calc(6 * var(--fu)) calc(16 * var(--fu)) rgba(15,23,42,.12)}
+.bl-home svg{width:calc(34 * var(--fu));height:calc(34 * var(--fu));fill:none;stroke:#1C1917;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bl-tofloor{position:absolute;left:calc(104 * var(--fu));top:calc(26 * var(--fu));height:calc(56 * var(--fu));display:flex!important;align-items:center;gap:calc(9 * var(--fu));padding:0 calc(22 * var(--fu)) 0 calc(11 * var(--fu))!important;
+  border-radius:999px;background:#FFFFFF!important;box-shadow:inset 0 0 0 1px #E7E7E9,0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(15,23,42,.06);font-size:calc(18 * var(--fu))!important;font-weight:700!important;color:#1C1917}
+.bl-tofloor img{display:block;width:calc(34 * var(--fu));height:calc(34 * var(--fu));object-fit:contain}
 /* Waitlist | Reservations: a grey pill, the one picked white */
 .bl-tabs{position:absolute;left:50%;top:calc(16 * var(--fu));width:calc(618 * var(--fu));height:calc(76 * var(--fu));box-sizing:border-box;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;column-gap:calc(6 * var(--fu));padding:calc(5 * var(--fu));
   border:1px solid #E1E3E8;border-radius:calc(22 * var(--fu));background:#EDEFF3}
