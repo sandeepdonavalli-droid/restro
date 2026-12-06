@@ -1,6 +1,7 @@
 /* Bookings (Update Pack 8, C and D; bookings.js). New / Edit reservation (N01–N04, N08–N10): the cards on the grey
    page, the Table panel on the right. Sizes are the design's pixels on the 1920 x 1080 screen (launcher.css --fu);
-   positions inside a card are from inside its 1 px edge. Light theme only for now (Midnight later). */
+   positions inside a card are from inside its 1 px edge. Midnight: bookings-midnight.css (Update Pack 10), written from
+   this file by tools/floor_midnight.py: run it after any colour change here. */
 .bookings-app{position:fixed;inset:var(--top-banner-height) 0 var(--nav-h,0px);width:100%;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#F3F4F7;color:#1C1917}
 .bookings-app[open]{display:block}
 .bookings-app::backdrop{background:transparent}

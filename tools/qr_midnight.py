@@ -158,6 +158,10 @@ def tokens():
     R('.qrs-thumbs.many .qrs-thumb .qrs-qr', ('width', 'calc(76 * var(--fu))'), ('height', 'calc(76 * var(--fu))'), ('margin', 'calc(-5 * var(--fu))'), ('padding', 'calc(7 * var(--fu))'))
     # a table's QR: on its white plate, inset in its dark box behind a line
     R('.qrs-tqr', ('background', '#FFFFFF'), ('border-color', '#28344C'), ('box-shadow', 'inset 0 0 0 calc(4 * var(--fu)) #121B2D'))
+    # (Update Pack 10, 07: QM0, EVT3) the line buttons (Menu by area, Edit tables) and the event tables' notes in the
+    # main blue, as drawn; Menu by area's pop-up over a faint light veil (QM1, QM2), not dimmed
+    R('.qrs-btn.line,.qrs-btn.line .qi,.qrs-ftrow em', ('color', '#2F6FDE'))
+    R('.qrs-scrim.k-byarea', ('background', 'rgba(255,255,255,.056)'))
     return out
 
 HEAD = '''/* Midnight: QR Studio's dark theme (Update Pack 7, L1: 01_QR-Studio_Midnight, 02_Event-QR_Midnight). Home on Aurora

@@ -450,3 +450,5 @@ html[data-app-theme="midnight"] .qr-studio-app .qrs-etqr{display:block;margin:ca
 html[data-app-theme="midnight"] .qr-studio-app .qrs-thumb .qrs-qr{width:calc(92 * var(--fu));height:calc(92 * var(--fu));margin:calc(-6 * var(--fu));padding:calc(8 * var(--fu))}
 html[data-app-theme="midnight"] .qr-studio-app .qrs-thumbs.many .qrs-thumb .qrs-qr{width:calc(76 * var(--fu));height:calc(76 * var(--fu));margin:calc(-5 * var(--fu));padding:calc(7 * var(--fu))}
 html[data-app-theme="midnight"] .qr-studio-app .qrs-tqr{background:#FFFFFF;border-color:#28344C;box-shadow:inset 0 0 0 calc(4 * var(--fu)) #121B2D}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-btn.line,html[data-app-theme="midnight"] .qr-studio-app .qrs-btn.line .qi,html[data-app-theme="midnight"] .qr-studio-app .qrs-ftrow em{color:#2F6FDE}
+html[data-app-theme="midnight"] .qr-studio-app .qrs-scrim.k-byarea{background:rgba(255,255,255,.056)}

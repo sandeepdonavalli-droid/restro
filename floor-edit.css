@@ -131,7 +131,8 @@
 .fl-btn.white.red{color:#C42B1C!important}
 /* (greyed, as a disabled button, but a tap still says why) */
 .fe-pop .fl-btn[aria-disabled="true"]{background:#EEEEEC!important;color:#A8A29E!important;box-shadow:none!important;cursor:default}
-.fl-btns.three{grid-template-columns:1fr 1.24fr 1fr}
+/* (Edit layout's three buttons only: the Floor's own pop-ups keep theirs, floor.css) */
+.fe-pop .fl-btns.three{grid-template-columns:1fr 1.24fr 1fr}
 /* Move to area: the areas as a list, the one picked in light blue */
 .fe-list{display:flex;flex-direction:column;padding:calc(6 * var(--fu))}
 .fe-opt{display:flex!important;align-items:center;gap:calc(15 * var(--fu));height:calc(52 * var(--fu));padding:0 calc(12 * var(--fu))!important;border-radius:calc(12 * var(--fu))!important;background:transparent!important;color:#1C1917!important;text-align:left}

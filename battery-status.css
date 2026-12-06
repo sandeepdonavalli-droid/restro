@@ -11,6 +11,6 @@
 .battery-style input:focus-visible{outline:2px solid var(--palette-accent);outline-offset:3px}
 .battery-style:has(input:checked) strong{color:var(--palette-accent-ink)}
 .battery-demo{flex:none;height:38.4px;box-sizing:border-box;padding:0 14.4px;display:flex;align-items:center;gap:9.6px;border-radius:999px;background:#F1F3F6;box-shadow:inset 0 0 0 1px rgba(17,24,39,.06);color:#1C1917;font:600 16.8px/normal Inter,Roboto,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
-.battery-demo svg{display:block;width:39.6px;height:18px}
+.battery-demo svg{display:block;width:33px;height:15px}
 .battery-demo[data-style="fill"] .battery-text{display:none}
 @media (prefers-reduced-motion:reduce){.battery-style input::before{transition:none}}

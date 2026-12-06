@@ -1,6 +1,7 @@
 /* Floor (Update Pack 8, B; screens 01). Full-screen app between the top bar and the bottom (the navigation bar in its
    mode). Sizes are the design's pixels on the 1920 x 1080 screen (--fu, launcher.css); the app's own top is 48 below the
-   screen's. Light theme only for now (Midnight later). */
+   screen's. Midnight: floor-midnight.css (Update Pack 10), written from this file and floor-edit.css by
+   tools/floor_midnight.py: run it after any colour change here. */
 .floor-app{position:fixed;inset:var(--top-banner-height) 0 var(--nav-h,0px);width:100%;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#FFFFFF;color:#1C1917}
 .floor-app[open]{display:block}
 .floor-app::backdrop{background:transparent}

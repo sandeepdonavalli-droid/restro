@@ -1,0 +1,310 @@
+/* Midnight: the Bookings app's dark theme (Update Pack 10, A). Home on Aurora Dark: the apps use Midnight (themes.js sets
+   html[data-app-theme]). Written by tools/floor_midnight.py from bookings.css: change those and run it
+   again rather than editing the colours here. */
+/* While it is open: the banner on the page's navy with a hairline and the top bar's shadow (as Orders), the swipe handle
+   and the lock button (B: the battery and the padlock as in every app) */
+html[data-app-theme="midnight"]:has(dialog.bookings-app[open]){--bar-bg:#0B1220;--bar-blur:none;--bar-line:#1F2A40;--bar-shadow:0 calc(1 * var(--bn-u)) 0 #1F2A40,0 calc(6 * var(--bn-u)) calc(20 * var(--bn-u)) rgba(0,0,0,.45);--bar-text:#F1F4FA;--bar-muted:#C5CEDD;--bar-mark-bg:#D9DFEA;--bar-mark-text:#0B1220;--bar-bat-low-bg:#4A1414;--bar-bat-low:#FF9C9C;--bar-bat-charge:#7EE2A8;--bar-bat-bolt:#0B1220;--bar-pill-bg:#1B2539;--bar-pill-edge:rgba(255,255,255,.06);--bar-pill-text:#F1F4FA;--bar-dot:#16A34A;--bar-off-bg:#3A2008;--bar-off-edge:#7A4A1C;--bar-off-dot:#FFA066;--bar-off-text:#FFC48A}
+html[data-app-theme="midnight"]:has(dialog.bookings-app[open]) .home-indicator{background:rgba(233,238,248,.35)}
+html[data-app-theme="midnight"]:not([data-nav="bar"]):has(dialog.bookings-app[open]) .system-lock{background:#1E2A42;color:#F5F5F4;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) rgba(255,255,255,.18),0 calc(6 * var(--fu)) calc(16 * var(--fu)) rgba(0,0,0,.5)}
+html[data-app-theme="midnight"]:not([data-nav="bar"]):has(dialog.bookings-app[open]) .system-lock:active{background:#000000}
+html[data-app-theme="midnight"] .bookings-app{color-scheme:dark}
+/* ----- the light rules, turned Midnight ----- */
+html[data-app-theme="midnight"] .bookings-app{background:#0B1220;color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-root{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-root button:focus-visible{outline:2px solid #2F6FDE}
+html[data-app-theme="midnight"] .bookings-app .bk-back{background:#121B2D!important;box-shadow:inset 0 0 0 1px #323B4D,0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(0,0,0,0.144);color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-top h2{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-card{border:1px solid #28344C;background:#121B2D;box-shadow:0 0 calc(1 * var(--fu)) rgba(0,0,0,0.048),0 calc(1 * var(--fu)) calc(2.5 * var(--fu)) rgba(0,0,0,0.132),0 calc(4 * var(--fu)) calc(16 * var(--fu)) rgba(0,0,0,0.156)}
+html[data-app-theme="midnight"] .bookings-app .bk-card h3{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bk-hint{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bk-seg{background:#1B2539;box-shadow:inset 0 calc(1 * var(--fu)) calc(2 * var(--fu)) rgba(0,0,0,0.144)}
+html[data-app-theme="midnight"] .bookings-app .bk-seg button{color:#C5CEDD!important}
+html[data-app-theme="midnight"] .bookings-app .bk-seg button.on{background:#121B2D!important;color:#F1F4FA!important;box-shadow:0 calc(1 * var(--fu)) calc(2 * var(--fu)) rgba(0,0,0,0.192),0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(0,0,0,0.192)}
+html[data-app-theme="midnight"] .bookings-app .bk-f{border-bottom:calc(2 * var(--fu)) solid #28344C}
+html[data-app-theme="midnight"] .bookings-app .bk-f.on{border-bottom-color:#2F6FDE}
+html[data-app-theme="midnight"] .bookings-app .bk-fl{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bk-fv input{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-fv input::placeholder{color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bk-fv input::selection{background:#24365E}
+html[data-app-theme="midnight"] .bookings-app .bk-pre{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bk-f.tel .bk-fv::before{background:#28344C}
+html[data-app-theme="midnight"] .bookings-app .bk-cur{background:#2F6FDE}
+html[data-app-theme="midnight"] .bookings-app .bk-guest{color:#7EE2A8}
+html[data-app-theme="midnight"] .bookings-app .bk-sb{background:#121B2D!important;box-shadow:inset 0 0 0 1px #28344C,0 calc(1 * var(--fu)) calc(1.5 * var(--fu)) rgba(0,0,0,0.24),0 calc(6 * var(--fu)) calc(14 * var(--fu)) rgba(0,0,0,0.144);color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-sb:disabled{color:#5A6782}
+html[data-app-theme="midnight"] .bookings-app .bk-sn{color:#8FB2FF!important}
+html[data-app-theme="midnight"] .bookings-app .bk-wh{background:#1B2539}
+html[data-app-theme="midnight"] .bookings-app .bk-wh:focus-visible{box-shadow:0 0 0 2px #2F6FDE}
+html[data-app-theme="midnight"] .bookings-app .bk-wh-band{background:#132342}
+html[data-app-theme="midnight"] .bookings-app .bk-wh-row{color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bk-wh-row.sel{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bk-wh-row.off{color:#4A5468}
+html[data-app-theme="midnight"] .bookings-app .bk-sum{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bk-sum b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-sum em{color:#FF8A8A}
+html[data-app-theme="midnight"] .bookings-app .bk-cal{background:#121B2D;box-shadow:0 0 0 1px rgba(0,0,0,0.12),0 calc(21.6 * var(--fu)) calc(52.8 * var(--fu)) rgba(0,0,0,0.432)}
+html[data-app-theme="midnight"] .bookings-app .bk-cal-h button{background:#1B2539!important;color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-cal-h button:disabled{color:#5E6880}
+html[data-app-theme="midnight"] .bookings-app .bk-cal-w span{color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bk-cal-g button{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-cal-g button.off{color:#4A5468}
+html[data-app-theme="midnight"] .bookings-app .bk-cal-g button.today{box-shadow:inset 0 0 0 calc(1.8 * var(--fu)) #2F6FDE;color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bk-cal-g button.on{background:#2F6FDE!important;color:#FFFFFF}
+html[data-app-theme="midnight"] .bookings-app .bk-pencil{fill:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bk-tile{border:calc(3 * var(--fu)) solid #2F6FDE;background:#121B2D;box-shadow:0 0 0 calc(5 * var(--fu)) rgba(47,111,222,.14)}
+html[data-app-theme="midnight"] .bookings-app .bk-tile b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-tile em{border:calc(2 * var(--fu)) solid #0B1220;background:#2F6FDE;color:#FFFFFF}
+html[data-app-theme="midnight"] .bookings-app .bk-tile.none{border:calc(2 * var(--fu)) dashed #5A6782;background:#1B2539}
+html[data-app-theme="midnight"] .bookings-app .bk-what>b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-what>span{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bk-pager{background:#0B1220!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) rgba(0,0,0,0.192);color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-pager.on{background:#221D3D!important;color:#C9B8FF}
+html[data-app-theme="midnight"] .bookings-app .bk-ph{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bk-ph small{color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bk-ph.nfc b{color:#C9B8FF}
+html[data-app-theme="midnight"] .bookings-app .bk-ph.nfc button{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bk-sumrow{background:#1B2539;box-shadow:inset 0 0 0 1px #28344C}
+html[data-app-theme="midnight"] .bookings-app .bk-sc{border-left:1px solid #28344C}
+html[data-app-theme="midnight"] .bookings-app .bk-sc small{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bk-sc b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-sc.violet b{color:#C9B8FF}
+html[data-app-theme="midnight"] .bookings-app .bk-tip{background:#1B2539;color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bk-tip b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-area.on{background:#1B2539!important}
+html[data-app-theme="midnight"] .bookings-app .bk-radio{border:calc(2 * var(--fu)) solid #5A6782;background:#121B2D}
+html[data-app-theme="midnight"] .bookings-app .bk-area.on .bk-radio{background:radial-gradient(circle,#121B2D 0 calc(4.5 * var(--fu)),#E9EEF8 calc(4.75 * var(--fu)))}
+html[data-app-theme="midnight"] .bookings-app .bk-area>b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-area>span{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bk-area em{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bk-area.none>b,html[data-app-theme="midnight"] .bookings-app .bk-area.none>span{color:#5A6782}
+html[data-app-theme="midnight"] .bookings-app .bk-free{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bk-free b{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bk-floor{background:#121B2D!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #285FBD;color:#8FB2FF!important}
+html[data-app-theme="midnight"] .bookings-app .bk-prepay{background:#121B2D!important;box-shadow:inset 0 0 0 1px #28344C,0 calc(1 * var(--fu)) calc(2 * var(--fu)) rgba(0,0,0,0.192),0 calc(3 * var(--fu)) calc(7 * var(--fu)) rgba(0,0,0,0.144);color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-prepay.paid{background:#1B2539!important;color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bk-save{background:#2F6FDE!important;color:#FFFFFF!important}
+html[data-app-theme="midnight"] .bookings-app .bk-scrim{background:rgba(0,0,0,0.7)}
+html[data-app-theme="midnight"] .bookings-app .bk-pad{background:#121B2D;box-shadow:0 calc(30 * var(--fu)) calc(80 * var(--fu)) rgba(0,0,0,0.84)}
+html[data-app-theme="midnight"] .bookings-app .bk-pad-h h3{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-x{background:#121B2D!important;color:#F1F4FA;box-shadow:inset 0 0 0 1px rgba(0,0,0,0.192),0 calc(2 * var(--fu)) calc(8 * var(--fu)) rgba(0,0,0,0.288)}
+html[data-app-theme="midnight"] .bookings-app .bk-pad-v{background:#1B2539;box-shadow:inset 0 0 0 1px #28344C;color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bk-pad-v i{background:#2F6FDE}
+html[data-app-theme="midnight"] .bookings-app .bk-key{background:#121B2D!important;color:#F1F4FA;box-shadow:inset 0 0 0 1px #28344C}
+html[data-app-theme="midnight"] .bookings-app .bk-key:active{background:#1B2539!important}
+html[data-app-theme="midnight"] .bookings-app .bk-del{fill:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-done{background:#2F6FDE!important;color:#FFFFFF!important}
+html[data-app-theme="midnight"] .bookings-app .bk-done:active{background:#2A62C6!important}
+html[data-app-theme="midnight"] .bookings-app .bl-top{background:#121B2D}
+html[data-app-theme="midnight"] .bookings-app .bl-home{background:#121B2D!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,0.24),0 calc(2 * var(--fu)) calc(4 * var(--fu)) rgba(0,0,0,0.24),0 calc(6 * var(--fu)) calc(16 * var(--fu)) rgba(0,0,0,0.288)}
+html[data-app-theme="midnight"] .bookings-app .bl-home svg{stroke:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-tofloor{background:#121B2D!important;box-shadow:inset 0 0 0 1px #323B4D,0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(0,0,0,0.144);color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-tabs{border:1px solid #28344C;background:#1B2539}
+html[data-app-theme="midnight"] .bookings-app .bl-tabs button{color:#C5CEDD!important}
+html[data-app-theme="midnight"] .bookings-app .bl-tabs button.on{background:#121B2D!important;color:#F1F4FA!important;box-shadow:0 calc(1 * var(--fu)) calc(2 * var(--fu)) rgba(0,0,0,0.144),0 calc(3 * var(--fu)) calc(8 * var(--fu)) rgba(0,0,0,0.24)}
+html[data-app-theme="midnight"] .bookings-app .bl-tabs .on .fi{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bl-add{background:#2F6FDE!important;color:#FFFFFF!important}
+html[data-app-theme="midnight"] .bookings-app .bl-dd{border:calc(1.5 * var(--fu)) solid #28344C!important;background:#121B2D!important;box-shadow:0 calc(1 * var(--fu)) calc(2 * var(--fu)) rgba(0,0,0,0.096);color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-dd>.fi{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-dd>em{background:#1B2539;color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-sec{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-now{color:#FF8A8A}
+html[data-app-theme="midnight"] .bookings-app .bl-now i{background:#5A2A32}
+html[data-app-theme="midnight"] .bookings-app .bl-empty{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-row{background:#121B2D!important;box-shadow:0 calc(1 * var(--fu)) calc(2 * var(--fu)) rgba(0,0,0,0.12),0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(0,0,0,0.096)}
+html[data-app-theme="midnight"] .bookings-app .bl-row.on{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #2F6FDE,0 calc(1 * var(--fu)) calc(2 * var(--fu)) rgba(0,0,0,0.12),0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(0,0,0,0.096)}
+html[data-app-theme="midnight"] .bookings-app .bl-pos{background:#1B2539;color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-who>b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-who>span{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-who>span .fi{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-who>span b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-pg{background:#221D3D;color:#C9B8FF}
+html[data-app-theme="midnight"] .bookings-app .bl-pg.none{background:#121B2D;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #28344C;color:#6B7590}
+html[data-app-theme="midnight"] .bookings-app .bl-tm{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-tm small{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-tm.late,html[data-app-theme="midnight"] .bookings-app .bl-tm.late small{color:#FFA066}
+html[data-app-theme="midnight"] .bookings-app .bl-time b{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-time small{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bl-time small.late{color:#FFA066}
+html[data-app-theme="midnight"] .bookings-app .bl-tno{border:calc(2 * var(--fu)) solid #5A6782;background:#323A4A;color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-row.past{background:#0F1727!important}
+html[data-app-theme="midnight"] .bookings-app .bl-row.past.on{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #2F6FDE}
+html[data-app-theme="midnight"] .bookings-app .bl-pt{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-pn{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-ps{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-ps.blue,html[data-app-theme="midnight"] .bookings-app .bl-st.blue{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bl-ps.red,html[data-app-theme="midnight"] .bookings-app .bl-st.red{color:#FF9C9C}
+html[data-app-theme="midnight"] .bookings-app .bl-ps.orange,html[data-app-theme="midnight"] .bookings-app .bl-st.orange{color:#FFA066}
+html[data-app-theme="midnight"] .bookings-app .bl-ps.grey,html[data-app-theme="midnight"] .bookings-app .bl-st.grey{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-detail{background:#121B2D;box-shadow:0 calc(1 * var(--fu)) calc(3 * var(--fu)) rgba(0,0,0,0.12),0 calc(4 * var(--fu)) calc(16 * var(--fu)) rgba(0,0,0,0.12)}
+html[data-app-theme="midnight"] .bookings-app .bl-detail.none p{color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bl-av{background:#1B2539;color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-dn h3{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-dn p span{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-dn p b{color:#7EE2A8}
+html[data-app-theme="midnight"] .bookings-app .bl-edit{border:calc(1.5 * var(--fu)) solid #285FBD!important;background:#142E57!important;color:#8FB2FF!important}
+html[data-app-theme="midnight"] .bookings-app .bl-edit:disabled{border-color:#28344C!important;background:#1B2539!important;color:#5E6880!important}
+html[data-app-theme="midnight"] .bookings-app .bl-track{stroke:#EEEAF2}
+html[data-app-theme="midnight"] .bookings-app .bl-arc{stroke:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-ring.o .bl-arc{stroke:#FFA066}
+html[data-app-theme="midnight"] .bookings-app .bl-ring.done .bl-arc{stroke:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bl-ring b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-ring.o b{color:#FFA066}
+html[data-app-theme="midnight"] .bookings-app .bl-ring small{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-lines p{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-lines p b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-lines p b.o{color:#FFA066}
+html[data-app-theme="midnight"] .bookings-app .bl-ml{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-msg{color:#7EE2A8}
+html[data-app-theme="midnight"] .bookings-app .bl-msg.no{color:#FF9C9C}
+html[data-app-theme="midnight"] .bookings-app .bl-msg.none{color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bl-tile{background:#1B2539}
+html[data-app-theme="midnight"] .bookings-app .bl-tile small{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-tile>b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-tile>b.off{color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bl-tile.violet{background:#221D3D}
+html[data-app-theme="midnight"] .bookings-app .bl-tile.violet>b{color:#C9B8FF}
+html[data-app-theme="midnight"] .bookings-app .bl-tile.r>span{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-line{background:#1B2539}
+html[data-app-theme="midnight"] .bookings-app .bl-line>small{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-line>b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-line>b.off{color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bl-line em{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-db{box-shadow:0 calc(1 * var(--fu)) calc(2 * var(--fu)) rgba(0,0,0,0.144),0 calc(3 * var(--fu)) calc(8 * var(--fu)) rgba(0,0,0,0.144)}
+html[data-app-theme="midnight"] .bookings-app .bl-db.red{border-color:#7A3036!important;background:#3A1418!important;color:#FF9C9C!important}
+html[data-app-theme="midnight"] .bookings-app .bl-db.blue{border-color:#285FBD!important;background:#142E57!important;color:#8FB2FF!important}
+html[data-app-theme="midnight"] .bookings-app .bl-db.solid{border-color:#2A62C6!important;background:#2F6FDE!important;color:#FFFFFF!important}
+html[data-app-theme="midnight"] .bookings-app .bl-db:disabled{border-color:#28344C!important;background:#1B2539!important;color:#5E6880!important}
+html[data-app-theme="midnight"] .bookings-app .bl-bar{background:#2F7D4F}
+html[data-app-theme="midnight"] .bookings-app .bl-bar.no{background:#3A1418}
+html[data-app-theme="midnight"] .bookings-app .bl-menu{border:1px solid #28344C;background:#121B2D;box-shadow:0 calc(12 * var(--fu)) calc(32 * var(--fu)) rgba(0,0,0,0.384),0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(0,0,0,0.144)}
+html[data-app-theme="midnight"] .bookings-app .bl-menu.fl button{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-menu.fl button em{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-menu.fl button.on{background:#142E57!important;color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bl-menu.fl button.on em{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bl-days{border-right:1px solid #28344C}
+html[data-app-theme="midnight"] .bookings-app .bl-days>button:not(.bl-pick) b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-days>button:not(.bl-pick) small{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-days>button:not(.bl-pick).on{background:#142E57!important}
+html[data-app-theme="midnight"] .bookings-app .bl-days>button:not(.bl-pick).on b,html[data-app-theme="midnight"] .bookings-app .bl-days>button:not(.bl-pick).on small{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bl-days>button:not(.bl-pick) .fi{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bl-pick{border:calc(1.5 * var(--fu)) solid #28344C!important;color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-pick.on{border-color:#285FBD!important;background:#142E57!important;color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bl-cal-h b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-cal-h button{border:calc(1.5 * var(--fu)) solid #28344C!important;color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-cal-h button:disabled{color:#4A5468}
+html[data-app-theme="midnight"] .bookings-app .bl-cal-w span{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-cal-g button{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-cal-g button.on{background:#2F6FDE!important;color:#FFFFFF}
+html[data-app-theme="midnight"] .bookings-app .bl-cal-g button.off{color:#5E6880}
+html[data-app-theme="midnight"] .bookings-app .bl-cal-n{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-scrim{background:rgba(0,0,0,0.7)}
+html[data-app-theme="midnight"] .bookings-app .bl-pop{background:#121B2D;box-shadow:0 calc(30 * var(--fu)) calc(80 * var(--fu)) rgba(0,0,0,0.84)}
+html[data-app-theme="midnight"] .bookings-app .bl-pop-h h3{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-pop-ic{background:#3A1418;color:#FF9C9C}
+html[data-app-theme="midnight"] .bookings-app .bl-pop .bl-x{background:#1B2539!important;color:#F1F4FA;box-shadow:inset 0 0 0 1px rgba(0,0,0,0.192),0 calc(2 * var(--fu)) calc(8 * var(--fu)) rgba(0,0,0,0.288)}
+html[data-app-theme="midnight"] .bookings-app .bl-pcard{background:#121B2D}
+html[data-app-theme="midnight"] .bookings-app .bl-sum b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-sum small{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-sq{border:calc(1.5 * var(--fu)) solid #28344C;background:#1B2539;color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-sq.violet{border-color:#3B2F6B;background:#221D3D;color:#C9B8FF}
+html[data-app-theme="midnight"] .bookings-app .bl-warn{background:#3A1418;color:#FF8A8A}
+html[data-app-theme="midnight"] .bookings-app .bl-choice{background:#121B2D!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #28344C}
+html[data-app-theme="midnight"] .bookings-app .bl-choice.on{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #2F6FDE}
+html[data-app-theme="midnight"] .bookings-app .bl-choice.on .bk-radio{background:radial-gradient(circle,#121B2D 0 calc(4.5 * var(--fu)),#2F6FDE calc(4.75 * var(--fu)))}
+html[data-app-theme="midnight"] .bookings-app .bl-choice b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-choice small{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-info{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-info b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-pb.white{background:#121B2D!important;color:#F1F4FA;box-shadow:0 calc(1 * var(--fu)) calc(2 * var(--fu)) rgba(0,0,0,0.192),0 calc(3 * var(--fu)) calc(8 * var(--fu)) rgba(0,0,0,0.192)}
+html[data-app-theme="midnight"] .bookings-app .bl-pb.danger{background:#3A1418!important;color:#FFFFFF!important}
+html[data-app-theme="midnight"] .bookings-app .bk-cust.bw .bk-fl small{color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bk-guest.none{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bw-sug{background:#142E57;color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bw-sug i{background:#2F6FDE}
+html[data-app-theme="midnight"] .bookings-app .bw-chips button{background:#1B2539!important}
+html[data-app-theme="midnight"] .bookings-app .bw-chips button b{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bw-chips button small{color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bw-chips button.on{background:#142E57!important;box-shadow:inset 0 0 0 calc(2 * var(--fu)) #2F6FDE}
+html[data-app-theme="midnight"] .bookings-app .bw-chips button.on b,html[data-app-theme="midnight"] .bookings-app .bw-chips button.on small{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bw-why{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bw-why b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bw-ph{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bw-ph.nfc b{color:#C9B8FF}
+html[data-app-theme="midnight"] .bookings-app .bw-ph.nfc button{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bw-change{background:#121B2D!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #285FBD;color:#8FB2FF!important}
+html[data-app-theme="midnight"] .bookings-app .bk-sc.off b{color:#7A869C}
+html[data-app-theme="midnight"] .bookings-app .bk-panel.bw .bk-hint{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bk-panel.bw .bk-area>span{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bk-panel.bw .bk-area.none>span{color:#5A6782}
+html[data-app-theme="midnight"] .bookings-app .bw-save{background:#2F6FDE!important;color:#FFFFFF!important}
+html[data-app-theme="midnight"] .bookings-app .bk-toast{background:#E9EEF8;color:#FFFFFF;box-shadow:0 calc(10 * var(--fu)) calc(30 * var(--fu)) rgba(0,0,0,0.84)}
+/* ----- exact colours where a Light colour turns two ways, and the pack's own looks ----- */
+html[data-app-theme="midnight"] .bookings-app .bl-top{background:#0B1220}
+html[data-app-theme="midnight"] .bookings-app .bk-back.bl-floor{background:transparent!important;box-shadow:none;color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bl-home,html[data-app-theme="midnight"] .bookings-app .bl-tofloor{background:#1B2539!important}
+html[data-app-theme="midnight"] .bookings-app .bl-tabs{background:#121B2D}
+html[data-app-theme="midnight"] .bookings-app .bl-tabs button.on{background:#E9EEF8!important;color:#0B1220!important}
+html[data-app-theme="midnight"] .bookings-app .bl-tabs .on .fi{color:#2F6FDE}
+html[data-app-theme="midnight"] .bookings-app .bl-dd>.fi{color:#57534E}
+html[data-app-theme="midnight"] .bookings-app .bl-menu.fl button.on,html[data-app-theme="midnight"] .bookings-app .bl-menu.fl button.on em{background:#E9EEF8!important;color:#0B1220}
+html[data-app-theme="midnight"] .bookings-app .bl-days>button:not(.bl-pick) small{color:#B4B3B2}
+html[data-app-theme="midnight"] .bookings-app .bl-cal-g button.off{color:#A09E9C}
+html[data-app-theme="midnight"] .bookings-app .bl-cal-n{color:#B4B3B2}
+html[data-app-theme="midnight"] .bookings-app .bl-pos{background:#E9EEF8;color:#0B1220}
+html[data-app-theme="midnight"] .bookings-app .bl-row.on{background:#16213A!important;box-shadow:inset 0 0 0 calc(2 * var(--fu)) #8FB2FF,0 calc(1 * var(--fu)) calc(2 * var(--fu)) rgba(0,0,0,.12),0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(0,0,0,.1)}
+html[data-app-theme="midnight"] .bookings-app .bl-row.past.on{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bl-pg{background:#2A2350}
+html[data-app-theme="midnight"] .bookings-app .bl-pg.none{background:transparent}
+html[data-app-theme="midnight"] .bookings-app .bl-sec{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bl-who>span b{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-tm small{color:#6B6375}
+html[data-app-theme="midnight"] .bookings-app .bl-time b{color:#F1F4FA}
+html[data-app-theme="midnight"] .bookings-app .bl-edit{background:#1B2539!important;border-color:#34405A!important}
+html[data-app-theme="midnight"] .bookings-app .bl-lines p,html[data-app-theme="midnight"] .bookings-app .bl-lines p b{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-ml{color:#C5CEDD}
+html[data-app-theme="midnight"] .bookings-app .bl-msg.no{color:#C42B1C}
+html[data-app-theme="midnight"] .bookings-app .bl-line.msgs>em{color:#7B6E8C}
+html[data-app-theme="midnight"] .bookings-app .bl-tile>b.off,html[data-app-theme="midnight"] .bookings-app .bl-tile>b.off em,html[data-app-theme="midnight"] .bookings-app .bl-tile>b.off .fi{color:#A8A29E}
+html[data-app-theme="midnight"] .bookings-app .bl-track{stroke:#EEEAF2}
+html[data-app-theme="midnight"] .bookings-app .bl-arc{stroke:#1C1917}
+html[data-app-theme="midnight"] .bookings-app .bl-ring small,html[data-app-theme="midnight"] .bookings-app .bl-ring.o small{color:#6B6375}
+html[data-app-theme="midnight"] .bookings-app .bl-ring.o .bl-arc{stroke:#EA580C}
+html[data-app-theme="midnight"] .bookings-app .bl-bar.no{background:#C42B1C}
+html[data-app-theme="midnight"] .bookings-app .bl-db.blue:not(:disabled){border-color:#34405A!important;background:#1B2539!important;color:#F1F4FA!important}
+html[data-app-theme="midnight"] .bookings-app .bl-db:disabled{border-color:#E7E5E2!important;background:#151D2E!important}
+html[data-app-theme="midnight"] .bookings-app .bl-pb.danger{background:#3A1418!important;color:#FF9C9C!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #7A3036}
+html[data-app-theme="midnight"] .bookings-app .bl-scrim{background:rgba(1,6,16,.62)}
+html[data-app-theme="midnight"] .bookings-app .bk-scrim{background:rgba(15,23,42,.42)}
+html[data-app-theme="midnight"] .bookings-app .bl-pop,html[data-app-theme="midnight"] .bookings-app .bk-pad{background:#0B1220;box-shadow:0 calc(30 * var(--fu)) calc(80 * var(--fu)) rgba(0,0,0,.35)}
+html[data-app-theme="midnight"] .bookings-app .bl-pcard{background:#121B2D}
+html[data-app-theme="midnight"] .bookings-app .bl-pop .bl-x,html[data-app-theme="midnight"] .bookings-app .bl-pb.white{background:#121B2D!important}
+html[data-app-theme="midnight"] .bookings-app .bl-pop-ic,html[data-app-theme="midnight"] .bookings-app .bl-warn{background:#571414}
+html[data-app-theme="midnight"] .bookings-app .bl-info,html[data-app-theme="midnight"] .bookings-app .bl-info b{color:#DCDBDA}
+html[data-app-theme="midnight"] .bookings-app .bl-sum small{color:#B4B3B2}
+html[data-app-theme="midnight"] .bookings-app .bl-tno.big{background:#1B2539;border-color:#34405A}
+html[data-app-theme="midnight"] .bookings-app .bl-sq.violet{background:#261457}
+html[data-app-theme="midnight"] .bookings-app .bk-seg button.on{background:#121B2D!important;color:#F8F7F7!important}
+html[data-app-theme="midnight"] .bookings-app .bk-fl small,html[data-app-theme="midnight"] .bookings-app .bk-wh-row,html[data-app-theme="midnight"] .bookings-app .bk-ph small,html[data-app-theme="midnight"] .bookings-app .bk-sc.off b,html[data-app-theme="midnight"] .bookings-app .bk-prepay.paid{color:#A09E9D}
+html[data-app-theme="midnight"] .bookings-app .bk-pre,html[data-app-theme="midnight"] .bookings-app .bk-pencil,html[data-app-theme="midnight"] .bookings-app .bk-ph,html[data-app-theme="midnight"] .bookings-app .bk-sc small,html[data-app-theme="midnight"] .bookings-app .bw-ph,html[data-app-theme="midnight"] .bookings-app .bk-guest.none,html[data-app-theme="midnight"] .bookings-app .bk-panel.bw .bk-free{color:#B4B3B2}
+html[data-app-theme="midnight"] .bookings-app .bk-free{color:#B4B3B2}
+html[data-app-theme="midnight"] .bookings-app .bk-free b{color:#DCDBDA}
+html[data-app-theme="midnight"] .bookings-app .bw-chips button small{color:#A09E9D}
+html[data-app-theme="midnight"] .bookings-app .bk-pencil{fill:#B4B3B2}
+html[data-app-theme="midnight"] .bookings-app .bk-guest{color:#9FEFBD}
+html[data-app-theme="midnight"] .bookings-app .bw-why{color:#C6C5C4}
+html[data-app-theme="midnight"] .bookings-app .bk-wh-band{background:#24365E}
+html[data-app-theme="midnight"] .bookings-app .bk-wh-row.sel{color:#B9CEFF}
+html[data-app-theme="midnight"] .bookings-app .bk-area.on{background:#E9EEF8!important}
+html[data-app-theme="midnight"] .bookings-app .bk-area.on>b,html[data-app-theme="midnight"] .bookings-app .bk-area.on>span{color:#0B1220}
+html[data-app-theme="midnight"] .bookings-app .bk-area.on .bk-radio{border-color:#2F6FDE;background:radial-gradient(circle,#E9EEF8 0 calc(4.5 * var(--fu)),#2F6FDE calc(4.75 * var(--fu)))}
+html[data-app-theme="midnight"] .bookings-app .bk-sb{box-shadow:0 calc(1 * var(--fu)) calc(1.5 * var(--fu)) rgba(0,0,0,.24),0 calc(6 * var(--fu)) calc(14 * var(--fu)) rgba(0,0,0,.14)}
+html[data-app-theme="midnight"] .bookings-app .bk-pager{background:#1B2539!important}
+html[data-app-theme="midnight"] .bookings-app .bk-pager.on{background:#261457!important}
+html[data-app-theme="midnight"] .bookings-app .bk-pad-v{background:#121B2D;color:#9FB8EF}
+html[data-app-theme="midnight"] .bookings-app .bk-key{box-shadow:none}
+html[data-app-theme="midnight"] .bookings-app .bl-tno{border-color:#5A6782;background:#323A4A;color:#D9DEE8}
+html[data-app-theme="midnight"] .bookings-app .bl-ps.blue,html[data-app-theme="midnight"] .bookings-app .bl-st.blue{color:#8FB2FF}
+html[data-app-theme="midnight"] .bookings-app .bl-ps.red,html[data-app-theme="midnight"] .bookings-app .bl-st.red{color:#FF8A8A}
+html[data-app-theme="midnight"] .bookings-app .bl-ps.orange,html[data-app-theme="midnight"] .bookings-app .bl-st.orange{color:#FFA066}
+html[data-app-theme="midnight"] .bookings-app .bl-ps.grey,html[data-app-theme="midnight"] .bookings-app .bl-st.grey{color:#8D97AB}
+html[data-app-theme="midnight"] .bookings-app .bk-toast{color:#0B1220}

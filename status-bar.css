@@ -24,12 +24,13 @@
 #top-banner .network-slot .icon{width:100%;height:100%}
 #top-banner .bluetooth{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* The battery (Counter Update 5), before the Online pill: the same pill (38.4 high, its grey and fine edge), 14.4 in at
-   each side, the battery drawn lying down 39.6 x 18 (a 2.2 outline, the tip on the right, filled to its level) and its
+   each side, the battery drawn lying down 33 x 15 (a 1.8 outline, the tip on the right, filled to its level: Update
+   Pack 10, B, the Orders / Counter screens' battery in every app; it was 39.6 x 18) and its
    level 16.8/600 in figures of one width, 9.6 apart (Settings > Display > Battery: Fill, the battery alone). 20% or less
    and not charging: #B91C1C on a #FEE2E2 pill; charging: #15803D, a bolt at the end of the fill. On Aurora's dark bar,
    the dark pill, white; low #FCA5A5, charging #86EFAC (the --bar-bat-* values, launcher.css). */
 #top-banner .battery-status{flex:none;width:auto;height:calc(32 * var(--bn-u));box-sizing:border-box;padding:0 calc(12 * var(--bn-u));display:flex;align-items:center;gap:calc(8 * var(--bn-u));border-radius:999px;background:var(--bar-pill-bg);box-shadow:inset 0 0 0 1px var(--bar-pill-edge);color:var(--bar-pill-text);font-size:calc(14 * var(--bn-u));font-weight:600;line-height:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
-#top-banner .battery{display:block;width:calc(33 * var(--bn-u));height:calc(15 * var(--bn-u));flex:none}
+#top-banner .battery{display:block;width:calc(27.5 * var(--bn-u));height:calc(12.5 * var(--bn-u));flex:none}
 #top-banner .battery-status[data-battery-state="low"]{background:var(--bar-bat-low-bg);color:var(--bar-bat-low)}
 #top-banner .battery-status[data-battery-state="charging"]{color:var(--bar-bat-charge)}
 #top-banner .battery-status[data-style="fill"] .battery-text{display:none}
