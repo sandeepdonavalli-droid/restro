@@ -109,7 +109,8 @@
     }
   }
   brightnessRange.addEventListener('input',event=>setBrightness(event.target.value));
-  window.RestroPagerHub=Object.freeze({open(){if(document.querySelector('dialog[open]:not(#quick-controls-dialog)'))return;pazzerSettings();}});
+  // (Update Pack 11: Home's Pager Hub opens the Pager Hub app now, pager-hub.js; the pager hardware screen, pazzerSettings,
+  // stays here with no way in for the moment: ANDROID-BRIDGE.md)
   window.RestroDeviceControls=Object.freeze({
     renderInto(kind,container){
       const panel={wifi:networkSettings,bluetooth:bluetoothSettings,pazzer:pazzerSettings}[kind];

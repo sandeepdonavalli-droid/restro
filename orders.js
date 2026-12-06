@@ -1085,7 +1085,7 @@
     flash.set(r.id, 'buzzing'); if (!auto) say({ kind: 'busy', lead: 'Buzzing ', bold: `pager ${n}…`, text: ` · ${who}` });
     if (dialog.open) renderRest();
     const done = ok => {
-      flash.delete(r.id);
+      flash.delete(r.id); window.RestroPagers?.buzzed?.(Number(n), ok); // (Update Pack 11: the pager's history in Pager Hub)
       if (ok) { window.RestroCounter?.markBuzzed?.(r.id); show({ bold: `Pager ${n} buzzed`, text: ` · ${who}` }); }
       else { window.RestroCounter?.markBuzzFailed?.(r.id); show({ kind: 'error', bold: `Pager ${n} didn’t respond`, text: ' · check it’s charged and in range', retry: () => buzzPager(r, auto) }); }
       if (dialog.open) renderRest();
@@ -1847,6 +1847,16 @@
     },
     // A failure of the order-ready text or buzz that no one saw yet, for the Counter's bar when it opens (taken once)
     takeNotice() { const m = waiting; waiting = null; return m; },
+    // (Update Pack 11) Pager Hub's Notify on an order's pager: this page's own Notify (the same text, on the same channel,
+    // and the same mark on the order), without its bar. → { ok } once tried; { none } without a phone number or a way
+    // to send messages
+    async notify(uid) {
+      const o = (window.RestroCounter?.orders?.() || []).find(x => (x.uid || `n${x.number}`) === uid);
+      if (!o || !o.customer?.mobile) return { none: true };
+      const r = infoOf(o, Date.now()), res = await deliver(r, msgChannel(), r.kot.look === 'q' ? 'scheduled' : 'ready');
+      if (dialog.open) renderRest();
+      return res;
+    },
     // An order's status as this page shows it ({ text: 'Open', 'Closed' or 'Cancelled', cls, sub, subCls }), for the
     // home screen (H1: a Pending QR order is open, its line "Pending"; one still on the payment page isn't shown)
     status: o => {

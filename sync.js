@@ -62,7 +62,10 @@
     // (Update Pack 8, E1: free tables merged on the Floor before anyone sits there, until an order is saved on them)
     joins: { key: 'restro.floor.joins.v1', id: j => (typeof j?.id === 'string' ? j.id : null) },
     // (Update Pack 9, B1: the activity log of Floor › Edit layout, every layout saved: who, when, on which tablet, what)
-    floorLog: { key: 'restro.floorLog.v1', id: e => (typeof e?.id === 'string' ? e.id : null) }
+    floorLog: { key: 'restro.floorLog.v1', id: e => (typeof e?.id === 'string' ? e.id : null) },
+    // (Update Pack 11: Pager Hub, one record a pager: staff's Missing / Out of use mark, and what happened to it, every
+    // buzz and Notify, from every tablet)
+    pagers: { key: 'restro.pagers.v1', id: p => (typeof p?.id === 'string' ? p.id : null), rules: { keyed: { log: e => `${e.kind}@${e.at}` } } }
   };
   // Settings: one value per key, synced as the records { value } of 'settings'. The name's placeholder is no name, so it
   // never travels (a new tablet takes the restaurant's name from the others).

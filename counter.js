@@ -960,11 +960,21 @@
   let pagerAsk = null; // { n, tapped } while the question is open
   const isMine = o => (order.uid ? idOf(o) === order.uid : order.number != null && o.number === order.number);
   const pagerOthers = n => (pagerHolders(loadOrders()).get(n) || []).filter(o => !isMine(o));
-  function givePager(n, shared, tapped = false) {
+  function givePager(n, shared, tapped = false, moved = false) {
     const was = { pager: order.pager, pagerAt: order.pagerAt, pagerShared: order.pagerShared }, target = order;
     order.pager = n; order.pagerAt = n ? Date.now() : null; order.pagerShared = Boolean(n && shared); // handed out now (even the same number again)
     sheet = null; pagerAsk = null; render();
-    if (tapped && n) say({ b: `Pager ${n}`, t: ' assigned', undo: () => { if (order !== target) return; Object.assign(order, was); render(); } });
+    const undo = () => { if (order !== target) return; Object.assign(order, was); render(); };
+    if (moved && n) say({ b: `Pager ${n}`, t: ' moved to this order', undo, ms: 2000 });
+    else if (tapped && n) say({ b: `Pager ${n}`, t: ' assigned', undo });
+  }
+  // (Update Pack 11, D) Assign pager with no pager yet: Pager Hub's pick mode over the Counter. A free pager picked is
+  // the order's at once; one in use, moved here (its order or guest has none: Handed back), with the toast and Undo.
+  // With a pager, the chip opens the pager sheet as before (change it, Remove pager).
+  function pickPager() {
+    const opened = window.RestroPagerHub?.pick?.({ from: 'Counter', self: order.uid ? { order: order.uid } : null,
+      onPick: (n, { moved } = {}) => givePager(n, false, false, Boolean(moved)) });
+    if (!opened) { sheet = 'pager'; render(); }
   }
   function choosePager(n, tapped = false) {
     if (n && n !== order.pager && (pagerOthers(n).length || bookingHolders(n).length)) { pagerAsk = { n, tapped }; sheet = 'pagerask'; render(); return; }
@@ -1488,10 +1498,11 @@
   // reports it (restro:pager-docked, { number }). The orders that had the pager let it go (pagerBackAt): their Buzz goes
   // grey (the number stays, for the record), and the pager is free for another order. The mark syncs to the other
   // tablets. Opened again, the order shows no pager.
+  // (Update Pack 11: Pager Hub's Free pager docks it too, with its time, `at`, for Undo: pagerUndock)
   window.addEventListener('restro:pager-docked', e => {
     const n = cleanPager(Number(e.detail?.number)), list = loadOrders(), hs = n ? pagerHolders(list).get(n) || [] : [];
     if (!hs.length) return;
-    const at = Date.now(); for (const h of hs) h.pagerBackAt = at;
+    const at = cleanTime(Number(e.detail?.at)) || Date.now(); for (const h of hs) h.pagerBackAt = at;
     storeOrders(list);
     if (dialog.open) render();
   });
@@ -1501,6 +1512,7 @@
   // while it isn't paid, in Orders once it is.
   window.addEventListener('restro:pager-tapped', e => {
     const n = cleanPager(Number(e.detail?.number)); if (!n) return;
+    if (window.RestroPagerHub?.isOpen?.()) return; // (Update Pack 11, C4: Pager Hub open takes it: its pop-up, or picked)
     if (window.RestroBookingsApp?.pagerTapped?.(n)) return; // (Update Pack 8, A6: a booking's form on screen took it)
     if (dialog.open) { if (!sheet || sheet === 'pager') choosePager(n, true); return; }
     const o = (pagerHolders(loadOrders()).get(n) || [])[0];
@@ -1605,8 +1617,8 @@
   // ANDROID-BRIDGE.md).
   let msg = null; // { kind: 'confirm' | 'undo' | 'error', b (bold), t, sub (after " · "), undo, retry, left, timer, since }
   const BASE_MS = { confirm: 2000, undo: 4000 };
-  function timeFor(kind) {
-    const ms = BASE_MS[kind];
+  function timeFor(kind, own = 0) {
+    const ms = own || BASE_MS[kind];
     try { const r = Number(window.RESTRODevice?.recommendedTimeout?.(ms, kind === 'undo')); if (Number.isFinite(r) && r >= ms) return r; } catch {}
     return ms;
   }
@@ -1615,7 +1627,7 @@
     if (msg) clearTimeout(msg.timer);
     if (!dialog.open) { msg = null; if (typeof window.toast === 'function') window.toast(`${m.b || ''}${m.t || ''}${m.sub ? ` · ${m.sub}` : ''}`); return; }
     const kind = m.kind || (m.undo ? 'undo' : m.retry ? 'error' : 'confirm');
-    msg = { ...m, kind, left: kind === 'error' ? null : timeFor(kind) };
+    msg = { ...m, kind, left: kind === 'error' ? null : timeFor(kind, m.ms) };
     runMsg(); paintMsg();
   }
   function runMsg() {
@@ -2104,7 +2116,7 @@
         false, table && order.guests ? el('span', { class: 'cx-gchip', 'aria-hidden': 'true' }, mi('group', 18), String(order.guests)) : null)
       : ctxButton('grey', c ? 'person' : 'person_add', 19, c ? c.name : 'Add Customer', { class: `cx-b grey cx-who${c ? ' set' : ''}`, 'aria-label': c ? `Customer ${c.name}. Tap to change the customer` : 'Add customer', onclick: pickCustomer });
     const pager = ctxButton(order.pager ? 'violet' : 'grey', 'vibration', 19, order.pager ? `Pager ${order.pager}` : 'Pager',
-      { class: `cx-b ${order.pager ? 'violet' : 'grey'} sm cx-pager`, 'aria-label': order.pager ? `Pager ${order.pager}. Tap to change the pager` : 'Assign a pager', onclick: () => { sheet = 'pager'; render(); } });
+      { class: `cx-b ${order.pager ? 'violet' : 'grey'} sm cx-pager`, 'aria-label': order.pager ? `Pager ${order.pager}. Tap to change the pager` : 'Assign a pager', onclick: () => { if (order.pager) { sheet = 'pager'; render(); } else pickPager(); } });
     const print = printButton();
     // (Update Pack 4: plum with the time, "10:00 pm" or "Thu 1:00 pm"; it opens the picker. Greyed on an event's order or
     // an online one, as Hold: owner, 16 Nov 2026)
@@ -4216,7 +4228,7 @@
   function pagerSheet({ current, inUse, choose, close, busyOk = true }) {
     const x = el('button', { type: 'button', class: 'ctr-icon-button', 'aria-label': 'Close', onclick: close }, svg(ICON.close));
     const grid = el('div', { class: 'ctr-pagers', role: 'radiogroup', 'aria-label': 'Pagers' },
-      ...Array.from({ length: PAGERS }, (_, i) => i + 1).map(n => {
+      ...Array.from({ length: window.RestroPagers?.dock?.().size || PAGERS }, (_, i) => i + 1).map(n => {
         const on = current === n, busy = !on && inUse.has(n);
         return el('button', { type: 'button', role: 'radio', 'aria-checked': String(on), 'aria-disabled': busy && !busyOk ? 'true' : null, class: `ctr-pager-key${on ? ' on' : ''}${busy ? ' busy' : ''}`, 'aria-label': `Pager ${n}${busy ? ', in use' : ''}`,
           onclick: () => { if (!busy || busyOk) choose(n); } }, el('strong', {}, String(n)), busy ? el('span', {}, 'In use') : null);
@@ -4774,6 +4786,14 @@
       for (const o of had) o.pagerBackAt = now;
       if (had.length) storeOrders(list);
       return had.length;
+    },
+    // (Update Pack 11, F2) Undo on Pager Hub's "Pager 3 is free": the orders it freed (docked at `at`) have it again
+    pagerUndock(n, at) {
+      n = cleanPager(n); if (!n || !Number.isFinite(at)) return 0;
+      const list = loadOrders(), back = list.filter(o => cleanPager(o.pager) === n && Number(o.pagerBackAt) === at);
+      for (const o of back) delete o.pagerBackAt;
+      if (back.length) { storeOrders(list); if (dialog.open) render(); }
+      return back.length;
     },
     // (Paid by QR, Update Pack 8 F06) how it was paid and when, when the kitchen finished it, its last round
     paidInfo(uid) {

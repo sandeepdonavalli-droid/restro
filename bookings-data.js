@@ -252,13 +252,23 @@
   // Pagers out with a booking or a waitlist guest (not docked back yet)
   const pagersOut = () => [...res.filter(r => r.pager && !r.pagerBackAt && (active(r) || r.status === 'seated')), ...wait.filter(w => w.pager && !w.pagerBackAt && ['waiting', 'notified', 'seated', 'left', 'noshow'].includes(w.status))]
     .map(b => ({ n: b.pager, id: b.id, kind: b.addedAt ? 'wait' : 'res', name: nameOf(b), guests: b.guests, at: b.addedAt ? null : b.at }));
+  // (Update Pack 11: Pager Hub's Free pager docks it too, with its time, `at`, for Undo: pagerUndock)
   window.addEventListener('restro:pager-docked', e => {
     const n = Math.round(Number(e.detail?.number)); if (!n) return;
+    const at = time(e.detail?.at) || Date.now();
     let a = 0, b = 0;
-    for (const r of res) if (r.pager === n && !r.pagerBackAt) { r.pagerBackAt = Date.now(); a++; }
-    for (const w of wait) if (w.pager === n && !w.pagerBackAt) { w.pagerBackAt = Date.now(); b++; }
+    for (const r of res) if (r.pager === n && !r.pagerBackAt) { r.pagerBackAt = at; a++; }
+    for (const w of wait) if (w.pager === n && !w.pagerBackAt) { w.pagerBackAt = at; b++; }
     if (a) saveRes(); if (b) saveWait();
   });
+  // (Update Pack 11, F2) Undo on Pager Hub's "Pager 3 is free": the bookings it freed (docked at `at`) have it again
+  function pagerUndock(n, at) {
+    let a = 0, b = 0;
+    for (const r of res) if (r.pager === n && r.pagerBackAt === at) { r.pagerBackAt = null; a++; }
+    for (const w of wait) if (w.pager === n && w.pagerBackAt === at) { w.pagerBackAt = null; b++; }
+    if (a) saveRes(); if (b) saveWait();
+    return a + b;
+  }
   // A pager given to an order, a booking or a waitlist guest is taken back from any booking still holding it
   function pagerTaken(n, keepId = null) {
     let a = 0, b = 0;
@@ -314,6 +324,7 @@
     const w = wait.find(x => x.id === id) || res.find(x => x.id === id); if (!w || !w.pager || w.pagerBackAt) return { none: true };
     const dev = window.RESTRODevice; if (typeof dev?.pager?.buzz !== 'function') return { none: true };
     let ok = false; try { ok = (await dev.pager.buzz(w.pager)) !== false; } catch {}
+    window.RestroPagers?.buzzed?.(w.pager, ok); // (Update Pack 11: the pager's history in Pager Hub)
     const cur = wait.find(x => x.id === id) || res.find(x => x.id === id);
     if (cur) { cur.msgs = [...cur.msgs, { kind: 'buzz', ok, at: Date.now(), ch: 'pager' }].slice(-30); wait.includes(cur) ? saveWait() : saveRes(); }
     return { ok };
@@ -344,7 +355,7 @@
     lateOnes: now => lateOnes(now).map(copy), leftToday, waitingNow: now => waitingNow(now).map(copy), position,
     saveReservation, cancel: cancelRes, noShow: noShowRes, seat: seatRes, lateSeen: id => { const r = res.find(x => x.id === id); if (r) { r.lateSeen = Date.now(); saveRes(); } },
     addWaiting, editWaiting, removeWaiting, putBack, seatWaiting,
-    pagersOut, pagerTaken, message, buzz, textOf, channel,
+    pagersOut, pagerTaken, pagerUndock, message, buzz, textOf, channel,
     seatedHolds: now => seatedHolds(now), freeSeat
   });
 })();

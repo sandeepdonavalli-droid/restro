@@ -28,6 +28,7 @@ Run it after any change to how the page talks to the app.
 | `localSync.start`, `localSync.send` | methods | Sync between tablets |
 | `sms.send`, `pager.buzz`, `restro:pager-docked`, `restro:pager-tapped`, `getPazzerDevices` | methods, events | Texting customers and buzzing pagers |
 | `sms.send`, `whatsapp.send` (with `booking`), `pager.buzz`, `restro:qr-request`, `restro:qr-request-taken`, `restro:qr-request-cancelled` | methods, events | Bookings and the Floor (Update Pack 8) |
+| `pager.dock`, `restro:pager-dock`, `pager.buzz`, `restro:pager-docked`, `restro:pager-tapped` | methods, events | Pager Hub (Update Pack 11) |
 | `whatsapp.send`, `printer.newRoll`, `restro:printer-cover`, `integrations.markReady`, `restro:platform-cancelled` | methods, events | Orders |
 | `restro:device-locked`, `restro:device-unlocked` | events | Screen lock |
 | `restro:keyboard` | event | The keyboard |
@@ -183,7 +184,7 @@ Opens one of Android's (or a hardware maker's) settings screens over RESTRO:
 | `kind` | Where staff tap it |
 | --- | --- |
 | `"wifi"` | **Open Android Wi-Fi settings**, under the networks (Settings › Wi-Fi, quick controls › Wi-Fi) |
-| `"pazzer"` | **Pazzer settings** in Pager Hub (quick controls), for the pager hardware |
+| `"pazzer"` | **Pazzer settings**, for the pager hardware (on the pager hardware screen below; not on screen since Update Pack 11) |
 
 Return `false` (or throw) when it couldn't open: Pager Hub then shows "Device settings could not be opened. Please
 try again." (or the `Error`'s message). Without it, Pager Hub says to open these controls on the RESTRO Android device.
@@ -342,10 +343,57 @@ With Counter open, the pager goes on the order on screen at once, with Undo (or 
 still has it). Anywhere else it opens that pager's order: in Counter while it isn't paid, in Orders once it is; "Pager
 12 isn't out" when no order has it.
 
-**The pager hardware: `RESTRODevice.getPazzerDevices()`.** Pager Hub (quick controls) lists the restaurant's Pazzer
-hardware: return `[{ name, connected }]` (or a Promise of it), shown as "Connected" or "Disconnected" ("Pazzer device"
-when it has no name; "No Pazzer hardware connected" for none). Its **Pazzer settings** button calls
-`openSettings('pazzer')` (above).
+**The pager hardware: `RESTRODevice.getPazzerDevices()`.** A small screen (device-controls.js) lists the restaurant's
+Pazzer hardware: return `[{ name, connected }]` (or a Promise of it), shown as "Connected" or "Disconnected" ("Pazzer
+device" when it has no name; "No Pazzer hardware connected" for none). Its **Pazzer settings** button calls
+`openSettings('pazzer')` (above). The Home screen's Pager Hub opened it until Update Pack 11; it opens the Pager Hub app
+now (below), so this screen has no way in for the moment (to decide).
+
+## Pager Hub (Update Pack 11): the dock and every pager
+
+Pager Hub, the app on the home screen, shows every pager of the docking station on one page, each in its state:
+**Free** (in the dock), **In use** (with an order, a waitlist guest or a reservation, from Save or Pay until it is
+docked back; paying never frees it), **Not docked** (with the kitchen screen only: the order Closed, paid and marked
+ready, and the pager not back; a waitlist guest seated and the pager not back), **Out of use** (staff marked it
+broken), **Missing** (staff marked it missing) and **Not reachable** (in use, and its last buzz got no answer: a red
+"!" on its tile).
+
+**The dock: `RESTRODevice.pager.dock()`.** Optional. Return `{ size, connected }` (not a promise): `size`, how many
+pagers the docking station holds, 30 or 50 (anything else counts as 30); `connected`, whether the main system reaches
+it now. Pager Hub draws 6 × 5 tiles for 30 and 10 × 5 for 50, and with `connected: false` a red line "Pager dock not
+connected · Please connect it" over its tiles, dimmed (they may be out of date). Pager numbers everywhere (the
+Counter's pager pop-up too) come from it. When either changes, dispatch on every tablet:
+
+```js
+window.dispatchEvent(new CustomEvent('restro:pager-dock', { detail: { size: 30, connected: false } }));
+```
+
+Without it (a browser): 30 pagers, connected.
+
+**Docked:** a pager docked back (`restro:pager-docked`, above) turns Free at once, a Missing one too. Pager Hub's
+**Free pager** (staff saying it is back) sends the same event itself, `{ number, at, by: 'hub' }`: the orders and
+bookings that had it let it go as when it is docked (`pagerBackAt` is `at`), with Undo for 2 seconds.
+
+**Buzz** is on every pager, in the dock or out: `pager.buzz(number)`, as Orders' Buzz. Every buzz from any app (Orders,
+Bookings, Home's Pager Hub card, Pager Hub) is kept with its pager for the pager's history and Insights' "buzz to
+pick-up" (the last buzz to the pager back in the dock: the POS can't know when the customer picked it up).
+
+**Notify** sends at once, on the restaurant's channel (above): with the pager in use, Orders' "Order ready" text or
+Bookings' "your table is ready"; with the pager not back (Not docked or Missing): "Hi ‹first›, please return pager 20
+to ‹restaurant›." ("Hi," without a name; no "to …" without a restaurant name), with `order` or `booking` as the other
+texts. This wording has to be registered on DLT and with Meta like the others before it can go.
+
+**NFC:** a pager tapped on the NFC spot (`restro:pager-tapped`) while Pager Hub is open opens that pager's pop-up (in
+pick mode it picks it); the Counter and Bookings leave the tap to Pager Hub then.
+
+**Pick mode:** with no pager on it yet, the Counter's Pager button and Assign pager on the Waitlist and Reservation
+forms open Pager Hub over them, to pick one: a free pager is theirs at once; one in use asks first, "Pager 3 is with
+Order #1042 · move it to this order instead?", and **Move to this order** takes it from them (Handed back), with
+"Pager 3 moved to this order · Undo" for 2 seconds. A pager already on them opens the pager pop-up as before (change
+it, Remove pager). Out of use and Missing pagers can't be picked.
+
+**What is kept:** `restro.pagers.v1`, one record a pager, synced (SYNC.md): staff's Missing or Out of use mark and
+what happened to the pager. No battery levels yet: that needs the dock to report each pager's battery (Pack 11, H).
 
 ## Bookings and the Floor (Update Pack 8): messages to guests, pagers, Help bell requests
 

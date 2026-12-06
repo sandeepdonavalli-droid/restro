@@ -238,6 +238,7 @@ html[data-app-theme="midnight"] .bookings-app .bk-panel.bw .bk-area>span{color:#
 html[data-app-theme="midnight"] .bookings-app .bk-panel.bw .bk-area.none>span{color:#5A6782}
 html[data-app-theme="midnight"] .bookings-app .bw-save{background:#2F6FDE!important;color:#FFFFFF!important}
 html[data-app-theme="midnight"] .bookings-app .bk-toast{background:#E9EEF8;color:#FFFFFF;box-shadow:0 calc(10 * var(--fu)) calc(30 * var(--fu)) rgba(0,0,0,0.84)}
+html[data-app-theme="midnight"] .bookings-app .bk-toast button{color:#2F6FDE}
 /* ----- exact colours where a Light colour turns two ways, and the pack's own looks ----- */
 html[data-app-theme="midnight"] .bookings-app .bl-top{background:#0B1220}
 html[data-app-theme="midnight"] .bookings-app .bk-back.bl-floor{background:transparent!important;box-shadow:none;color:#8FB2FF}

@@ -100,7 +100,8 @@
     const buzz = n => {
       const pager = window.RESTRODevice?.pager;
       if (typeof pager?.buzz !== 'function') { toast('Pagers start with the RESTRO Android app'); return; }
-      Promise.resolve(pager.buzz(n)).then(ok => toast(ok === false ? `Pager ${n} didn’t buzz` : `Pager ${n} buzzed`), () => toast(`Pager ${n} didn’t buzz`));
+      const done = ok => { window.RestroPagers?.buzzed?.(n, ok); toast(ok ? `Pager ${n} buzzed` : `Pager ${n} didn’t buzz`); }; // (Update Pack 11: kept in Pager Hub)
+      Promise.resolve(pager.buzz(n)).then(ok => done(ok !== false), () => done(false));
     };
     const tiles = out.slice(0, 4).map(o => el('button', { type: 'button', class: 'hw-pager', 'aria-label': `Pager ${o.pager}, waiting ${minutes(now - (o.pagerAt || o.createdAt))}. Buzz it`, onclick: () => buzz(o.pager) },
       el('strong', {}, String(o.pager).padStart(2, '0')), el('span', {}, minutes(now - (o.pagerAt || o.createdAt)))));

@@ -26,7 +26,7 @@
   const dialogs=[...document.querySelectorAll('dialog')];
   const navigation=[...bar.querySelectorAll('.system-control')];
   const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  const fullApps='.counter-app,.floor-app,.bookings-app,.orders-app,.settings-app,.customers-app,.employees-app,.qr-studio-app';
+  const fullApps='.counter-app,.floor-app,.bookings-app,.orders-app,.settings-app,.customers-app,.employees-app,.qr-studio-app,.pager-app';
   let locked=false;
   try{locked=sessionStorage.getItem('restro.screenLocked')==='true';}catch{}
   // A swipe on the bar under way, windows on their way home (or back), and Recent apps while it shows
@@ -123,6 +123,7 @@
     if(dialog.id==='counter-dialog'||dialog.id==='orders-dialog'&&dialog.dataset.view==='held')return ['shortcut:register',{shortcutId:'register',name:'Counter'}];
     if(dialog.id==='floor-dialog')return ['shortcut:floor',{shortcutId:'floor',name:'Floor'}];
     if(dialog.id==='orders-dialog')return ['shortcut:orders',{shortcutId:'orders',name:'Orders'}];
+    if(dialog.id==='pager-dialog')return ['shortcut:pager-hub',{shortcutId:'pager-hub',name:'Pager Hub'}];
     const view=insightViews[dialog.id];if(view)return [`insight:${view.id}`,{insightId:view.id,name:view.name,symbol:view.symbol}];
     const appId=appDialogs[dialog.id];let control=controlDialogs[dialog.id],name;
     if(appId&&!isInstalledApp(appId))return null;
@@ -308,7 +309,7 @@
 
   // Where a window closes into: its app's icon on the home screen (the dock or the first page), or, with no icon to go
   // to, the middle of the screen
-  const iconOf={'settings-dialog':'settings','customers-dialog':'customers','employees-dialog':'employees','analytics-dialog':'analytics','help-dialog':'help','qr-studio-dialog':'qr-studio','calculator-dialog':'calculator','camera-dialog':'camera','bookings-dialog':'bookings'};
+  const iconOf={'pager-dialog':'pager-hub','settings-dialog':'settings','customers-dialog':'customers','employees-dialog':'employees','analytics-dialog':'analytics','help-dialog':'help','qr-studio-dialog':'qr-studio','calculator-dialog':'calculator','camera-dialog':'camera','bookings-dialog':'bookings'};
   // (any app can be in the dock or on the pages: app.js)
   function iconNode(dialog){
     const id=dialog.id==='counter-dialog'?'register':dialog.id==='floor-dialog'?'floor':dialog.id==='orders-dialog'?(dialog.dataset.view==='held'?'register':'orders')
@@ -482,9 +483,9 @@
     if(recent.shortcutId==='register')window.RestroCounter?.open();
     else if(recent.shortcutId==='floor')window.RestroFloor?.open();
     else if(recent.shortcutId==='orders')window.RestroOrders?.open();
+    else if(recent.shortcutId==='pager-hub')window.RestroPagerHub?.open();
     else if(recent.insightId)window.RestroInsights.openDetail(recent.insightId);
     else if(recent.appId)openApp(recent.appId);
-    else if(recent.control==='pager-hub')window.RestroPagerHub?.open();
     else document.querySelector(`[data-control="${recent.control}"]`)?.click();
   }
   // Closing an app: its card goes up and away, and its windows close if it is the one open
@@ -577,7 +578,7 @@
     const typing=document.activeElement;
     if(typing&&typing!==document.body&&(typing.matches?.('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit])')||typing.isContentEditable)&&!typing.closest('#settings-search')){typing.blur();return;}
     const opened=dialogs.filter(dialog=>dialog.open).at(-1);
-    if(opened){if(opened.id==='settings-dialog'&&window.RestroThemeSettings?.goBack())return;if(opened.id==='counter-dialog'&&window.RestroCounter?.goBack())return;if(opened.id==='floor-dialog'&&window.RestroFloor?.goBack?.())return;if(opened.id==='bookings-dialog'&&window.RestroBookingsApp?.goBack?.())return;if(opened.id==='orders-dialog'&&window.RestroOrders?.goBack())return;if(opened.id==='customers-dialog'&&window.RestroCustomers?.goBack())return;if(opened.id==='employees-dialog'&&window.RestroEmployees?.goBack())return;if(opened.id==='qr-studio-dialog'&&window.RestroQrStudio?.goBack())return;opened.close();return;}
+    if(opened){if(opened.id==='settings-dialog'&&window.RestroThemeSettings?.goBack())return;if(opened.id==='counter-dialog'&&window.RestroCounter?.goBack())return;if(opened.id==='floor-dialog'&&window.RestroFloor?.goBack?.())return;if(opened.id==='bookings-dialog'&&window.RestroBookingsApp?.goBack?.())return;if(opened.id==='orders-dialog'&&window.RestroOrders?.goBack())return;if(opened.id==='customers-dialog'&&window.RestroCustomers?.goBack())return;if(opened.id==='employees-dialog'&&window.RestroEmployees?.goBack())return;if(opened.id==='qr-studio-dialog'&&window.RestroQrStudio?.goBack())return;if(opened.id==='pager-dialog'&&window.RestroPagerHub?.goBack?.())return;opened.close();return;}
     if(arranging){endDrag(true);setArranging(false);return;}
     if(currentPage>0){goToPage(currentPage-1);return;}
     await nativeAction('goBack');

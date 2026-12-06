@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="styles.css?v=27">
   <link rel="stylesheet" href="quality-layout.css?v=5">
   <link rel="stylesheet" href="device-controls.css?v=3">
-  <link rel="stylesheet" href="system-navigation.css?v=20">
+  <link rel="stylesheet" href="system-navigation.css?v=21">
   <link rel="stylesheet" href="themes.css?v=3">
   <link rel="stylesheet" href="sync-button.css?v=2">
   <link rel="stylesheet" href="settings.css?v=27">
@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="customer-menu.css?v=1">
   <link rel="stylesheet" href="qr-studio.css?v=14">
   <link rel="stylesheet" href="qr-studio-midnight.css?v=3">
+  <link rel="stylesheet" href="pager-hub.css?v=1">
   <link rel="stylesheet" href="app-widget-controls.css?v=6">
   <link rel="stylesheet" href="notification-shade.css?v=1">
   <link rel="stylesheet" href="battery-status.css?v=3">
@@ -44,35 +45,36 @@
   <script src="prefs.js?v=12" defer></script>
   <script src="bill.js?v=4" defer></script>
   <script src="receipt.js?v=2" defer></script>
-  <script src="sync.js?v=29" defer></script>
+  <script src="sync.js?v=30" defer></script>
   <script src="sync-button.js?v=2" defer></script>
   <script src="app.js?v=47" defer></script>
-  <script src="home-widgets.js?v=9" defer></script>
+  <script src="home-widgets.js?v=10" defer></script>
   <script src="connectivity-status.js?v=5" defer></script>
   <script src="wifi.js?v=4" defer></script>
   <script src="bluetooth.js?v=6" defer></script>
-  <script src="device-controls.js?v=8" defer></script>
+  <script src="device-controls.js?v=9" defer></script>
   <script src="sound.js?v=4" defer></script>
   <script src="menu-data.js?v=6" defer></script>
   <script src="order-type-icons.js?v=2" defer></script>
   <script src="events.js?v=1" defer></script>
-  <script src="counter.js?v=113" defer></script>
+  <script src="counter.js?v=114" defer></script>
   <script src="floor-data.js?v=2" defer></script>
   <script src="floor-plan.js?v=1" defer></script>
   <script src="floor-icons.js?v=2" defer></script>
-  <script src="bookings-data.js?v=2" defer></script>
+  <script src="bookings-data.js?v=3" defer></script>
   <script src="floor-edit.js?v=1" defer></script>
   <script src="floor.js?v=6" defer></script>
-  <script src="bookings.js?v=3" defer></script>
+  <script src="bookings.js?v=4" defer></script>
   <script src="customers.js?v=4" defer></script>
-  <script src="orders.js?v=38" defer></script>
+  <script src="orders.js?v=39" defer></script>
   <script src="vendor/qrcode-generator.js?v=1" defer></script>
   <script src="customer-menu.js?v=1" defer></script>
   <script src="qr-studio.js?v=16" defer></script>
+  <script src="pager-hub.js?v=1" defer></script>
   <script src="settings.js?v=32" defer></script>
   <script src="battery-status.js?v=2" defer></script>
   <script src="notifications.js?v=1" defer></script>
-  <script src="system-navigation.js?v=24" defer></script>
+  <script src="system-navigation.js?v=25" defer></script>
   <script src="keyboard.js?v=1" defer></script>
   <script src="staff.js?v=2" defer></script>
   <script src="employees.js?v=7" defer></script>
@@ -349,6 +351,7 @@
     <div class="delete-app-actions"><button id="delete-app-no" class="secondary-button" type="button" autofocus>No</button><button id="delete-app-yes" class="primary-button" type="button">Yes</button></div>
   </dialog>
   <dialog id="qr-studio-dialog" class="qr-studio-app" aria-labelledby="qr-studio-title"></dialog>
+  <dialog id="pager-dialog" class="pager-app" aria-labelledby="pager-title"></dialog>
   <dialog id="order-details-dialog" class="dialog insight-detail-dialog" aria-labelledby="order-details-title">
     <div class="dialog-heading"><div><h2 id="order-details-title">Order #042</h2><p class="muted">Last order · Dine-in · Sample data</p></div><button class="icon-button" data-close aria-label="Close last order"><svg class="icon"><use href="#close"/></svg></button></div>
     <div class="insight-order-state"><span>Paid by UPI</span><strong>₹480</strong></div>

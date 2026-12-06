@@ -377,7 +377,7 @@
     }
     const pagerBtn = f.pager
       ? el('button', { type: 'button', class: 'bk-pager on', onclick: () => { pagerOpen = true; render(); } }, icon('vibration'), `Pager ${f.pager}`)
-      : el('button', { type: 'button', class: 'bk-pager', onclick: () => { pagerOpen = true; render(); } }, icon('vibration'), 'Assign pager');
+      : el('button', { type: 'button', class: 'bk-pager', onclick: assignPager }, icon('vibration'), 'Assign pager');
     const pagerHint = f.nfc ? el('div', { class: 'bk-ph nfc' }, el('b', {}, 'Assigned by NFC tap'), el('button', { type: 'button', onclick: undoPager }, 'Undo'))
       : el('div', { class: 'bk-ph' }, el('small', {}, 'optional'), el('span', {}, 'or tap a pager on the NFC spot'));
     const cell = (label, value, cls = '') => el('div', { class: `bk-sc ${cls}`.trim() }, el('small', {}, label), el('b', {}, value));
@@ -511,6 +511,20 @@
     s.pager = n; s.pagerShared = Boolean(n && shared); pagerOpen = false; render();
   }
   function undoPager() { const s = form(); if (!s?.nfc) return; s.pager = s.nfc.was; s.pagerShared = s.nfc.shared === true; s.nfc = null; render(); }
+  // (Update Pack 11, D) Assign pager with no pager yet: Pager Hub's pick mode over Bookings. A free pager picked is the
+  // guest's at once; one in use, moved here (Handed back), with "Pager 3 moved to this order" and Undo. With a pager,
+  // its button and Change open the pager pop-up as before (change it, Remove pager).
+  function assignPager() {
+    const s = form(); if (!s) return;
+    const opened = window.RestroPagerHub?.pick?.({ from: view === 'wait' ? 'Waitlist' : 'Reservations', self: s.id ? { booking: s.id } : null,
+      onPick: (n, { moved } = {}) => {
+        if (form() !== s) return;
+        const was = { pager: s.pager, shared: s.pagerShared };
+        givePager(s, n, false);
+        if (moved) say({ b: `Pager ${n}`, t: ' moved to this order', ms: 2000, undo: () => { if (form() !== s) return; s.pager = was.pager; s.pagerShared = was.shared; render(); } });
+      } });
+    if (!opened) { pagerOpen = true; render(); }
+  }
   // Saved with a pager newly given: Handed back takes it from whoever had it (bookings, waitlist guests, orders); Same
   // customer leaves it with them too
   function handOn(rec, was) {
@@ -994,7 +1008,7 @@
       : el('p', { class: 'bw-ph' }, wf.pager ? 'Same pagers as the Counter · or tap a pager on the NFC spot to change it' : 'No pager yet · tap a pager on the NFC spot, or call out the name');
     const cell = (label, value, cls = '') => el('div', { class: `bk-sc ${cls}`.trim() }, el('small', {}, label), el('b', {}, value));
     return el('section', { class: 'bk-card bw-buzz', 'aria-labelledby': 'bw-buzz-h' }, el('h3', { id: 'bw-buzz-h' }, 'Buzzer'), el('small', { class: 'bk-hint' }, 'optional'),
-      el('div', { class: 'bw-pg' }, el('button', { type: 'button', class: `bk-pager${wf.pager ? ' on' : ''}`, onclick: open }, icon('vibration'), wf.pager ? `Pager ${wf.pager}` : 'Assign pager'), hint,
+      el('div', { class: 'bw-pg' }, el('button', { type: 'button', class: `bk-pager${wf.pager ? ' on' : ''}`, onclick: wf.pager ? open : assignPager }, icon('vibration'), wf.pager ? `Pager ${wf.pager}` : 'Assign pager'), hint,
         wf.pager ? el('button', { type: 'button', class: 'bw-change', onclick: open }, 'Change') : null),
       el('div', { class: 'bk-sumrow bw' }, cell('Customer', [wf.first, wf.last].map(s => s.trim()).filter(Boolean).join(' ') || '—'), cell('Phone', wf.phone ? `+${country().code} ${pretty(wf.phone)}` : '—', wf.phone ? '' : 'off'),
         cell('Guests', String(wf.guests)), cell('Quoted wait', `${wf.quote} min`), cell('Buzzer', wf.pager ? `Pager ${wf.pager}` : '—', wf.pager ? 'violet' : 'off')));
@@ -1027,9 +1041,12 @@
   function say(m) {
     if (typeof m === 'string') m = { t: m };
     clearTimeout(toastTimer);
-    toastNode = el('div', { class: 'bk-toast', role: 'status' }, el('span', {}, m.b ? el('b', {}, m.b) : null, m.t || ''));
+    // (Update Pack 11: with Undo, as the Counter's: "Pager 3 moved to this order · UNDO")
+    const drop = () => { clearTimeout(toastTimer); toastNode?.remove(); toastNode = null; };
+    toastNode = el('div', { class: `bk-toast${m.undo ? ' undo' : ''}`, role: 'status' }, el('span', {}, m.b ? el('b', {}, m.b) : null, m.t || ''),
+      m.undo ? el('button', { type: 'button', onclick: () => { drop(); m.undo(); } }, 'UNDO') : null);
     root.querySelector('.bk-toast')?.remove(); root.append(toastNode);
-    toastTimer = setTimeout(() => { toastNode?.remove(); toastNode = null; }, 2600);
+    toastTimer = setTimeout(() => { toastNode?.remove(); toastNode = null; }, m.ms || 2600);
   }
 
   // ---------- open, back, leave ----------
