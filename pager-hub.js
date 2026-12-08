@@ -325,12 +325,13 @@
     fit();
     if (focus) root.querySelector(`[data-f="${focus}"]`)?.focus({ preventScroll: true });
   }
-  // (C3.4) the Insights panel keeps to its height: the chart goes first when it's busy, then Today's second row
+  // (C3.4) the Insights panel keeps to its height: the chart goes first when it's busy, then Today's second row (and
+  // picking with a busy panel, Today keeps its first row only, as PK4 draws it on both docks)
   function fit() {
     const ins = root.querySelector('.ph-ins'); if (!ins || !dialog.open) return;
     const over = () => ins.scrollHeight > ins.clientHeight + 1;
     if (over()) ins.classList.add('busy');
-    if (over()) ins.classList.add('tight');
+    if (over() || (S.mode === 'pick' && !S.pick.hub && ins.classList.contains('busy'))) ins.classList.add('tight');
   }
   const line = (cls, b, rest) => el('p', { class: `ph-line ${cls}`, role: 'status' }, el('i', { class: 'ph-dot', 'aria-hidden': 'true' }), el('b', {}, b), el('span', {}, rest));
   function hubBar() {

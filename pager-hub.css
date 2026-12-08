@@ -148,6 +148,7 @@ html[data-nav="bar"] .ph-ins{bottom:calc(28 * var(--fu))}
 .ph-acts{flex:none;display:flex;gap:calc(8 * var(--fu));margin-left:calc(-4 * var(--fu))}
 .ph-miss>.ph-b{margin-left:calc(-4 * var(--fu))}
 .ph-miss.sum>.ph-b{margin-left:calc(-7.5 * var(--fu))}
+.ph-miss.sum>.ph-nt{margin-right:calc(-4 * var(--fu))}   /* (the line reaches under the gap: "pagers 28, 30, 46" whole, as drawn) */
 .ph-today{flex:none;margin-top:auto}
 .ph-today>.ph-cap{margin-bottom:calc(10 * var(--fu))}
 .ph-stats{display:grid;grid-template-columns:1fr 1fr;gap:calc(10 * var(--fu))}
