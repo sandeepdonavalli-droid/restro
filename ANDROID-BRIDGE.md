@@ -26,7 +26,7 @@ Run it after any change to how the page talks to the app.
 | `getNotifications`, `subscribeNotifications`, `restro:notification`, `restro:notification-removed`, `restro:notifications` | methods, events | Notifications |
 | `uninstallApp` | method | Uninstalling an app |
 | `localSync.start`, `localSync.send` | methods | Sync between tablets |
-| `sms.send`, `pager.buzz`, `restro:pager-docked`, `restro:pager-tapped`, `getPazzerDevices` | methods, events | Texting customers and buzzing pagers |
+| `sms.send`, `pager.buzz`, `restro:pager-docked`, `restro:pager-tapped` | methods, events | Texting customers and buzzing pagers |
 | `sms.send`, `whatsapp.send` (with `booking`), `pager.buzz`, `restro:qr-request`, `restro:qr-request-taken`, `restro:qr-request-cancelled` | methods, events | Bookings and the Floor (Update Pack 8) |
 | `pager.dock`, `restro:pager-dock`, `pager.buzz`, `restro:pager-docked`, `restro:pager-tapped` | methods, events | Pager Hub (Update Pack 11) |
 | `whatsapp.send`, `printer.newRoll`, `restro:printer-cover`, `integrations.markReady`, `restro:platform-cancelled` | methods, events | Orders |
@@ -184,10 +184,9 @@ Opens one of Android's (or a hardware maker's) settings screens over RESTRO:
 | `kind` | Where staff tap it |
 | --- | --- |
 | `"wifi"` | **Open Android Wi-Fi settings**, under the networks (Settings › Wi-Fi, quick controls › Wi-Fi) |
-| `"pazzer"` | **Pazzer settings**, for the pager hardware (on the pager hardware screen below; not on screen since Update Pack 11) |
 
-Return `false` (or throw) when it couldn't open: Pager Hub then shows "Device settings could not be opened. Please
-try again." (or the `Error`'s message). Without it, Pager Hub says to open these controls on the RESTRO Android device.
+Return `false` (or throw) when it couldn't open: the screen then shows "Device settings could not be opened. Please
+try again." (or the `Error`'s message). Without it, the screen says to open these controls on the RESTRO Android device.
 
 ## Notifications: `RESTRODevice.getNotifications()` and `subscribeNotifications(callback)`
 
@@ -342,12 +341,6 @@ window.dispatchEvent(new CustomEvent('restro:pager-tapped', { detail: { number: 
 With Counter open, the pager goes on the order on screen at once, with Undo (or the question above, when another order
 still has it; not an Out of use or Missing one, see Pick mode below). Anywhere else it opens that pager's order: in
 Counter while it isn't paid, in Orders once it is; "Pager 12 isn't out" when no order has it.
-
-**The pager hardware: `RESTRODevice.getPazzerDevices()`.** A small screen (device-controls.js) lists the restaurant's
-Pazzer hardware: return `[{ name, connected }]` (or a Promise of it), shown as "Connected" or "Disconnected" ("Pazzer
-device" when it has no name; "No Pazzer hardware connected" for none). Its **Pazzer settings** button calls
-`openSettings('pazzer')` (above). The Home screen's Pager Hub opened it until Update Pack 11; it opens the Pager Hub app
-now (below), so this screen has no way in for the moment (to decide).
 
 ## Pager Hub (Update Pack 11): the dock and every pager
 

@@ -130,7 +130,7 @@
     if(appId)name=apps[appId].name;
     else if(dialog.id==='device-settings-dialog'){
       name=document.querySelector('#device-settings-title').textContent;
-      control={'Wi-Fi':'wifi','Bluetooth':'bluetooth','Pager Hub':'pager-hub'}[name];
+      control={'Wi-Fi':'wifi','Bluetooth':'bluetooth'}[name];
     }else if(control)name=control==='calculator'?'Calculator':'Camera';
     if(!name||!appId&&!control)return null;
     return [appId||control,{appId,control,name}];
@@ -313,7 +313,7 @@
   // (any app can be in the dock or on the pages: app.js)
   function iconNode(dialog){
     const id=dialog.id==='counter-dialog'?'register':dialog.id==='floor-dialog'?'floor':dialog.id==='orders-dialog'?(dialog.dataset.view==='held'?'register':'orders')
-      :dialog.id==='device-settings-dialog'&&document.querySelector('#device-settings-title')?.textContent==='Pager Hub'?'pager-hub':iconOf[dialog.id];
+      :iconOf[dialog.id];
     if(!id)return null;
     return home.querySelector(`#main-shortcuts .shortcut[data-app="${id}"] .app-icon`)||home.querySelector(`#pages-track .apps-page[data-page="0"] .app-tile[data-id="${id}"] .app-icon`);
   }
@@ -483,7 +483,7 @@
     if(recent.shortcutId==='register')window.RestroCounter?.open();
     else if(recent.shortcutId==='floor')window.RestroFloor?.open();
     else if(recent.shortcutId==='orders')window.RestroOrders?.open();
-    else if(recent.shortcutId==='pager-hub')window.RestroPagerHub?.open();
+    else if(recent.shortcutId==='pager-hub'||recent.control==='pager-hub')window.RestroPagerHub?.open(); // (a card from the old placeholder page opens the app)
     else if(recent.insightId)window.RestroInsights.openDetail(recent.insightId);
     else if(recent.appId)openApp(recent.appId);
     else document.querySelector(`[data-control="${recent.control}"]`)?.click();

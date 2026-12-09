@@ -81,20 +81,6 @@
     const section=showSettings('Bluetooth','<div class="bt-panel"></div>');
     window.RestroBluetooth?.mount(section.querySelector('.bt-panel'));
   }
-  async function pazzerSettings(){
-    const host=deviceHost(),hasHost=typeof host?.openSettings==='function';
-    showSettings('Pager Hub',`<div class="connection-summary"><svg class="icon" aria-hidden="true"><use href="#hardware"/></svg><div><strong>Your Pazzer hardware</strong><p>Connections for this POS setup.</p></div></div><h3>Connected hardware</h3><ul id="pazzer-devices" class="device-list"><li>${host?'Checking connected hardware…':'No Pazzer hardware connected'}</li></ul><button id="pazzer-settings-button" class="primary-button"${hasHost?'':' disabled'}>Open Pazzer settings</button><p id="pazzer-feedback" class="device-note" role="status">${hasHost?'Manage your paired hardware in Pazzer Connect.':'Connect your setup through Pazzer Connect on the RESTRO Android device.'}</p>`);
-    document.querySelector('#pazzer-settings-button').addEventListener('click',()=>hostSettings('pazzer',document.querySelector('#pazzer-feedback')));
-    if(typeof host?.getPazzerDevices!=='function'){
-      if(host)document.querySelector('#pazzer-devices').firstElementChild.textContent='Open Pazzer settings to view connected hardware';
-      return;
-    }
-    try{
-      const devices=await host.getPazzerDevices();const list=document.querySelector('#pazzer-devices');if(!list)return;list.replaceChildren();
-      if(!Array.isArray(devices)||!devices.length){const li=document.createElement('li');li.textContent='No Pazzer hardware connected';list.append(li);return;}
-      for(const device of devices){const li=document.createElement('li'),name=document.createElement('span'),state=document.createElement('span');name.textContent=device.name||'Pazzer device';state.className='device-state';state.textContent=device.connected?'Connected':'Disconnected';li.append(name,state);list.append(li);}
-    }catch{const li=document.querySelector('#pazzer-devices li');if(li)li.textContent='Unable to read connected hardware';}
-  }
   const brightnessRange=document.querySelector('#quick-brightness-range');
   function setBrightness(value){
     brightness=Math.max(20,Math.min(100,Number(value)||100));
@@ -109,11 +95,9 @@
     }
   }
   brightnessRange.addEventListener('input',event=>setBrightness(event.target.value));
-  // (Update Pack 11: Home's Pager Hub opens the Pager Hub app now, pager-hub.js; the pager hardware screen, pazzerSettings,
-  // stays here with no way in for the moment: ANDROID-BRIDGE.md)
   window.RestroDeviceControls=Object.freeze({
     renderInto(kind,container){
-      const panel={wifi:networkSettings,bluetooth:bluetoothSettings,pazzer:pazzerSettings}[kind];
+      const panel={wifi:networkSettings,bluetooth:bluetoothSettings}[kind];
       if(!panel||!container)return;
       inlineTarget=container;try{panel();}finally{inlineTarget=null;}
     },
@@ -202,7 +186,6 @@
     switch(button.dataset.control){
       case 'wifi':networkSettings();break;
       case 'bluetooth':bluetoothSettings();break;
-      case 'pager-hub':pazzerSettings();break;
       case 'camera':openCamera();break;
       case 'brightness':brightnessRange.focus();break;
       case 'calculator':drawer.close();calculator.showModal();break;
