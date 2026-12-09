@@ -5,7 +5,7 @@
   --ph-page:#F4F5F8;--ph-panel:#FFFFFF;--ph-panel-edge:#E6E8EE;--ph-box:#F4F5F8;--ph-text:#16181D;--ph-text2:#5E6472;--ph-text3:#57534E;--ph-hair:#EEF0F3;--ph-blue:#2F6FDE;
   --ph-free:#FFFFFF;--ph-free-edge:#D3CFCA;--ph-use:#C9DBFB;--ph-use-edge:#86AAED;--ph-use-text:#1E4FB8;--ph-out:#FBD3CE;--ph-out-edge:#D92D20;--ph-out-text:#B42318;
   --ph-off:#EEEDEB;--ph-off-edge:#C9C4BE;--ph-off-text:#6B6560;--ph-off-no:#858B98;--ph-no:#1C1917;--ph-bang:#D92D20;
-  --ph-pick:#2F6FDE;--ph-pick-glow:rgba(47,111,222,.14);
+  --ph-pick:#2F6FDE;--ph-pick-glow:rgba(47,111,222,.14);--ph-cur-halo:#C9D7EF;
   --ph-nb:#EAF1FC;--ph-nb-edge:#B9CFF5;--ph-nb-text:#1E4FB8;--ph-sent:#2F7D4F;--ph-failed:#D92D20;
   --ph-red:#FDECEC;--ph-red-edge:#F5C2BD;--ph-red-text:#C42B1C;--ph-sred:#D92D20;--ph-sred-edge:#D92D20;--ph-sred-text:#FFFFFF;
   --ph-grey:#F3F4F7;--ph-grey-edge:#DDE0E6;--ph-grey-text:#16181D;--ph-dis:#F3F4F7;--ph-dis-text:#B4AFAA;
@@ -19,7 +19,7 @@ html[data-app-theme="midnight"] .pager-app{color-scheme:dark;
   --ph-page:#0B1220;--ph-panel:#121B2D;--ph-panel-edge:#1F2A40;--ph-box:#1B2539;--ph-text:#F1F4FA;--ph-text2:#8D97AB;--ph-text3:#C5CEDD;--ph-hair:#1F2A40;--ph-blue:#2F6FDE;
   --ph-free:#121B2D;--ph-free-edge:#28344C;--ph-use:#162B54;--ph-use-edge:#34539A;--ph-use-text:#BFD5FF;--ph-out:#4A1414;--ph-out-edge:#D92D20;--ph-out-text:#FFB0B0;
   --ph-off:#151E30;--ph-off-edge:#3A4660;--ph-off-text:#8D97AB;--ph-off-no:#5A6782;--ph-no:#F1F4FA;--ph-bang:#D92D20;
-  --ph-pick:#5B8EF0;--ph-pick-glow:rgba(91,142,240,.22);
+  --ph-pick:#5B8EF0;--ph-pick-glow:rgba(91,142,240,.22);--ph-cur-halo:#102141;
   --ph-nb:#162B54;--ph-nb-edge:rgba(91,142,240,.42);--ph-nb-text:#C9DBFF;--ph-sent:#7EE2A8;--ph-failed:#FF9C9C;
   --ph-red:#4A1414;--ph-red-edge:#A33A3A;--ph-red-text:#FFB0B0;--ph-sred:#4A1414;--ph-sred-edge:#A33A3A;--ph-sred-text:#FFB0B0;
   --ph-grey:#1E2A42;--ph-grey-edge:#28344C;--ph-grey-text:#F1F4FA;--ph-dis:#151E30;--ph-dis-text:#5A6782;
@@ -277,3 +277,14 @@ html[data-nav="bar"] .ph-ins{bottom:calc(28 * var(--fu))}
 .ph-toast{position:absolute;left:50%;bottom:calc(40 * var(--fu));z-index:40;height:calc(64 * var(--fu));box-sizing:border-box;display:flex;align-items:center;gap:calc(23 * var(--fu));padding:0 calc(10 * var(--fu)) 0 calc(26 * var(--fu));border-radius:calc(18 * var(--fu));
   background:var(--ph-toast);color:var(--ph-toast-text);box-shadow:0 calc(10 * var(--fu)) calc(30 * var(--fu)) rgba(15,23,42,.35);transform:translateX(-50%);font-size:calc(19 * var(--fu));font-weight:600;white-space:nowrap}
 .ph-toast button{height:calc(48 * var(--fu));padding:0 calc(20 * var(--fu))!important;border-radius:calc(12 * var(--fu));background:var(--ph-undo-bg)!important;font-weight:800!important;color:var(--ph-undo)!important}
+
+/* (owner, 8-9 Dec 2026) Pick mode with a pager already on the source: that pager ticked (as Move / Merge's picked table),
+   Remove pager beside Open hub mode; PK2 with Same customer and its note on two lines */
+.ph-tacts{position:absolute;right:calc(28 * var(--fu));top:calc(16 * var(--fu));display:flex;gap:calc(12 * var(--fu))}
+.ph-tacts .ph-hubmode{position:static}
+.ph-root .ph-rmpg{height:calc(56 * var(--fu));padding:0 calc(26 * var(--fu));border-radius:999px;background:var(--ph-red);box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) var(--ph-red-edge);font-size:calc(18 * var(--fu));font-weight:700;color:var(--ph-red-text)}
+.ph-t.cur{opacity:1;box-shadow:inset 0 0 0 calc(3 * var(--fu)) #2F6FDE,0 0 0 calc(7 * var(--fu)) var(--ph-cur-halo)}
+.ph-tick{position:absolute;right:calc(10 * var(--fu));top:calc(10 * var(--fu));width:calc(40 * var(--fu));height:calc(40 * var(--fu));box-sizing:border-box;display:grid;place-items:center;border:calc(3 * var(--fu)) solid #FFFFFF;border-radius:50%;background:#2F6FDE;color:#FFFFFF;font-style:normal}
+.ph-tick svg{width:calc(18 * var(--fu));height:calc(18 * var(--fu));stroke-width:3}
+.ph-pnote b{font-weight:700;color:var(--ph-text)}
+.ph-pop.small .ph-pnote.two{flex-direction:column;align-items:flex-start;justify-content:center;gap:calc(4 * var(--fu));padding:calc(10 * var(--fu)) calc(19 * var(--fu))}

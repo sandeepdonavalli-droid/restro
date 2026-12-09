@@ -340,8 +340,8 @@ window.dispatchEvent(new CustomEvent('restro:pager-tapped', { detail: { number: 
 ```
 
 With Counter open, the pager goes on the order on screen at once, with Undo (or the question above, when another order
-still has it). Anywhere else it opens that pager's order: in Counter while it isn't paid, in Orders once it is; "Pager
-12 isn't out" when no order has it.
+still has it; not an Out of use or Missing one, see Pick mode below). Anywhere else it opens that pager's order: in
+Counter while it isn't paid, in Orders once it is; "Pager 12 isn't out" when no order has it.
 
 **The pager hardware: `RESTRODevice.getPazzerDevices()`.** A small screen (device-controls.js) lists the restaurant's
 Pazzer hardware: return `[{ name, connected }]` (or a Promise of it), shown as "Connected" or "Disconnected" ("Pazzer
@@ -386,11 +386,15 @@ texts. This wording has to be registered on DLT and with Meta like the others be
 **NFC:** a pager tapped on the NFC spot (`restro:pager-tapped`) while Pager Hub is open opens that pager's pop-up (in
 pick mode it picks it); the Counter and Bookings leave the tap to Pager Hub then.
 
-**Pick mode:** with no pager on it yet, the Counter's Pager button and Assign pager on the Waitlist and Reservation
-forms open Pager Hub over them, to pick one: a free pager is theirs at once; one in use asks first, "Pager 3 is with
-Order #1042 · move it to this order instead?", and **Move to this order** takes it from them (Handed back), with
-"Pager 3 moved to this order · Undo" for 2 seconds. A pager already on them opens the pager pop-up as before (change
-it, Remove pager). Out of use and Missing pagers can't be picked.
+**Pick mode:** the Counter's Pager button and the pager button (and Change) on the Waitlist and Reservation forms open
+Pager Hub over them, to pick one; with a pager on them already too (owner, 8 Dec 2026): that pager is ticked, tapping it
+keeps it, and **Remove pager** (top right, beside Open hub mode) takes it off, with no toast. A free pager is theirs at
+once; one in use asks first, "Pager 3 is with Order #1042 · move it to this order instead?": **Same customer** (both
+keep it, `pagerShared`, as above; owner, 9 Dec 2026) or **Move to this order** (Handed back), with "Pager 3 moved to
+this order · Undo" for 2 seconds. Out of use and Missing pagers can't be picked, and one tapped on the NFC spot isn't
+taken anywhere (the Counter, the Bookings forms, pick mode; owner, 8 Dec 2026): "Pager 26 is missing · dock it first"
+or "Pager 29 is out of use · put it back in use in Pager Hub" (`RestroPagers.offText(n)`). The Counter's old Assign
+pager pop-up is left only for when Pager Hub can't open.
 
 **What is kept:** `restro.pagers.v1`, one record a pager, synced (SYNC.md): staff's Missing or Out of use mark and
 what happened to the pager. No battery levels yet: that needs the dock to report each pager's battery (Pack 11, H).
@@ -417,8 +421,8 @@ texts, they have to be registered on DLT and with Meta before they can go.
 
 **Pagers.** One pool of pagers for every app (A6): a pager given to a waitlist guest or a reservation is out until it
 is docked (`restro:pager-docked`, above), and giving it to an order or another guest takes it back from whoever had
-it. Every Assign pager button opens the Counter's Assign pager pop-up, and the pagers out with an order, a reservation
-or a waitlist guest show "In use" in it. A pager tapped on the NFC spot (`restro:pager-tapped`, above) while a New or
+it. Every Assign pager button opens Pager Hub's pick mode (Update Pack 11, below; the Counter's Assign pager pop-up only
+when it can't open), and the pagers out with an order, a reservation or a waitlist guest show "In use" in it. A pager tapped on the NFC spot (`restro:pager-tapped`, above) while a New or
 Edit reservation, or an Add or Edit waitlist, is on screen goes on it at once, with Undo. One someone else has, tapped
 or picked (owner, 27 Nov 2026), first asks the Counter's question, "Pager 7 is still with ‹first name›": Same customer (they
 keep it too: `pagerShared`) or Handed back (it comes back from the order, guest or booking that had it); the Counter

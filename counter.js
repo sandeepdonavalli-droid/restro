@@ -968,15 +968,20 @@
     if (moved && n) say({ b: `Pager ${n}`, t: ' moved to this order', undo, ms: 2000 });
     else if (tapped && n) say({ b: `Pager ${n}`, t: ' assigned', undo });
   }
-  // (Update Pack 11, D) Assign pager with no pager yet: Pager Hub's pick mode over the Counter. A free pager picked is
-  // the order's at once; one in use, moved here (its order or guest has none: Handed back), with the toast and Undo.
-  // With a pager, the chip opens the pager sheet as before (change it, Remove pager).
+  // (Update Pack 11, D) Assign pager: Pager Hub's pick mode over the Counter. A free pager picked is the order's at once;
+  // one in use asks first: Same customer (both keep it) or Move to this order (Handed back: its order or guest has none),
+  // with the toast and Undo. (owner, 8 Dec 2026) With a pager already on the order the chip opens it too, that pager
+  // ticked; Remove pager takes it off (no toast). The old Assign pager sheet is left only for when Pager Hub can't open.
   function pickPager() {
-    const opened = window.RestroPagerHub?.pick?.({ from: 'Counter', self: order.uid ? { order: order.uid } : null,
-      onPick: (n, { moved } = {}) => givePager(n, false, false, Boolean(moved)) });
+    const opened = window.RestroPagerHub?.pick?.({ from: 'Counter', self: order.uid ? { order: order.uid } : null, current: order.pager,
+      onPick: (n, { moved, shared } = {}) => { if (n !== order.pager) givePager(n, Boolean(shared), false, Boolean(moved)); },
+      onRemove: () => givePager(0) });
     if (!opened) { sheet = 'pager'; render(); }
   }
   function choosePager(n, tapped = false) {
+    // (owner, 8 Dec 2026) an Out of use or Missing pager isn't taken, tapped on the NFC spot or picked: Pager Hub first
+    const off = n && n !== order.pager ? window.RestroPagers?.offText?.(n) : '';
+    if (off) { toast(off); return; }
     if (n && n !== order.pager && (pagerOthers(n).length || bookingHolders(n).length)) { pagerAsk = { n, tapped }; sheet = 'pagerask'; render(); return; }
     givePager(n, n === order.pager && order.pagerShared, tapped);
   }
@@ -2116,7 +2121,7 @@
         false, table && order.guests ? el('span', { class: 'cx-gchip', 'aria-hidden': 'true' }, mi('group', 18), String(order.guests)) : null)
       : ctxButton('grey', c ? 'person' : 'person_add', 19, c ? c.name : 'Add Customer', { class: `cx-b grey cx-who${c ? ' set' : ''}`, 'aria-label': c ? `Customer ${c.name}. Tap to change the customer` : 'Add customer', onclick: pickCustomer });
     const pager = ctxButton(order.pager ? 'violet' : 'grey', 'vibration', 19, order.pager ? `Pager ${order.pager}` : 'Pager',
-      { class: `cx-b ${order.pager ? 'violet' : 'grey'} sm cx-pager`, 'aria-label': order.pager ? `Pager ${order.pager}. Tap to change the pager` : 'Assign a pager', onclick: () => { if (order.pager) { sheet = 'pager'; render(); } else pickPager(); } });
+      { class: `cx-b ${order.pager ? 'violet' : 'grey'} sm cx-pager`, 'aria-label': order.pager ? `Pager ${order.pager}. Tap to change the pager` : 'Assign a pager', onclick: pickPager });
     const print = printButton();
     // (Update Pack 4: plum with the time, "10:00 pm" or "Thu 1:00 pm"; it opens the picker. Greyed on an event's order or
     // an online one, as Hold: owner, 16 Nov 2026)

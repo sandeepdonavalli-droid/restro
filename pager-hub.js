@@ -257,11 +257,13 @@
     S = { mode: 'hub', pick: null, pop: null };
     show();
   }
-  // Pick mode (D): from the Counter, the Waitlist or the Reservations (over it). onPick(n, { moved: 'Order #1042' | null })
-  // back in the source, onCancel() on ‹ Counter or Back. self: { order: uid } or { booking: id }, the source's own.
-  function pick({ from = 'Counter', onPick, onCancel, self = null } = {}) {
+  // Pick mode (D): from the Counter, the Waitlist or the Reservations (over it). onPick(n, { moved: 'Order #1042' | null,
+  // shared }) back in the source, onCancel() on ‹ Counter or Back. self: { order: uid } or { booking: id }, the source's
+  // own. current: the pager on the source now (owner, 8 Dec 2026: the pager button always opens pick mode; that pager is
+  // ticked, and Remove pager, onRemove(), takes it off), 0 for none.
+  function pick({ from = 'Counter', onPick, onCancel, self = null, current = 0, onRemove = null } = {}) {
     if (!dialog) return false;
-    S = { mode: 'pick', pick: { from, onPick, onCancel, self, hub: false }, pop: null };
+    S = { mode: 'pick', pick: { from, onPick, onCancel, self, hub: false, current: Math.round(Number(current)) || 0, onRemove }, pop: null };
     show();
     return true;
   }
@@ -271,9 +273,10 @@
     dialog.querySelector('#pager-title')?.focus({ preventScroll: true });
   }
   function close() { S = null; clearTimeout(toastTimer); toastNode = null; if (dialog.open) dialog.close(); }
-  function leavePick(n, moved = null) {
+  function removePick() { const p = S?.pick; close(); p?.onRemove?.(p.current); }
+  function leavePick(n, moved = null, shared = false) {
     const p = S?.pick; close();
-    if (n) p?.onPick?.(n, { moved }); else p?.onCancel?.();
+    if (n) p?.onPick?.(n, { moved, shared }); else p?.onCancel?.();
   }
   // Back: the pop-up (the history back to its pager, a pager opened from See all back to the list), hub mode back to
   // picking, picking back to the source; the hub itself: false (the system takes it Home)
@@ -297,7 +300,7 @@
       if (!dialog.open || !S) return;
       const n = Math.round(Number(e.detail?.number)); if (!(n >= 1 && n <= dock().size)) return;
       const p = pagers().find(x => x.n === n); if (!p) return;
-      if (S.mode === 'pick' && !S.pick.hub) { tapPick(p); return; }
+      if (S.mode === 'pick' && !S.pick.hub) { if (offText(n) && n !== S.pick.current) say({ t: offText(n) }); else tapPick(p); return; }
       S.pop = { kind: 'pager', n }; render();
     });
   }
@@ -349,7 +352,9 @@
     if (picking) {
       return el('header', { class: 'ph-top pick' }, back,
         el('div', { class: 'ph-tt' }, el('h2', { id: 'pager-title', tabindex: '-1' }, 'Pick a pager for this order'), noFree ? null : el('span', { class: 'ph-sub' }, 'Free pagers are highlighted')),
-        el('button', { type: 'button', class: 'ph-hubmode', 'data-f': 'hubmode', onclick: () => { S.pick.hub = true; render(); } }, appIcon(), 'Open hub mode'));
+        el('div', { class: 'ph-tacts' },
+          S.pick.current ? el('button', { type: 'button', class: 'ph-rmpg', 'data-f': 'rmpg', onclick: removePick }, 'Remove pager') : null,
+          el('button', { type: 'button', class: 'ph-hubmode', 'data-f': 'hubmode', onclick: () => { S.pick.hub = true; render(); } }, appIcon(), 'Open hub mode')));
     }
     const count = s => list.filter(p => (s === 'bad' ? p.bad : p.s === s)).length;
     const lg = (cls, label, n) => el('span', { class: `ph-lg ${cls}` }, cls === 'bad' ? el('i', { class: 'ph-bang', 'aria-hidden': 'true' }, '!') : el('i', { class: 'ph-sw', 'aria-hidden': 'true' }), label, el('b', {}, String(n)));
@@ -360,22 +365,24 @@
   function tile(p, picking, noFree, now) {
     const off = p.s === 'broken' || p.s === 'missing';
     // (PK2: the pager asked about stands out under the question, as drawn)
-    const fade = !picking ? '' : off ? ' fade more' : (p.s === 'inuse' || p.s === 'notdocked') && !noFree && !(S.pop?.kind === 'move' && S.pop.n === p.n) ? ' fade' : '';
+    const cur = picking && S.pick.current === p.n;
+    const fade = !picking || cur ? '' : off ? ' fade more' : (p.s === 'inuse' || p.s === 'notdocked') && !noFree && !(S.pop?.kind === 'move' && S.pop.n === p.n) ? ' fade' : '';
     const lines = p.s === 'free' ? [] : p.s === 'notdocked' && dock().size === 50 ? [p.who, 'Not docked', `${mins(now - p.since)} min`] : [p.who, p.line];
-    return el('button', { type: 'button', role: 'listitem', 'data-f': `t${p.n}`, class: `ph-t ${p.s}${p.bad ? ' bad' : ''}${picking && p.s === 'free' ? ' go' : ''}${fade}`,
+    return el('button', { type: 'button', role: 'listitem', 'data-f': `t${p.n}`, class: `ph-t ${p.s}${p.bad ? ' bad' : ''}${picking && p.s === 'free' && !cur ? ' go' : ''}${cur ? ' cur' : ''}${fade}`,
       'aria-label': `Pager ${p.n}, ${STATE[p.s]}${p.bad ? ', not reachable' : ''}${p.who ? `, ${p.who}` : ''}`, 'aria-disabled': picking && off ? 'true' : null, onclick: () => tapTile(p, picking) },
       el('b', { class: 'ph-no' }, String(p.n)),
       lines.length ? el('span', { class: 'ph-tl' }, lines.map(l => el('span', {}, l || ' '))) : null,
-      p.bad ? el('i', { class: 'ph-bang', 'aria-hidden': 'true' }, '!') : null);
+      p.bad ? el('i', { class: 'ph-bang', 'aria-hidden': 'true' }, '!') : cur ? el('i', { class: 'ph-tick', 'aria-hidden': 'true' }, icon('check')) : null);
   }
   function tapTile(p, picking) {
     if (S.mode === 'pick' && (picking || p.s === 'free')) { tapPick(p); return; }
     S.pop = { kind: 'pager', n: p.n }; render();
   }
   // (D4, D5) a free pager: given at once; one in use or not docked: asks first; out of use or missing: nothing. The
-  // source's own pager (the order on screen saved with it): given back at once.
+  // source's own pager (the one ticked, or the order on screen saved with it): kept, back at once.
   function tapPick(p) {
     if (p.s === 'broken' || p.s === 'missing') return;
+    if (p.n === S.pick.current) { leavePick(p.n); return; }
     const self = S.pick.self, mine = p.h && self && (p.h.kind === 'order' ? self.order && uidOf(p.h.o) === self.order : self.booking && p.h.b.id === self.booking);
     if (p.s === 'free' || mine) { leavePick(p.n); return; }
     S.pop = { kind: 'move', n: p.n }; render();
@@ -618,14 +625,16 @@
     return { who, info, cap: 'This order', lines: guestLines(p), btns };
   }
   // (D5, PK2) a pager in use picked: move it here?
+  // (PK2, and the pager flow's question since 10 Nov 2026, owner 9 Dec 2026: Same customer, both keep it; Move, Handed back)
   function movePop(p, now) {
     const h = p.h; if (!h) return null;
     const label = h.kind === 'order' ? `Order #${no(h.o.number)}` : `${firstOf(h.b.first) || 'a guest'} (${h.kind === 'wait' ? 'waitlist' : 'reservation'})`;
     return el('div', { class: 'ph-pop small', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ph-pop-t' },
       el('div', { class: 'ph-pop-h' }, bigTile(p), el('div', { class: 'ph-pop-t' }, el('h3', { id: 'ph-pop-t' }, `Pager ${p.n} is with ${label}`),
         el('span', {}, `${mins(now - h.at)} min · move it to this order instead?`))),
-      el('p', { class: 'ph-pnote' }, `${label} will have no pager.`),
-      el('div', { class: 'ph-btns n2' }, el('button', { type: 'button', class: 'ph-b grey', onclick: () => { S.pop = null; render(); } }, el('span', {}, 'Cancel')),
+      el('p', { class: 'ph-pnote two' }, el('span', {}, el('b', {}, 'Same customer:'), ' both keep it.'), el('span', {}, el('b', {}, 'Move:'), ` ${label} will have no pager.`)),
+      el('div', { class: 'ph-btns n3' }, el('button', { type: 'button', class: 'ph-b grey', onclick: () => { S.pop = null; render(); } }, el('span', {}, 'Cancel')),
+        el('button', { type: 'button', class: 'ph-b grey', 'data-f': 'same', onclick: () => leavePick(p.n, null, true) }, el('span', {}, 'Same customer')),
         el('button', { type: 'button', class: 'ph-b solid', onclick: () => leavePick(p.n, label) }, el('span', {}, 'Move to this order'))));
   }
   // (TP6) who had the pager on a day: out → back in the dock, the buzzes, the time out; the one out now first
@@ -665,13 +674,18 @@
       el('div', { class: 'ph-all' }, miss.map(p => missRow(p, true))), el('p', { class: 'ph-pnote' }, 'Tap a row to open that pager.'));
   }
 
+  // (owner, 8 Dec 2026) Out of use and Missing pagers can't be picked anywhere, an NFC tap too: back in Pager Hub first
+  function offText(n) {
+    const s = pagers().find(p => p.n === Math.round(Number(n)))?.s;
+    return s === 'missing' ? `Pager ${Math.round(Number(n))} is missing · dock it first` : s === 'broken' ? `Pager ${Math.round(Number(n))} is out of use · put it back in use in Pager Hub` : '';
+  }
   // ---------- for the other apps ----------
   window.RestroPagers = Object.freeze({
     dock: () => ({ ...dock() }),
     // every pager: { n, state, notReachable, who, line, since }
     list: () => pagers().map(p => ({ n: p.n, state: p.s, notReachable: p.bad, who: p.who, line: p.line, since: p.since })),
-    // a pager that can't be handed out (marked broken or missing)
-    off: n => ['broken', 'missing'].includes(pagers().find(p => p.n === Math.round(Number(n)))?.s),
+    // a pager that can't be handed out (marked broken or missing), and what to say when one is tapped on the NFC spot
+    off: n => Boolean(offText(n)), offText,
     buzzed
   });
   window.RestroPagerHub = Object.freeze({ open, pick, goBack, isOpen: () => Boolean(dialog?.open) });
