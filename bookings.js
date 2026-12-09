@@ -486,18 +486,17 @@
     else if (e.key === 'Enter') { e.preventDefault(); root.querySelector('.bk-done')?.click(); }
   });
 
-  // ---------- Assign pager (A6): the Counter's pop-up; a pager tapped on the NFC spot: at once, with Undo ----------
+  // ---------- Assign pager (A6): Pager Hub's pick mode; a pager tapped on the NFC spot: at once, with Undo ----------
   // (the form on screen: the reservation's or the waitlist's)
   const form = () => (view === 'wait' ? wf : view === 'res' ? f : null);
   // (owner, 27 Nov 2026) a pager someone else has (an order, a booking, a waitlist guest), picked or tapped, asks first
   // as the Counter does: "Pager 7 is still with #1012" · Same customer (they keep it too) / Handed back (it moves here).
-  // pagerOpen: true (Assign pager) or { ask: n, tapped } (the question)
+  // pagerOpen: { ask: n, tapped } (the question; picking is Pager Hub's pick mode: assignPager)
   const askOf = (s, n) => window.RestroCounter?.pagerAsk?.({ n, except: s.id, here: view === 'wait' ? 'this guest' : 'this booking',
     onPick: shared => givePager(s, n, shared, pagerOpen?.tapped), onClose: () => { pagerOpen = false; render(); } }) || null;
   function pagerLayer() {
     const host = el('div', { class: 'bk-pagerhost' }), s = form();
-    const built = !s ? null : pagerOpen?.ask ? askOf(s, pagerOpen.ask)
-      : window.RestroCounter?.pagerPicker?.({ current: s.pager, except: s.id, onPick: n => choosePager(s, n), onClose: () => { pagerOpen = false; render(); } });
+    const built = s && pagerOpen?.ask ? askOf(s, pagerOpen.ask) : null;
     if (built) host.append(built); else { pagerOpen = false; }
     return host;
   }
@@ -517,10 +516,11 @@
   // (Update Pack 11, D) Assign pager: Pager Hub's pick mode over Bookings. A free pager picked is the guest's at once;
   // one in use asks first: Same customer (both keep it) or Move to this order (Handed back), with "Pager 3 moved to this
   // order" and Undo. (owner, 8 Dec 2026) With a pager already on the form, its button and Change open it too, that pager
-  // ticked; Remove pager takes it off (no toast). The Counter's old pop-up is left only for when Pager Hub can't open.
+  // ticked; Remove pager takes it off (no toast). Only Pager Hub picks a pager (owner, 9 Dec 2026: the Counter's old
+  // Assign pager list, a placeholder, is gone).
   function assignPager() {
     const s = form(); if (!s) return;
-    const opened = window.RestroPagerHub?.pick?.({ from: view === 'wait' ? 'Waitlist' : 'Reservations', self: s.id ? { booking: s.id } : null, current: s.pager,
+    window.RestroPagerHub?.pick?.({ from: view === 'wait' ? 'Waitlist' : 'Reservations', self: s.id ? { booking: s.id } : null, current: s.pager,
       onPick: (n, { moved, shared } = {}) => {
         if (form() !== s || n === s.pager) return;
         const was = { pager: s.pager, shared: s.pagerShared };
@@ -528,7 +528,6 @@
         if (moved) say({ b: `Pager ${n}`, t: ' moved to this order', ms: 2000, undo: () => { if (form() !== s) return; s.pager = was.pager; s.pagerShared = was.shared; render(); } });
       },
       onRemove: () => { if (form() === s) givePager(s, 0, false); } });
-    if (!opened) { pagerOpen = true; render(); }
   }
   // Saved with a pager newly given: Handed back takes it from whoever had it (bookings, waitlist guests, orders); Same
   // customer leaves it with them too
@@ -1006,8 +1005,8 @@
     return el('section', { class: 'bk-card bk-note', 'aria-labelledby': 'bk-note-h' }, el('h3', { id: 'bk-note-h' }, 'Note'), el('small', { class: 'bk-hint' }, 'optional'),
       el('label', { class: 'bk-f bk-nf', for: 'bk-note' }, el('span', { class: 'bk-fv' }, pencilIcon(), input, el('i', { class: 'bk-cur', 'aria-hidden': 'true', hidden: true }), el('span', { class: 'bk-ruler', 'aria-hidden': 'true' }))));
   }
-  // Buzzer (optional): the Counter's pager button (A6: its pop-up; or a pager tapped on the NFC spot, at once, with
-  // Undo) and the summary row
+  // Buzzer (optional): the pager button (Pager Hub's pick mode; or a pager tapped on the NFC spot, at once, with Undo)
+  // and the summary row
   function buzzerCard() {
     const open = assignPager;   // (owner, 8 Dec 2026: Pager Hub's pick mode, with or without a pager)
     const hint = wf.nfc ? el('div', { class: 'bw-ph nfc' }, el('b', {}, 'Assigned by NFC tap'), el('button', { type: 'button', onclick: undoPager }, 'Undo'))

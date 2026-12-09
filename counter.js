@@ -971,12 +971,12 @@
   // (Update Pack 11, D) Assign pager: Pager Hub's pick mode over the Counter. A free pager picked is the order's at once;
   // one in use asks first: Same customer (both keep it) or Move to this order (Handed back: its order or guest has none),
   // with the toast and Undo. (owner, 8 Dec 2026) With a pager already on the order the chip opens it too, that pager
-  // ticked; Remove pager takes it off (no toast). The old Assign pager sheet is left only for when Pager Hub can't open.
+  // ticked; Remove pager takes it off (no toast). Only Pager Hub picks a pager (owner, 9 Dec 2026: the old Assign pager
+  // list, a placeholder, is gone).
   function pickPager() {
-    const opened = window.RestroPagerHub?.pick?.({ from: 'Counter', self: order.uid ? { order: order.uid } : null, current: order.pager,
+    window.RestroPagerHub?.pick?.({ from: 'Counter', self: order.uid ? { order: order.uid } : null, current: order.pager,
       onPick: (n, { moved, shared } = {}) => { if (n !== order.pager) givePager(n, Boolean(shared), false, Boolean(moved)); },
       onRemove: () => givePager(0) });
-    if (!opened) { sheet = 'pager'; render(); }
   }
   function choosePager(n, tapped = false) {
     // (owner, 8 Dec 2026) an Out of use or Missing pager isn't taken, tapped on the NFC spot or picked: Pager Hub first
@@ -1519,7 +1519,7 @@
     const n = cleanPager(Number(e.detail?.number)); if (!n) return;
     if (window.RestroPagerHub?.isOpen?.()) return; // (Update Pack 11, C4: Pager Hub open takes it: its pop-up, or picked)
     if (window.RestroBookingsApp?.pagerTapped?.(n)) return; // (Update Pack 8, A6: a booking's form on screen took it)
-    if (dialog.open) { if (!sheet || sheet === 'pager') choosePager(n, true); return; }
+    if (dialog.open) { if (!sheet) choosePager(n, true); return; }
     const o = (pagerHolders(loadOrders()).get(n) || [])[0];
     if (!o) { toast(`Pager ${n} isn’t out`); return; }
     if (o.paidAt) { window.RestroOrders?.open({ find: idOf(o) }); return; }
@@ -4147,14 +4147,6 @@
       return el('div', { class: 'ctr-sheet-wrap', onclick: e => { if (e.target.classList.contains('ctr-sheet-wrap')) { sheet = null; render(); } } },
         el('div', { class: 'ctr-sheet', role: 'dialog', 'aria-label': 'Held orders' }, el('div', { class: 'ctr-sheet-head' }, el('h3', {}, 'Held orders'), close), list));
     }
-    // Assign Pager: the pagers by number; a pager on another open order shows "In use" (it can still be chosen: Update
-    // Pack 3 asks first whether the customer kept it or handed it back). A held order's pager was released when it was
-    // held (a saved order's held copy has the saved order's).
-    if (sheet === 'pager') {
-      // (a pager is in use while another order has it, until the pager is docked back, whether that order is open or
-      // closed; a saved order's held copy has the saved order's)
-      return pagerSheet({ current: order.pager, inUse: pagersInUse(), choose: n => choosePager(n), close: () => { sheet = null; render(); } });
-    }
     // Orders: every saved order, newest first, with its payment status (Paid or Due) and where it is with the kitchen.
     // Tap an order to see its items; an order not paid yet has Open, to add items or take the payment.
     // Payment history: each payment with how it was paid, and each day's total.
@@ -4229,18 +4221,6 @@
   function pagersInUse(exceptBooking = null) {
     return new Set([...held.filter(h => h.number).map(h => cleanPager(h.pager)), ...[...pagerHolders(loadOrders())].filter(([, os]) => os.some(o => !isMine(o))).map(([n]) => n),
       ...(window.RestroBookings?.pagersOut?.() || []).filter(p => p.id !== exceptBooking).map(p => cleanPager(p.n))].filter(Boolean));
-  }
-  function pagerSheet({ current, inUse, choose, close, busyOk = true }) {
-    const x = el('button', { type: 'button', class: 'ctr-icon-button', 'aria-label': 'Close', onclick: close }, svg(ICON.close));
-    const grid = el('div', { class: 'ctr-pagers', role: 'radiogroup', 'aria-label': 'Pagers' },
-      ...Array.from({ length: window.RestroPagers?.dock?.().size || PAGERS }, (_, i) => i + 1).map(n => {
-        const on = current === n, busy = !on && inUse.has(n);
-        return el('button', { type: 'button', role: 'radio', 'aria-checked': String(on), 'aria-disabled': busy && !busyOk ? 'true' : null, class: `ctr-pager-key${on ? ' on' : ''}${busy ? ' busy' : ''}`, 'aria-label': `Pager ${n}${busy ? ', in use' : ''}`,
-          onclick: () => { if (!busy || busyOk) choose(n); } }, el('strong', {}, String(n)), busy ? el('span', {}, 'In use') : null);
-      }));
-    return el('div', { class: 'ctr-sheet-wrap', onclick: e => { if (e.target.classList.contains('ctr-sheet-wrap')) close(); } },
-      el('div', { class: 'ctr-sheet ctr-pager-sheet', role: 'dialog', 'aria-label': 'Assign pager' }, el('div', { class: 'ctr-sheet-head' }, el('h3', {}, 'Assign pager'), x), grid,
-        current ? el('button', { type: 'button', class: 'ctr-secondary ctr-sheet-wide', onclick: () => choose(0) }, 'Remove pager') : null));
   }
 
   function render() {
@@ -4765,12 +4745,6 @@
     // ({ uid } or { join }). Each resolves { ok, slip: { printed, what, retry } or null }.
     joins: () => loadJoins().map(j => ({ id: j.id, tables: j.tables.filter(t => typeof t === 'string' && t) })),
     mmMove, mmMerge, mmUnmerge, mergePreview,
-    // (Update Pack 8, A6) the Assign pager pop-up for another app's screen (a booking, a waitlist guest). A pager in use
-    // can be chosen there too (owner, 27 Nov 2026): that screen then asks, as the Counter does (pagerAsk). → the pop-up
-    // (its dimming and card) to put in that screen
-    pagerPicker({ current = 0, except = null, onPick, onClose } = {}) {
-      return pagerSheet({ current: cleanPager(current), inUse: pagersInUse(except), busyOk: true, choose: n => onPick?.(n), close: () => onClose?.() });
-    },
     pagerInUse: (n, exceptBooking = null) => pagersInUse(exceptBooking).has(cleanPager(n)),
     // (owner, 27 Nov 2026) the Counter's "Pager 7 is still with #1012" question for another app's screen: who has it (the
     // orders, bookings and waitlist guests, but `except`), then Same customer (onPick(true): they keep it too) or Handed

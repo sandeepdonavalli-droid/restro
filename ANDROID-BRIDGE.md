@@ -321,10 +321,10 @@ window.dispatchEvent(new CustomEvent('restro:pager-docked', { detail: { number: 
 ```
 
 Only then is the pager released from its orders: every order that has it is marked `pagerBackAt`, its Buzz button goes
-grey with the number kept on it, and the pager shows as free in Counter's Assign Pager. The mark syncs to the other
+grey with the number kept on it, and the pager shows as free in Pager Hub. The mark syncs to the other
 tablets. Opened again in Counter, the order shows no pager: whatever pager is on it when it is saved again is its
 pager, the same one handed back or another (then out with the customer, `pagerAt`), or none (then it keeps the old
-number, still back, for the record). A pager still out with another order, picked in Assign Pager or tapped on the NFC
+number, still back, for the record). A pager still out with another order, picked in Pager Hub or tapped on the NFC
 spot, asks first (Update Pack 3): **Same customer** (they kept it for this order too: both orders have it,
 `pagerShared` on the newer one, and docking it releases both) or **Handed back** (it moves to this order and is marked
 back from the other). A held order's pager is released when it is held. The question names the other order and how it
@@ -393,8 +393,8 @@ once; one in use asks first, "Pager 3 is with Order #1042 · move it to this ord
 keep it, `pagerShared`, as above; owner, 9 Dec 2026) or **Move to this order** (Handed back), with "Pager 3 moved to
 this order · Undo" for 2 seconds. Out of use and Missing pagers can't be picked, and one tapped on the NFC spot isn't
 taken anywhere (the Counter, the Bookings forms, pick mode; owner, 8 Dec 2026): "Pager 26 is missing · dock it first"
-or "Pager 29 is out of use · put it back in use in Pager Hub" (`RestroPagers.offText(n)`). The Counter's old Assign
-pager pop-up is left only for when Pager Hub can't open.
+or "Pager 29 is out of use · put it back in use in Pager Hub" (`RestroPagers.offText(n)`). Only Pager Hub picks a
+pager: the old Assign pager list (a placeholder) is gone (owner, 9 Dec 2026).
 
 **What is kept:** `restro.pagers.v1`, one record a pager, synced (SYNC.md): staff's Missing or Out of use mark and
 what happened to the pager. No battery levels yet: that needs the dock to report each pager's battery (Pack 11, H).
@@ -421,8 +421,8 @@ texts, they have to be registered on DLT and with Meta before they can go.
 
 **Pagers.** One pool of pagers for every app (A6): a pager given to a waitlist guest or a reservation is out until it
 is docked (`restro:pager-docked`, above), and giving it to an order or another guest takes it back from whoever had
-it. Every Assign pager button opens Pager Hub's pick mode (Update Pack 11, below; the Counter's Assign pager pop-up only
-when it can't open), and the pagers out with an order, a reservation or a waitlist guest show "In use" in it. A pager tapped on the NFC spot (`restro:pager-tapped`, above) while a New or
+it. Every pager button opens Pager Hub's pick mode (Update Pack 11, below), where the pagers out with an order, a
+reservation or a waitlist guest show In use. A pager tapped on the NFC spot (`restro:pager-tapped`, above) while a New or
 Edit reservation, or an Add or Edit waitlist, is on screen goes on it at once, with Undo. One someone else has, tapped
 or picked (owner, 27 Nov 2026), first asks the Counter's question, "Pager 7 is still with ‹first name›": Same customer (they
 keep it too: `pagerShared`) or Handed back (it comes back from the order, guest or booking that had it); the Counter
