@@ -744,7 +744,8 @@
         tile('Note', w.note ? el('b', { class: 'note' }, w.note) : el('b', { class: 'off dash' }, '—'))),
       btns);
   }
-  // The ring: the minutes waited against the quote, from the top round; black on time, orange from 5 minutes before it
+  // The ring: the minutes waited against the quote, from the top round; blue on time (owner, 9 Dec 2026), orange from 5
+  // minutes before it, grey once seated or removed
   function ring(waited, quote, tone) {
     const R = 63, C = 2 * Math.PI * R, part = Math.min(1, quote ? waited / quote : 1);
     const arc = part > 0 ? `<circle cx="71" cy="71" r="${R}" class="bl-arc" stroke-dasharray="${(part * C).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 71 71)"/>` : '';

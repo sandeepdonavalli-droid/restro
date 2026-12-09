@@ -318,7 +318,7 @@ def bookings_tokens():
     R('.bl-tile>b.off,.bl-tile>b.off em,.bl-tile>b.off .fi', ('color', '#A8A29E'))
     # the wait ring: the track and the arc as drawn (B01, B02); its number readable (drawn dark on dark)
     R('.bl-track', ('stroke', '#EEEAF2'))
-    R('.bl-arc', ('stroke', '#1C1917'))
+    R('.bl-arc', ('stroke', '#2F6FDE'))   # (owner, 9 Dec 2026: the on-time arc is the app's blue, not B01's near-black)
     R('.bl-ring small,.bl-ring.o small', ('color', '#6B6375'))
     R('.bl-ring.o .bl-arc', ('stroke', '#EA580C'))   # (the late ring's arc as in Light, its number orange, as drawn)
     R('.bl-bar.no', ('background', '#C42B1C'))

@@ -309,7 +309,7 @@ html[data-nav="bar"] .bk-form{bottom:calc(24 * var(--fu))}
 .bl-ring{position:absolute;left:0;top:0;width:calc(142 * var(--fu));height:calc(142 * var(--fu));display:flex;flex-direction:column;align-items:center;justify-content:center}
 .bl-ring svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:16}
 .bl-track{stroke:#EEEAF2}
-.bl-arc{stroke:#1C1917;stroke-linecap:round}
+.bl-arc{stroke:#2F6FDE;stroke-linecap:round}   /* (owner, 9 Dec 2026: blue while on time, the app's blue; orange and grey stay) */
 .bl-ring.o .bl-arc{stroke:#EA580C}
 .bl-ring.done .bl-arc{stroke:#A8A29E}
 .bl-ring b{position:relative;margin-top:calc(3 * var(--fu));font-size:calc(44 * var(--fu));font-weight:800;line-height:1;color:#1C1917;font-variant-numeric:tabular-nums}
