@@ -1404,7 +1404,8 @@ Printers › This device: its own, its job including bills and receipts), black 
 them. Return `true` (or nothing) once printed; `false`, or throwing, keeps them not printed and says "Table 7 didn’t
 print · check the receipt printer". Without it the browser's printing opens, one 72 mm card a page.
 
-Each card is `{ kind, restaurant, heading, qr, mark, title, lines, note, linkLabel, link, url }`, printed in this order:
+Each card is `{ kind, accent, restaurant, heading, qr, mark, title, lines, note, linkLabel, link, url }`, printed in this
+order (`accent` is the card's colour on screen, for the colour PDF below; the receipt printer prints black only):
 - `restaurant`: the restaurant's name, large and bold.
 - `heading`: "Scan · Order · Pay", or "Scan to see our menu".
 - `qr`: `{ size, rows, tile }`.
@@ -1618,7 +1619,12 @@ PDF and sends it with the backend's own email and WhatsApp service: no keys on t
   region's language"), else from the business address (a state or city named in it, `regionLanguage()` in
   `prefs.js`); none when none tells, and when it is Hindi, Hindi shows once.
   Nothing is stored: the choice goes with the job.
-- `cards`: as for printing, above. The PDF draws them in colour, as the screens' preview does.
+- `cards`: as for printing, above. The PDF draws them in colour, as the screens' preview does: each card in its
+  `accent` (Table QRs `#9A6B1F`, Takeaway `#2E7D4F`, Menu `#8E1E3C`, events `#0F766E`), the QR's dark squares and its
+  number tile in that colour on white.
+- **HD, print-ready:** the QR is drawn from `qr.rows` as vector squares and every word as text (never a picture of the
+  screen), so it stays sharp at any size; at the exact print sizes (A6 card 105 × 148 mm, sticker 100 × 100 mm, A4 with
+  4 cards), with any picture at 300 dpi or more.
 
 Return `true` (or nothing) once the cloud has it: the page marks them sent and says "Table 7 sent to email ‹masked›".
 `false`, or throwing, says "Table 7 not sent · try again". Without the method: "Sending starts with the RESTRO Android

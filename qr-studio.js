@@ -2330,7 +2330,7 @@
   }
   function printCard(r) {
     const k = KINDS[r.kind], name = freshName(r), title = r.kind === 'table' ? tableLabel(name) : k.title, mark = r.kind === 'table' ? name : null;
-    return { kind: r.kind, restaurant: window.RestroRestaurantName?.value || '', heading: k.heading, title, mark, lines: [...k.lines], note: k.note || null,
+    return { kind: r.kind, accent: k.accent, restaurant: window.RestroRestaurantName?.value || '', heading: k.heading, title, mark, lines: [...k.lines], note: k.note || null,
       linkLabel: 'QR not scanning? Type this link', link: linkOf(r), url: urlOf(r), qr: qrOfCard(urlOf(r), mark) };
   }
   function printQrs(list) {
@@ -2351,7 +2351,7 @@
   // each event table's (its number on the QR, the event's name and dates under it); one: only that event table's
   function eventPrintCards(e, one = null) {
     const restaurant = window.RestroRestaurantName?.value || '', linkLabel = 'QR not scanning? Type this link';
-    const card = (path, title, mark, heading, lines) => ({ kind: 'event', restaurant, heading, title, mark, lines, note: null, linkLabel, link: `${HOST}/${path}`, url: `https://${HOST}/${path}`, qr: qrOfCard(`https://${HOST}/${path}`, mark) });
+    const card = (path, title, mark, heading, lines) => ({ kind: 'event', accent: KINDS.event.accent, restaurant, heading, title, mark, lines, note: null, linkLabel, link: `${HOST}/${path}`, url: `https://${HOST}/${path}`, qr: qrOfCard(`https://${HOST}/${path}`, mark) });
     if (e.qrs === 'tables') { const w = tableWords(e); return (one ? [one] : eventTables(e)).map(t => card(t.path, eventTableLabel(t), tableMark(t), w.heading, [w.date, w.text])); }
     const mode = MODES[e.mode] || MODES.both;
     return e.path ? [card(e.path, e.name, null, mode.heading, [datesText(e), mode.line])] : [];
