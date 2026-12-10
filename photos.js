@@ -7,8 +7,9 @@
 //   cloud sign-in, the one sync uses ('restro.cloud.v1': its address, the restaurant and this device's token, on this
 //   device only; RestroSync.configureCloud). The photo service answers at the cloud's address, or at its own when the
 //   sign-in gives one (photos).
-// - Everyone adds photos: no access levels; the owner defines them once the whole software is built (owner, 9 Dec
-//   2026). Who added each photo is kept with it (R9.1): the person signed in, else this device.
+// - Everyone adds photos: no new access levels; the owner defines them once the whole software is built (owner, 9 Dec
+//   2026; the ones already live, such as Staff for the owner only, stay as they are). Who added each photo is kept with
+//   it (R9.1): the person signed in, else this device.
 // - A batch: a phone QR's session (one-time, 10 minutes: R3) or this tablet's camera / gallery; each photo shows its
 //   check as it goes (waiting, checking, added, failed with a plain reason: R10).
 // - Each dish's photo, picked from the Gallery, is shared by every tablet ('restro.menuPhotos.v1', SYNC.md): its addresses

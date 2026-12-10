@@ -1757,8 +1757,9 @@
   // - QS10 Add photos to your Gallery: the phone's QR (works once, 10 minutes, closed with the sheet: R3), Device camera,
   //   Device gallery;
   // - QS12 Dish photos: every dish of the menu with its photo, Change / + Add photo, No photo (n), + Add photos to Gallery.
-  // Everyone adds and picks photos: no access levels; the owner defines them once the whole software is built (owner,
-  // 9 Dec 2026). Picked photos are the server's rebuilt ones, by their addresses (R8.3).
+  // Everyone adds and picks photos: no new access levels; the owner defines them once the whole software is built
+  // (owner, 9 Dec 2026; the ones already live stay as they are). Picked photos are the server's rebuilt ones, by their
+  // addresses (R8.3).
   const PH = () => window.RestroPhotos;
   const ADDED_NOW = 15 * MIN, RECENT = 7 * DAY;
   const phUrl = u => PH()?.photoUrl?.(u) || photoUrl(u);
