@@ -27,7 +27,7 @@ number (`RestroSync.takeBillNumber()`, Bill numbers below).
 | Bookings (Update Pack 8): the reservations (`restro.bookings.v1`, the collection `bookings`) and the waitlist (`restro.waitlist.v1`, `waitlist`); the messages and buzzes each one had (`msgs`) are all kept from every tablet, merged by kind and time. A party seated with no order yet holds its tables until an order is on them (`orderUid`) or the order is deleted before it was saved (`freedAt`; owner, 27 Nov 2026); a pager kept for the same customer (`pagerShared`). Free tables merged on the Floor before anyone sits there (`restro.floor.joins.v1`, `joins`: `{ id, tables, at, by }`, the bill on the first table; Update Pack 8, E1), until an order is saved on them (the order keeps them, `joined`) or they are unmerged | The Help bell requests from the tables' QRs (`restro.requests.v1`, kept 3 hours): each tablet gets them from the cloud, as they come (ANDROID-BRIDGE.md, Bookings and the Floor) |
 | The floor plan set in Floor › Edit layout (`restro.floorPlan.v1`; Update Pack 9, B): the areas in their order, their pages and their tables, with the earlier names of tables renamed or deleted. A layout being edited is not shared (`restro.floorEdit.draft.v1` stays on its tablet) until Save layout; which tablet is editing it is (`restro.floorEdit.lock.v1`: one at a time, let go after 10 minutes with no touches), and so is the activity log of every layout saved (`restro.floorLog.v1`, the collection `floorLog`: who, when, on which tablet, what changed) | |
 | Pager Hub's pagers (`restro.pagers.v1`, the collection `pagers`; Update Pack 11): one record a pager (`pager-12`), with staff's mark (Missing or Out of use: `status`, when, by whom, and who a missing pager was with: `was`) and what happened to it (`log`: every buzz from any app, Notify sent from Pager Hub, marked missing or broken, back in use, freed, docked), kept from every tablet, merged by kind and time. Who has a pager comes from the orders and the bookings themselves (`pager`, `pagerAt`, `pagerBackAt`); the dock's size and connection come from the main system's Android app (`pager.dock`, ANDROID-BRIDGE.md) and aren't stored | |
-| Each dish's photo, picked from the Gallery (`restro.menuPhotos.v1`; Update Pack 5, G): only its addresses on the photo server (the 800 and square sizes), with who set it and when. The photos themselves are on the photo server: the Gallery is read from there by each tablet, never synced (`photos.js`; Photos below) | The photo server's address and this tablet's sign-in to it (`restro.photos.v1`) |
+| Each dish's photo, picked from the Gallery (`restro.menuPhotos.v1`; Update Pack 5, G): only its addresses on the photo server (the 800 and square sizes), with who set it and when. The photos themselves are on the photo server: the Gallery is read from there by each device, never synced (`photos.js`; Photos below) | — (each device reaches the photo server with the restaurant's cloud sign-in, `restro.cloud.v1`; nothing of its own) |
 | The Orders display and the Counter's look (`restro.ordersLook.shared.v1`, `restro.counterLook.shared.v1`): branch-wide since Update Pack 4, so one for every tablet. A tablet's own value from before (`restro.ordersLook.v1`, `restro.counterLook.v1`, Use on · This tablet only) becomes the restaurant's once, when it is newer, and is then removed | |
 | QR Studio's QRs (`restro.qr.v1`) and QR ordering paused, turned off or kept open late by hand (`restro.qrOrdering.v1`; Update Pack 5); its events with their QRs and menus (`restro.events.v1`, the collection `events`; Update Pack 6; since Update Pack 9, D, an event's tables can be Floor tables: `tablesFrom: 'floor'`, each table's `floor` id, and `own` for one keeping its Table QR), and each event's dishes turned off with Availability (`soldOut`, Update Pack 7: one entry per dish, so two tablets switching different dishes keep both); Menu design's template, accent colour and logo photo (`restro.menuDesign.v1`, Update Pack 7, B); Menu by area, the menu categories each area's table QRs show guests (`restro.menuByArea.v1`, Update Pack 9, C) | The QR scans the cloud reports (`restro.qrScans.v1`): each tablet gets them from the cloud. QR ordering or an event paused by itself: each tablet works it out from the path its Android app sends (ANDROID-BRIDGE.md) |
 
@@ -291,8 +291,9 @@ the kitchen always gets it. The number is kept on the KOT (`no`, in the order's 
 - **The main system:** turn on Settings › Devices › Main system. It makes a 6-character pairing code. The code
   uses only letters and digits that can't be confused with each other: no I, L, O, 0 or 1.
 - **Other tablets:** enter the code once, in Settings › Devices.
-- **The cloud:** after the restaurant signs in, call `RestroSync.configureCloud({ endpoint, restaurantId, token })`.
-  The sign-in screen comes with the cloud.
+- **The cloud:** after the restaurant signs in, call `RestroSync.configureCloud({ endpoint, restaurantId, token, photos })`.
+  The sign-in screen comes with the cloud. `photos` is the photo server's address, from the cloud's answer to the
+  sign-in, and only when it is not the cloud's own address; the same token reaches it (Photos below).
 
 The first time a device gets a server:
 - It offers the server everything it has, once, made on its own versions. Where the server already has another
@@ -431,8 +432,11 @@ for a day as the POS keeps one (`rec` in `restro.cp.orders.v1`).
 
 The photos are not part of sync. Every photo goes through our photo server first (`server/photos`, its README and the
 rules R1–R11 of Pack 5's `02_PHOTO-UPLOAD-SECURITY-SPEC.md`): checked, rebuilt clean, and kept there in its own Gallery
-for each restaurant. A tablet signs in to it once (Settings › Devices › Photos, with a sign-in code from us), and keeps
-the address and its token on the tablet only (`restro.photos.v1`, separate from the cloud's `restro.cloud.v1`).
+for each restaurant. There is no sign-in for photos (owner, 9 Dec 2026): every device of the restaurant reaches its
+Gallery with the restaurant's cloud sign-in, the one sync uses (`restro.cloud.v1`), so nothing is set up on any device.
+When a device signs in to the restaurant, the cloud gives it its token and registers the same token with the photo
+server (`POST <photo server>/v1/internal/devices`, server to server, with the cloud's key; never from a tablet). A
+device signed out of the restaurant is signed out of the photos too (`DELETE` the same).
 
 What is shared is only where a photo is: a dish's photo address (`restro.menuPhotos.v1`), the logo photo's
 (`restro.menuDesign.v1`, `logo`) and an event's own photos (`restro.events.v1`). Each is an address on the photo
@@ -440,9 +444,9 @@ server's image address, which serves only the rebuilt photos.
 
 The photo server's API, for the tablet (`photos.js`):
 
-- Base `<photo server>/v1/restaurants/<restaurantId>`, with `Authorization: Bearer <token>`, `X-Restro-Device: <device id>`
-  and `X-Restro-Protocol: 1`, as the cloud's.
-- `POST <photo server>/v1/sign-in` `{ code, device }` → `{ restaurantId, token }` (a code works once).
+- Base `<photo server>/v1/restaurants/<restaurantId>`, with the cloud's `Authorization: Bearer <token>`,
+  `X-Restro-Device: <device id>` and `X-Restro-Protocol: 1`. `<photo server>` is `restro.cloud.v1`'s `photos`, or its
+  `endpoint` when the photos are on the cloud's own address.
 - `GET /photos` → the Gallery: `{ photos: [{ id, addedAt, by, w, h, urls: { 1600, 800, 400, sq800, sq400, banner: { webp, jpg } } }] }`.
 - `POST /photos/batches` `{ user: { id, name, role }, via: 'phone' | 'device' }` → a batch; owner or manager only (R2);
   a phone batch also gets its one-time link for the QR (10 minutes, R3).
@@ -453,8 +457,8 @@ The photo server's API, for the tablet (`photos.js`):
 
 - Nothing synced is part of the code or the website. It lives on the tablets, and later in the cloud.
 - The pairing code and the cloud token stay on the device (`restro.sync.pair.v1`, `restro.cloud.v1`), never in the
-  repository. So do the photo server's address and token (`restro.photos.v1`); the photo server's own keys stay on that
-  server (`server/photos/.env`, never in the repository).
+  repository. The photos use the same token; the photo server's own keys, and the cloud's key that registers devices
+  with it, stay on the servers (`server/photos/.env`, never in the repository).
 - Local messages are sealed with the pairing code's key. The Android side should also use the encrypted connections
   that Nearby Connections provides.
 - A 6-character code stops casual joining. It won't stop someone who records the network traffic and spends days

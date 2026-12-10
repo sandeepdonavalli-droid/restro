@@ -23,6 +23,7 @@ class Settings:
         self.scanner = env.get('RESTRO_SCANNER', 'clamd')                # clamd (test: the tests only)
         self.alert_webhook = env.get('RESTRO_ALERT_WEBHOOK', '')         # where alerts go (R9.2), a URL; optional
         self.sandbox_wait = float(env.get('RESTRO_SANDBOX_WAIT', '60'))  # seconds to wait for the sandbox's answer
+        self.internal_key = env.get('RESTRO_INTERNAL_KEY', '')            # the cloud's key to register devices (never a tablet's)
         self.check()
 
     def check(self):
@@ -37,3 +38,5 @@ class Settings:
             raise SettingsError('RESTRO_CONTENT_SAFETY must be rekognition or azure (R6.5)')
         if self.scanner != 'clamd':
             raise SettingsError('RESTRO_SCANNER must be clamd (R6.3)')
+        if len(self.internal_key) < 32:
+            raise SettingsError('RESTRO_INTERNAL_KEY must be set: 32 or more random characters, the same as the cloud\'s')

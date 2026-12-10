@@ -1,6 +1,6 @@
 """The photo server's records: restaurants and their devices, the batches (a phone QR's session or a device's upload),
 each uploaded file's progress, the rebuilt photos, and the log (R7.6, R9.1). SQLite, one file under RESTRO_DATA.
-Device tokens, sign-in codes and phone links are kept only as SHA-256 hashes."""
+Device tokens and phone links are kept only as SHA-256 hashes."""
 import hashlib
 import json
 import os
@@ -13,8 +13,6 @@ CREATE TABLE IF NOT EXISTS restaurants (id TEXT PRIMARY KEY, name TEXT NOT NULL,
   blocked_at INTEGER, blocked_why TEXT);
 CREATE TABLE IF NOT EXISTS devices (token_hash TEXT PRIMARY KEY, restaurant TEXT NOT NULL, device TEXT NOT NULL,
   created INTEGER NOT NULL, revoked_at INTEGER);
-CREATE TABLE IF NOT EXISTS sign_in_codes (code_hash TEXT PRIMARY KEY, restaurant TEXT NOT NULL, expires INTEGER NOT NULL,
-  used_at INTEGER);
 CREATE TABLE IF NOT EXISTS batches (id TEXT PRIMARY KEY, restaurant TEXT NOT NULL, via TEXT NOT NULL,
   user_id TEXT NOT NULL, user_name TEXT NOT NULL, user_role TEXT NOT NULL, device TEXT NOT NULL,
   created INTEGER NOT NULL, expires INTEGER NOT NULL, closed_at INTEGER,
@@ -72,22 +70,14 @@ class DB:
     def add_restaurant(self, rid, name):
         self.run('INSERT INTO restaurants (id, name, created) VALUES (?, ?, ?)', (rid, name, now_ms()))
 
-    def add_sign_in_code(self, rid, code, hours=24):
-        self.run('INSERT INTO sign_in_codes (code_hash, restaurant, expires) VALUES (?, ?, ?)',
-                 (sha(code), rid, now_ms() + hours * 3600_000))
-
-    def use_sign_in_code(self, code):
-        """A sign-in code works once, before it expires: its restaurant, or None."""
-        with self.lock:
-            row = self.one('SELECT * FROM sign_in_codes WHERE code_hash = ?', (sha(code),))
-            if not row or row['used_at'] or row['expires'] < now_ms():
-                return None
-            self.run('UPDATE sign_in_codes SET used_at = ? WHERE code_hash = ?', (now_ms(), row['code_hash']))
-            return row['restaurant']
-
     def add_device(self, rid, device, token):
-        self.run('INSERT INTO devices (token_hash, restaurant, device, created) VALUES (?, ?, ?, ?)',
-                 (sha(token), rid, device, now_ms()))
+        """A device of the restaurant, with the token the cloud gave it at the restaurant's sign-in (one sign-in for
+        everything: the tablet reaches the Gallery with its cloud token). The same device again replaces its token."""
+        with self.lock:
+            self.run('UPDATE devices SET revoked_at = ? WHERE restaurant = ? AND device = ? AND revoked_at IS NULL',
+                     (now_ms(), rid, device))
+            self.run('INSERT OR REPLACE INTO devices (token_hash, restaurant, device, created) VALUES (?, ?, ?, ?)',
+                     (sha(token), rid, device, now_ms()))
 
     def device_of(self, token):
         return self.one('SELECT * FROM devices WHERE token_hash = ? AND revoked_at IS NULL', (sha(token),))

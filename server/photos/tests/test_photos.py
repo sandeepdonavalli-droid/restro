@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix='restro-photos-')
 ENV = {'RESTRO_TEST': '1', 'RESTRO_SCANNER': 'test', 'RESTRO_CONTENT_SAFETY': 'test', 'RESTRO_DATA': f'{TMP}/data',
        'RESTRO_QUARANTINE': f'{TMP}/quarantine', 'RESTRO_PHOTOS': f'{TMP}/photos', 'RESTRO_APP_BASE': 'http://testserver',
-       'RESTRO_IMAGE_BASE': 'http://img.test', 'RESTRO_SANDBOX_WAIT': '60'}
+       'RESTRO_IMAGE_BASE': 'http://img.test', 'RESTRO_SANDBOX_WAIT': '60', 'RESTRO_INTERNAL_KEY': os.urandom(24).hex()}
 os.environ.update(ENV)
 sys.path.insert(0, os.path.join(HERE, '..', 'api'))
 sys.path.insert(0, os.path.join(HERE, '..', 'sandbox'))
@@ -96,12 +96,12 @@ class Base(unittest.TestCase):
 
     @classmethod
     def restaurant(cls, name):
-        rid = 'r' + os.urandom(6).hex()
-        DB.add_restaurant(rid, name)
-        DB.add_sign_in_code(rid, ('CODE-' + rid).upper())
-        r = cls.c.post('/v1/sign-in', json={'code': ('CODE-' + rid).upper(), 'device': 'tablet-1'})
-        assert r.status_code == 200, r.text
-        return rid, r.json()['token']
+        """A restaurant and its tablet, as the cloud registers them when the tablet signs in to the restaurant."""
+        rid, token = 'r' + os.urandom(6).hex(), os.urandom(24).hex()
+        r = cls.c.post('/v1/internal/devices', json={'restaurantId': rid, 'name': name, 'device': 'tablet-1', 'token': token},
+                       headers={'X-Restro-Internal': ENV['RESTRO_INTERNAL_KEY']})
+        assert r.status_code == 201, r.text
+        return rid, token
 
     def h(self, token=None, device='tablet-1'):
         return {'Authorization': f'Bearer {token or self.token}', 'X-Restro-Device': device}
@@ -263,12 +263,20 @@ class Who(Base):
         b = self.batch().json()
         self.assertEqual(self.c.get(f'/v1/restaurants/{rid2}/photos/batches/{b["id"]}', headers=self.h(token2)).status_code, 404)
 
-    def test_sign_in_code_works_once(self):
-        rid = 'r' + os.urandom(6).hex()
-        DB.add_restaurant(rid, 'Once kitchen')
-        DB.add_sign_in_code(rid, 'ONCE-CODE')
-        self.assertEqual(self.c.post('/v1/sign-in', json={'code': 'ONCE-CODE', 'device': 't'}).status_code, 200)
-        self.assertEqual(self.c.post('/v1/sign-in', json={'code': 'ONCE-CODE', 'device': 't'}).status_code, 401)
+    def test_devices_come_from_the_cloud_only(self):
+        # (no sign-in of its own: only the cloud's key registers a device; a wrong or missing key is "not found")
+        body = {'restaurantId': 'r' + os.urandom(6).hex(), 'device': 't', 'token': os.urandom(24).hex()}
+        self.assertEqual(self.c.post('/v1/internal/devices', json=body).status_code, 404)
+        self.assertEqual(self.c.post('/v1/internal/devices', json=body, headers={'X-Restro-Internal': 'wrong'}).status_code, 404)
+        self.assertEqual(self.c.post('/v1/sign-in', json={'code': 'ABCDE-23456', 'device': 't'}).status_code in (404, 405), True)
+        ok = self.c.post('/v1/internal/devices', json=body, headers={'X-Restro-Internal': ENV['RESTRO_INTERNAL_KEY']})
+        self.assertEqual(ok.status_code, 201)
+        self.assertEqual(self.c.get(f'/v1/restaurants/{body["restaurantId"]}/photos', headers=self.h(body['token'], 't')).status_code, 200)
+        # (the device signed out of the restaurant: its token stops working)
+        out = self.c.request('DELETE', '/v1/internal/devices', json={'restaurantId': body['restaurantId'], 'device': 't'},
+                             headers={'X-Restro-Internal': ENV['RESTRO_INTERNAL_KEY']})
+        self.assertEqual(out.status_code, 200)
+        self.assertEqual(self.c.get(f'/v1/restaurants/{body["restaurantId"]}/photos', headers=self.h(body['token'], 't')).status_code, 404)
 
 
 class PhoneLink(Base):
@@ -359,10 +367,11 @@ class Server(unittest.TestCase):
     def test_fail_closed_settings(self):
         from restro_photos.config import Settings, SettingsError
         good = {'RESTRO_APP_BASE': 'https://api.example.com', 'RESTRO_IMAGE_BASE': 'https://img.example.com',
-                'RESTRO_CONTENT_SAFETY': 'rekognition', 'RESTRO_SCANNER': 'clamd'}
+                'RESTRO_CONTENT_SAFETY': 'rekognition', 'RESTRO_SCANNER': 'clamd', 'RESTRO_INTERNAL_KEY': 'k' * 40}
         Settings(good)
         for bad in ({'RESTRO_APP_BASE': 'http://api.example.com'}, {'RESTRO_IMAGE_BASE': 'https://api.example.com'},
-                    {'RESTRO_CONTENT_SAFETY': ''}, {'RESTRO_CONTENT_SAFETY': 'test'}, {'RESTRO_SCANNER': 'test'}):
+                    {'RESTRO_CONTENT_SAFETY': ''}, {'RESTRO_CONTENT_SAFETY': 'test'}, {'RESTRO_SCANNER': 'test'},
+                    {'RESTRO_INTERNAL_KEY': ''}, {'RESTRO_INTERNAL_KEY': 'short'}):
             with self.subTest(bad=bad), self.assertRaises(SettingsError):
                 Settings({**good, **bad})
 

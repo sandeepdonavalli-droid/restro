@@ -1056,10 +1056,11 @@
       pair = { code: `${clean.slice(0, 3)}-${clean.slice(3)}` }; save(PAIR, pair);
       join(); Local.start(); emitStatus(); return true;
     },
-    // Once the restaurant signs in to the cloud: { endpoint, restaurantId, token }
+    // Once the restaurant signs in to the cloud: { endpoint, restaurantId, token, photos? } (photos: the photo service's
+    // own address, when it isn't the cloud's; photos.js reaches the Gallery with the same sign-in)
     configureCloud(cfg) {
       if (isObj(cfg) && typeof cfg.endpoint === 'string' && typeof cfg.restaurantId === 'string' && typeof cfg.token === 'string') {
-        save(CLOUD, { endpoint: cfg.endpoint, restaurantId: cfg.restaurantId, token: cfg.token });
+        save(CLOUD, { endpoint: cfg.endpoint, restaurantId: cfg.restaurantId, token: cfg.token, ...(typeof cfg.photos === 'string' && cfg.photos ? { photos: cfg.photos } : {}) });
         join(); Cloud.sync(); Cloud.connectLive(); Local.watchHub();
       } else { try { localStorage.removeItem(CLOUD); } catch {} }
       emitStatus();

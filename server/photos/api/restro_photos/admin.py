@@ -1,25 +1,20 @@
-"""Our team's commands on the server (never on a tablet):
+"""Our team's commands on the server (never on a tablet). Devices normally come from the cloud: when a device signs in to
+the restaurant, the cloud registers its token here (POST /v1/internal/devices); add-device does the same by hand, for
+tests before the cloud is there.
 
-  python3 -m restro_photos.admin create-restaurant "‹name›"   a restaurant, and a sign-in code for its first tablet
-  python3 -m restro_photos.admin sign-in-code ‹restaurant›     another tablet's sign-in code (works once, for 24 hours)
+  python3 -m restro_photos.admin add-device ‹restaurant id› ‹device› ["‹name›"]   a device's token (the restaurant made if new)
   python3 -m restro_photos.admin blocked                       restaurants whose uploads are blocked (R9.3)
   python3 -m restro_photos.admin unblock ‹restaurant›          unblock by hand, after looking at its log
   python3 -m restro_photos.admin log ‹restaurant› [‹n›]        its last uploads: who, when, result, why
   python3 -m restro_photos.admin revoke ‹restaurant› [‹device›]  sign out its devices (or one)
 """
 import json
+import re
 import secrets
 import sys
 
 from .config import Settings
 from .db import DB
-
-CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'   # (none that read alike: I L O 0 1)
-
-
-def code():
-    c = ''.join(secrets.choice(CHARS) for _ in range(10))
-    return f'{c[:5]}-{c[5:]}'
 
 
 def main(args):
@@ -29,16 +24,13 @@ def main(args):
         print(__doc__)
         return 1
     cmd, rest = args[0], args[1:]
-    if cmd == 'create-restaurant' and rest:
-        rid = 'r' + secrets.token_hex(8)
-        db.add_restaurant(rid, rest[0].strip()[:80])
-        c = code()
-        db.add_sign_in_code(rid, c)
-        print(json.dumps({'restaurantId': rid, 'signInCode': c}))
-    elif cmd == 'sign-in-code' and rest and db.restaurant(rest[0]):
-        c = code()
-        db.add_sign_in_code(rest[0], c)
-        print(json.dumps({'restaurantId': rest[0], 'signInCode': c}))
+    if cmd == 'add-device' and len(rest) >= 2 and re.fullmatch(r'[A-Za-z0-9_-]{1,80}', rest[0]):
+        rid, dev = rest[0], rest[1].strip()[:80]
+        if not db.restaurant(rid):
+            db.add_restaurant(rid, (rest[2] if len(rest) > 2 else rid).strip()[:80])
+        token = secrets.token_urlsafe(32)
+        db.add_device(rid, dev, token)
+        print(json.dumps({'restaurantId': rid, 'device': dev, 'token': token}))
     elif cmd == 'blocked':
         for r in db.q('SELECT id, name, blocked_at, blocked_why FROM restaurants WHERE blocked_at IS NOT NULL'):
             print(json.dumps(r))

@@ -1685,9 +1685,9 @@
   const phUrl = u => PH()?.photoUrl?.(u) || photoUrl(u);
   const bgOf = u => (phUrl(u) ? `background-image:url("${phUrl(u)}")` : null);
   // R10: a photo that wasn't used shows one of four plain reasons (the server's words, written as in the designs); the
-  // tablet's own "couldn't be reached" stays as it is; anything else is the plainest one
+  // tablet's own "Photos couldn't be reached" stays as it is; anything else is the plainest one
   const PHOTO_REASONS = { 'Not a photo file': 'Not a photo file', 'Too large': 'Too large', "Photo couldn't be read": 'Photo couldn’t be read', "This photo can't be used": 'This photo can’t be used' };
-  const reasonText = r => { const k = String(r || '').replace(/’/g, "'"); return PHOTO_REASONS[k] || (k.startsWith('The photo server') ? String(r) : 'This photo can’t be used'); };
+  const reasonText = r => { const k = String(r || '').replace(/’/g, "'"); return PHOTO_REASONS[k] || (k.startsWith('Photos couldn') ? String(r) : 'This photo can’t be used'); };
   // the batch on its way, as the server checks it: { via: 'phone' | 'device', id, files, counts, state, sent, total, hidden, stop }
   let up = null;
   const upFiles = () => (up ? up.files : []);
@@ -1727,7 +1727,7 @@
   // QS10: the sheet; a phone link starts as it opens (R3: works once, 10 minutes)
   function openAdd(back = null) {
     if (!canAddPhotos()) return;
-    if (!PH()?.ready()) { toast('Set up the photo server first: Settings › Devices › Photos', null, null); return; }
+    if (!PH()?.ready()) { toast('Photos need the restaurant’s cloud connection', null, null); return; }
     pop = { kind: 'addphotos', back, phone: null, err: null };
     render();
     const mine = pop;
@@ -1741,7 +1741,7 @@
   // Device camera / Device gallery: this tablet's own photos (the RESTRO Android app's camera and photo picker)
   function pickDevice(camera) {
     if (!canAddPhotos()) return;
-    if (!PH()?.ready()) { toast('Set up the photo server first: Settings › Devices › Photos', null, null); return; }
+    if (!PH()?.ready()) { toast('Photos need the restaurant’s cloud connection', null, null); return; }
     const input = el('input', camera ? { type: 'file', accept: 'image/*', capture: 'environment' } : { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/heic,image/heif', multiple: true });
     input.addEventListener('change', async () => {
       const files = [...(input.files || [])].slice(0, 50); if (!files.length) return;
@@ -1797,7 +1797,7 @@
         : f.state === 'checking' ? [el('i', { class: 'qph-spin', 'aria-hidden': 'true' }), el('b', {}, 'Checking…')] : el('b', {}, 'Waiting…'));
     const fresh = all.filter(p => mineAdded.has(p.id)), rest = show.filter(p => !mineAdded.has(p.id));
     const tiles = pop.tab === 'all' && going ? [...fresh.map(tile), ...pending.map(waitTile), ...rest.map(tile)] : show.map(tile);
-    const empty = !signed ? 'Your Gallery is on the photo server. Sign in to it once in Settings › Devices › Photos.'
+    const empty = !signed ? 'Photos come with the restaurant’s cloud connection.'
       : pop.err ? pop.err : !tiles.length ? (pop.tab === 'all' ? (adder ? 'No photos yet. Add photos from your phone or this device.' : 'No photos yet.') : 'None here yet.') : null;
     const grid = el('div', { class: 'qph-scroll', onscroll: e => { if (pop) pop.scroll = e.target.scrollTop; } }, empty ? el('p', { class: 'qph-empty' }, empty) : el('div', { class: 'qph-grid' }, tiles));
     let foot;

@@ -3,8 +3,10 @@
 // the photo server (server/photos), never on the tablet. Every photo reaches it one way only: the owner's phone by the
 // QR, or this tablet's camera or gallery; the server checks it and keeps only a new photo rebuilt from its pixels, and the
 // tablet only ever shows those (R8.3).
-// - Signing in (Settings › Devices › Photos): the server's address and a sign-in code from our team, once on each
-//   tablet. The address, the restaurant and this tablet's token stay on this tablet only ('restro.photos.v1').
+// - No sign-in of its own (owner, 9 Dec 2026): every device of the restaurant reaches the Gallery through the restaurant's
+//   cloud sign-in, the one sync uses ('restro.cloud.v1': its address, the restaurant and this device's token, on this
+//   device only; RestroSync.configureCloud). The photo service answers at the cloud's address, or at its own when the
+//   sign-in gives one (photos).
 // - Only the owner or a manager, signed in with their PIN, adds photos (R2); everyone else never sees Add photos.
 // - A batch: a phone QR's session (one-time, 10 minutes: R3) or this tablet's camera / gallery; each photo shows its
 //   check as it goes (waiting, checking, added, failed with a plain reason: R10).
@@ -12,7 +14,7 @@
 //   on the photo server. The menu's dishes carry it (RestroMenu …items[].photo), for QR Studio and the customers' menu.
 // RestroPhotos: the calls; QR Studio draws the screens (QS9–QS13, EV5, EV6).
 (() => {
-  const CONFIG = 'restro.photos.v1', DISHES = 'restro.menuPhotos.v1';
+  const CLOUD = 'restro.cloud.v1', DISHES = 'restro.menuPhotos.v1';
   const ADDERS = ['owner', 'manager'];
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -23,21 +25,24 @@
   const allowedBase = u => typeof u === 'string' && (/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(u) || (devHost && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(u)));
   const photoUrl = u => https(u) || (devHost && typeof u === 'string' && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/[0-9a-f]{32}-[a-z0-9]+\.(webp|jpg)$/i.test(u) ? u : null);
 
+  // (the restaurant's cloud sign-in: { endpoint, restaurantId, token, photos? })
   function config() {
-    const c = load(CONFIG, null);
-    return isObj(c) && allowedBase(c.endpoint) && typeof c.restaurantId === 'string' && typeof c.token === 'string' ? c : null;
+    const c = load(CLOUD, null);
+    if (!isObj(c) || typeof c.restaurantId !== 'string' || typeof c.token !== 'string') return null;
+    const endpoint = String(c.photos || c.endpoint || '').replace(/\/+$/, '');
+    return allowedBase(endpoint) ? { endpoint, restaurantId: c.restaurantId, token: c.token } : null;
   }
   const deviceId = () => window.RestroSync?.device?.id || 'tablet';
   const me = () => window.RestroStaff?.current || null;
   const canAdd = () => ADDERS.includes(me()?.role);
 
   class PhotoError extends Error { constructor(text, status = 0) { super(text); this.status = status; } }
-  const WORDS = { 401: 'Sign in to the photo server again (Settings › Devices).', 403: 'Only the owner or a manager can add photos.',
-    404: 'Sign in to the photo server again (Settings › Devices).', 409: 'An upload takes 50 photos at most.', 410: 'This upload has ended.',
+  const WORDS = { 401: 'Photos need the restaurant’s cloud connection.', 403: 'Only the owner or a manager can add photos.',
+    404: 'Photos need the restaurant’s cloud connection.', 409: 'An upload takes 50 photos at most.', 410: 'This upload has ended.',
     413: 'Too large', 423: 'Adding photos is paused for this restaurant. Please contact us.', 429: 'Too many uploads this hour. Try again later.' };
 
   async function call(method, path, body, raw = false, wait = 30000) {
-    const c = config(); if (!c) throw new PhotoError('Set up the photo server first: Settings › Devices › Photos.');
+    const c = config(); if (!c) throw new PhotoError('Photos need the restaurant’s cloud connection.');
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), wait);
     try {
       const headers = { Authorization: `Bearer ${c.token}`, 'X-Restro-Device': deviceId(), 'X-Restro-Protocol': '1' };
@@ -45,32 +50,13 @@
       const res = await fetch(`${c.endpoint}/v1/restaurants/${encodeURIComponent(c.restaurantId)}${path}`,
         { method, headers, body: body === undefined ? undefined : raw ? body : JSON.stringify(body), signal: stop.signal, credentials: 'omit' });
       const answer = await res.json().catch(() => ({}));
-      if (!res.ok) throw new PhotoError(WORDS[res.status] || answer.error || 'The photo server couldn’t be reached.', res.status);
+      if (!res.ok) throw new PhotoError(WORDS[res.status] || answer.error || 'Photos couldn’t be reached.', res.status);
       return answer;
     } catch (e) {
       if (e instanceof PhotoError) throw e;
-      throw new PhotoError('The photo server couldn’t be reached. Check the internet.');
+      throw new PhotoError('Photos couldn’t be reached. Check the internet.');
     } finally { clearTimeout(timer); }
   }
-
-  // ---------- signing in (Settings › Devices › Photos) ----------
-  async function signIn(endpoint, code) {
-    endpoint = String(endpoint || '').trim().replace(/\/+$/, '');
-    code = String(code || '').trim().toUpperCase().replace(/\s+/g, '');
-    if (!allowedBase(endpoint)) return { error: 'Enter the server’s address, starting https://' };
-    if (!/^[A-Z0-9]{5}-?[A-Z0-9]{5}$/.test(code)) return { error: 'Enter the 10 letters and numbers of the sign-in code.' };
-    if (code.length === 10) code = `${code.slice(0, 5)}-${code.slice(5)}`;
-    try {
-      const res = await fetch(`${endpoint}/v1/sign-in`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
-        body: JSON.stringify({ code, device: deviceId() }) });
-      const answer = await res.json().catch(() => ({}));
-      if (!res.ok || typeof answer.restaurantId !== 'string' || typeof answer.token !== 'string') return { error: answer.error || 'That code doesn’t work.' };
-      try { localStorage.setItem(CONFIG, JSON.stringify({ endpoint, restaurantId: answer.restaurantId, token: answer.token })); } catch {}
-      galleryList = null; emit();
-      return { ok: true };
-    } catch { return { error: 'The photo server couldn’t be reached. Check the address and the internet.' }; }
-  }
-  function signOut() { try { localStorage.removeItem(CONFIG); } catch {} galleryList = null; emit(); }
 
   // ---------- the Gallery (on the server only; kept here in memory while the app runs) ----------
   let galleryList = null, galleryAt = 0, loading = null;
@@ -155,32 +141,8 @@
   const emit = () => window.dispatchEvent(new CustomEvent('restro:photos-changed'));
   applyMenu();
   window.addEventListener('restro:data-changed', () => { applyMenu(); emit(); });
-  window.addEventListener('storage', e => { if (e.key === DISHES || e.key === CONFIG) { applyMenu(); emit(); } });
+  window.addEventListener('storage', e => { if (e.key === DISHES || e.key === CLOUD) { galleryList = null; applyMenu(); emit(); } });
 
-  // ---------- Settings › Devices › Photos ----------
-  function bindSettings() {
-    const $ = s => document.querySelector(s), form = $('#photos-sign-in');
-    if (!form) return;
-    const paint = () => {
-      const c = config();
-      $('#photos-status').textContent = c ? `Signed in · ${c.endpoint.replace(/^https?:\/\//, '')}` : 'Not set up yet';
-      form.hidden = Boolean(c); $('#photos-out-row').hidden = !c;
-    };
-    form.addEventListener('submit', async e => {
-      e.preventDefault();
-      const note = $('#photos-note'), go = form.querySelector('button[type="submit"]');
-      go.disabled = true; note.textContent = 'Signing in…';
-      const r = await signIn($('#photos-server').value, $('#photos-code').value);
-      go.disabled = false; note.textContent = r.ok ? 'Signed in. Add photos in QR Studio › Menu design.' : r.error;
-      if (r.ok) $('#photos-code').value = '';
-      paint();
-    });
-    $('#photos-out-row')?.addEventListener('click', () => { signOut(); $('#photos-note').textContent = ''; paint(); });
-    window.addEventListener('restro:photos-changed', paint);
-    paint();
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindSettings); else bindSettings();
-
-  window.RestroPhotos = Object.freeze({ ready: () => Boolean(config()), canAdd, signIn, signOut, gallery, cached, start, send, watch, close,
+  window.RestroPhotos = Object.freeze({ ready: () => Boolean(config()), canAdd, gallery, cached, start, send, watch, close,
     ref, dishPhotos, dishPhoto: id => dishPhotos()[id] || null, setDishPhoto, photoUrl, PhotoError });
 })();

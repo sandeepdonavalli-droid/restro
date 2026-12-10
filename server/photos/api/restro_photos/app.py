@@ -1,7 +1,11 @@
 """The photo server's addresses (Pack 5's photo security rules). The tablet's calls follow SYNC.md's Cloud API: the base
-<endpoint>/v1/restaurants/<restaurantId>, with the device's token (Authorization: Bearer) and X-Restro-Device.
+<endpoint>/v1/restaurants/<restaurantId>, with the device's cloud token (Authorization: Bearer) and X-Restro-Device.
+There is no sign-in of its own (owner, 9 Dec 2026): the cloud registers each device's token here when the device signs in
+to the restaurant, so every device of the restaurant reaches its Gallery with nothing to set up.
 
-  POST   /v1/sign-in                                    { code, device } → { restaurantId, token }
+  POST   /v1/internal/devices                           the cloud only (X-Restro-Internal): { restaurantId, name, device,
+                                                        token } → a device of the restaurant, with its cloud token
+  DELETE /v1/internal/devices                           the cloud only: { restaurantId, device? } → signed out
   GET    /v1/restaurants/<r>/photos                     the Gallery: the rebuilt photos only (R8.3)
   POST   /v1/restaurants/<r>/photos/batches             { user: { id, name, role }, via: 'phone' | 'device' } → a batch;
                                                         a phone one has its one-time link for the QR (R3)
@@ -18,6 +22,7 @@ Rebuilt photos are served from the separate image address (R8), by Caddy (Caddyf
 import asyncio
 import html
 import os
+import re
 import secrets
 
 from starlette.applications import Starlette
@@ -52,7 +57,7 @@ def create_app(settings=None):
     # ---------- headers on everything ----------
     class Headers(BaseHTTPMiddleware):
         async def dispatch(self, request, call_next):
-            if request.method == 'OPTIONS' and (request.url.path.startswith('/v1/restaurants/') or request.url.path == '/v1/sign-in'):
+            if request.method == 'OPTIONS' and request.url.path.startswith('/v1/restaurants/'):
                 response = Response(status_code=204)
             else:
                 response = await call_next(request)
@@ -64,7 +69,7 @@ def create_app(settings=None):
             if not s.test:
                 h.setdefault('Strict-Transport-Security', 'max-age=31536000')
             origin = request.headers.get('origin')
-            if request.url.path.startswith('/v1/restaurants/') or request.url.path == '/v1/sign-in':
+            if request.url.path.startswith('/v1/restaurants/'):
                 if origin and (origin in s.origins or s.test):
                     h['Access-Control-Allow-Origin'] = origin
                     h['Vary'] = 'Origin'
@@ -108,19 +113,31 @@ def create_app(settings=None):
                 for name in p['variants']}
         return {'id': p['id'], 'addedAt': p['added'], 'by': p['by_name'], 'w': p['w'], 'h': p['h'], 'urls': urls}
 
-    async def sign_in(request):
+    # ---------- the cloud registers the restaurant's devices (server to server; never a tablet or a phone) ----------
+    def internal_ok(request):
+        given = request.headers.get('x-restro-internal', '')
+        return bool(s.internal_key) and secrets.compare_digest(given.encode(), s.internal_key.encode())
+
+    async def internal_devices(request):
+        if not internal_ok(request):
+            await asyncio.sleep(0.5)
+            return error(404, 'Not found')
         try:
             body = await request.json()
         except ValueError:
-            return error(400, 'Send { code, device }.')
-        code, dev = str(body.get('code', '')).strip().upper(), str(body.get('device', '')).strip()[:80]
-        rid = db.use_sign_in_code(code) if code and dev else None
-        if not rid:
-            await asyncio.sleep(0.5)
-            return error(401, "That code doesn't work.")
-        token = secrets.token_urlsafe(32)
+            return error(400, 'Send { restaurantId, device, token }.')
+        rid, dev = str(body.get('restaurantId', '')).strip()[:80], str(body.get('device', '')).strip()[:80]
+        if not rid or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', rid):
+            return error(400, 'Send { restaurantId, device, token }.')
+        if request.method == 'DELETE':
+            return JSONResponse({'signedOut': db.revoke_devices(rid, dev or None)})
+        token = str(body.get('token', ''))
+        if not dev or len(token) < 32:
+            return error(400, 'Send { restaurantId, device, token }.')
+        if not db.restaurant(rid):
+            db.add_restaurant(rid, str(body.get('name') or rid).strip()[:80])
         db.add_device(rid, dev, token)
-        return JSONResponse({'restaurantId': rid, 'token': token})
+        return JSONResponse({'ok': True}, status_code=201)
 
     async def gallery(request):
         d = device(request)
@@ -298,7 +315,7 @@ def create_app(settings=None):
 
     app = Starlette(routes=[
         Route('/health', health),
-        Route('/v1/sign-in', sign_in, methods=['POST']),
+        Route('/v1/internal/devices', internal_devices, methods=['POST', 'DELETE']),
         Route('/v1/restaurants/{rid}/photos', gallery, methods=['GET']),
         Route('/v1/restaurants/{rid}/photos/batches', new_batch, methods=['POST']),
         Route('/v1/restaurants/{rid}/photos/batches/{bid}', batch, methods=['GET', 'DELETE']),

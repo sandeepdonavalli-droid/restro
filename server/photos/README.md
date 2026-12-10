@@ -5,6 +5,11 @@ checked as **Pack 5's photo security rules** say (`02_PHOTO-UPLOAD-SECURITY-SPEC
 2026). Nothing in this folder holds a password, key or token: they are set on the server only (`.env`, never
 committed).
 
+**No sign-in of its own** (owner, 9 Dec 2026): every device of the restaurant reaches its Gallery through the
+restaurant's cloud sign-in, the one sync uses. When a device signs in to the restaurant, the cloud gives it its token
+and registers the same token here (`POST /v1/internal/devices`, with the cloud's key, `X-Restro-Internal`). Nothing is
+set up on any device, and staff never see a server address or a code.
+
 ## What it does, rule by rule
 
 | Rule | Where |
@@ -31,6 +36,8 @@ committed).
   (the photos). The certificates come by themselves (Caddy).
 - **The content check:** an Amazon Web Services account with Rekognition (a key for this server only, allowed only
   `rekognition:DetectModerationLabels`), or an Azure Content Safety resource.
+- **The cloud's key** (`RESTRO_INTERNAL_KEY`): 32 or more random characters, the same on the cloud, which uses it to
+  register the restaurant's devices here.
 
 ## Start it
 
@@ -40,14 +47,13 @@ cp .env.example .env        # then fill it in, on the server only
 docker compose up -d --build
 ```
 
-Then make the restaurant and its first tablet's sign-in code:
+Devices then come from the cloud by themselves. For a test before the cloud is there, add a device by hand; its
+token goes into that device's cloud sign-in (`RestroSync.configureCloud({ endpoint, restaurantId, token, photos })`,
+SYNC.md):
 
 ```
-docker compose exec api python3 -m restro_photos.admin create-restaurant "‹restaurant name›"
+docker compose exec api python3 -m restro_photos.admin add-device <restaurantId> <device> "‹restaurant name›"
 ```
-
-On the tablet: Settings › Devices › Cloud, enter the server's address and the sign-in code. Each other tablet needs
-its own code: `… admin sign-in-code <restaurantId>`.
 
 ## Our team's commands
 
@@ -56,6 +62,7 @@ docker compose exec api python3 -m restro_photos.admin blocked
 docker compose exec api python3 -m restro_photos.admin log <restaurantId> 50
 docker compose exec api python3 -m restro_photos.admin unblock <restaurantId>
 docker compose exec api python3 -m restro_photos.admin revoke <restaurantId> [<device>]
+docker compose exec api python3 -m restro_photos.admin add-device <restaurantId> <device> ["‹restaurant name›"]
 ```
 
 ## Keep it safe

@@ -64,11 +64,12 @@
 .cm-dn{display:flex;align-items:center}
 .cm-dn b{min-width:0;font-weight:inherit}
 .cm-dr{flex:none;display:flex;flex-direction:column;align-items:flex-end}
-/* veg / non-veg: green square with a dot, red square with a triangle */
-.cm-mk{flex:none;position:relative;display:block;width:11px;height:11px;border:1.4px solid #1C9A4E;border-radius:2px}
-.cm-mk::after{content:'';position:absolute;left:50%;top:50%;width:4.6px;height:4.6px;margin:-2.3px 0 0 -2.3px;border-radius:50%;background:#1C9A4E}
-.cm-mk.nv{border-color:#D02A26}
-.cm-mk.nv::after{width:0;height:0;margin:-2.6px 0 0 -3px;border-radius:0;background:none;border-left:3px solid transparent;border-right:3px solid transparent;border-bottom:4.8px solid #D02A26}
+/* veg / non-veg: the Counter's marks everywhere (owner, 9 Dec 2026): a square with a dot, green #16A34A; non-veg the same
+   in red #B91C1C */
+.cm-mk{flex:none;position:relative;display:grid;place-items:center;width:11px;height:11px;box-sizing:border-box;border:1.5px solid #16A34A;border-radius:2.4px}
+.cm-mk::after{content:'';width:5px;height:5px;border-radius:50%;background:#16A34A}
+.cm-mk.nv{border-color:#B91C1C}
+.cm-mk.nv::after{background:#B91C1C}
 .cm-add{flex:none;position:relative;display:flex;align-items:center;justify-content:center;white-space:nowrap}
 /* (every + / Add keeps its look, with an invisible tap area at least 44 px each way round it: C3) */
 .cm-add:not(.out)::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
@@ -107,6 +108,9 @@
 .cm-t-night .cm-dd{margin-top:2px;color:var(--mute);font-size:12.5px;line-height:17px}
 .cm-t-night .cm-dt{padding-top:2px}
 .cm-t-night .cm-mk{top:-2px}
+/* (on the dark Night design, the Counter's marks as it draws them on its dark Midnight theme: the same squares, lighter dots) */
+.cm-t-night .cm-mk::after{background:#8AEFAF}
+.cm-t-night .cm-mk.nv::after{background:#EE8C8C}
 .cm-t-night .cm-dr{align-self:flex-start;gap:7px;margin:9.5px 0 0 -2px}
 .cm-t-night .cm-pr{color:var(--acc);font:600 16px/1 'Playfair Display','CM Rupee',serif}
 .cm-t-night .cm-add{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--acc);color:var(--acc)}
