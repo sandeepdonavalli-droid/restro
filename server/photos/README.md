@@ -27,7 +27,8 @@ set up on any device, and staff never see a server address or a code.
 | R8 Served from a separate address with random names and strict headers, no listing | `Caddyfile` |
 | R9 Every upload logged; alerts; 3 malicious or flagged files in 24 hours block the restaurant until unblocked by hand | `pipeline.py`, `admin.py` |
 | R10 What the owner sees: each photo as it is checked; only "Not a photo file", "Too large", "Photo couldn't be read" or "This photo can't be used" | `checks.py`, `app.py` |
-| R11 The tests | `tests/test_photos.py` (28 tests) |
+| R11 The tests | `tests/test_photos.py` (34 tests) |
+| The Gallery app (Update Pack 14): where each photo came from (Phone (QR), Camera, Device gallery); the Deleted album, kept 30 days with where each photo was used, then deleted forever by itself (every hour); Restore; Delete forever; Edit (Crop, Rotate, Brightness), rebuilt by the sandbox from the photo's own largest rebuilt file under a new random name, the old files gone. An edit isn't scanned or content-checked again: it's made from a photo that already passed | `app.py`, `pipeline.py`, `db.py`, `sandbox/rebuild.py` |
 
 ## What you need
 

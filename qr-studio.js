@@ -44,8 +44,9 @@
 //   (customer-pages.js). A table deleted in Edit layout leaves its events (asked first: floor-edit.js).
 // - Menu design (Update Pack 7, B): restro.menuDesign.v1, the restaurant's (synced): { template (the id of one of the 7
 //   templates, customer-menu.js; null until the restaurant picks one: B3, there is no default), accent ('#RRGGBB' for
-//   the buttons, tabs and cart bar, or null: the template's own), logo ({ id, url }: the logo photo, picked from the
-//   Gallery; null until there is one), at, by }. The customers' menu shows the template; QRs never change with it.
+//   the buttons, tabs and cart bar, or null: the template's own), logo ({ id, url, sq }: the logo, square) and cover
+//   ({ id, url }: the cover photo, wide: Pack 7's logo photo; a design from before Pack 14 has it as logo), each picked
+//   from the Gallery, null until there is one, at, by }. The customers' menu shows the template; QRs never change with it.
 // - Menu by area (Update Pack 9, C): restro.menuByArea.v1, the restaurant's (synced): { off: { ‹area id›: [category
 //   ids] }, at, by }: the menu categories the guests scanning a table QR in that area don't see (every one on until
 //   switched off). Only the guests' QR menu on Table QRs; the Counter always shows the whole menu.
@@ -124,6 +125,8 @@
     // (Update Pack 5, QS10: Device camera, Device gallery and an empty photo; the photos' check line)
     camera: ['s', '<path d="M4 8.4a2 2 0 0 1 2-2h2.2l1.5-2.2h4.6l1.5 2.2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.6" r="3.4"/>'],
     image: ['s', '<rect x="4" y="4.5" width="16" height="15" rx="2.2"/><circle cx="9.2" cy="9.6" r="1.6"/><path d="m4.6 17 4.5-4.5 3.2 3.2 2.3-2.3 5 4.9"/>'],
+    // (Update Pack 14: the dashed Add photo slot's picture, as the Gallery draws it)
+    photo: ['s', '<rect x="2" y="3.25" width="20" height="17.5" rx="3"/><circle cx="7.8" cy="9.2" r="1.7"/><path d="M3.6 20.4 14.6 11.2a2 2 0 0 1 2.6.05L22 15.6"/>'],
     shield: ['s', '<path d="M12 3.4 5.2 6v5.5c0 4.2 2.8 7.5 6.8 8.9 4-1.4 6.8-4.7 6.8-8.9V6Z"/><path d="m9.1 12 2 2 3.8-3.9"/>'],
     check: ['s', '<path d="m5 12.6 4.6 4.6L19.2 7.6"/>'],
     // (the test scan's big tick, as drawn in QS23: a little larger and finer)
@@ -1200,7 +1203,7 @@
   // where a dish's KOT prints now (no printers of its own yet): every kitchen printer
   const usualPrinters = () => (kitchen.length === 1 ? kitchen[0].name : kitchen.length ? 'All kitchen printers' : 'No kitchen printer yet');
   // Dishes have no photos yet (owner, 16 Nov 2026): "Add photo" where the photo goes
-  const dishThumb = (cls = '') => el('span', { class: `qrs-dthumb add ${cls}`.trim(), role: 'img', 'aria-label': 'No photo yet' }, icon('addphoto'), el('small', {}, 'Add photo'));
+  const dishThumb = (cls = '') => el('span', { class: `qrs-dthumb add ${cls}`.trim(), role: 'img', 'aria-label': 'No photo yet' }, icon('image'), el('small', {}, 'Add photo'));
   const vegMark = veg => el('span', { class: `qrs-veg${veg ? '' : ' non'}`, role: 'img', 'aria-label': veg ? 'Veg' : 'Non-veg' });
   // what the menu comes to (EV4's dark card): "29 dishes on this menu" · "27 from your menu (7 of 14 categories) · 2
   // event-only · 1 price and 1 printer changed"
@@ -1414,7 +1417,10 @@
         el('button', { type: 'button', role: 'radio', class: `qrs-seg-o${x.veg === v ? ' on' : ''}`, 'aria-checked': String(x.veg === v), onclick: () => { x.veg = v; render(); } }, vegMark(v), el('span', { class: 'qrs-segt' }, t)))),
       kotPick(x.printers, null),
       el('p', { class: 'qrs-plab2' }, el('b', {}, 'Photos'), ' (optional · also saved to the Gallery)'),
-      x.photo ? el('div', { class: 'qph-ownph' }, el('span', { class: 'qph-ownimg', style: bgOf(x.photo.sq || x.photo.url), role: 'img', 'aria-label': 'Photo' }), btn('', 'Remove photo', () => { x.photo = null; render(); })) : null, photoBtns(),
+      // (Update Pack 14: its photo with Change (GA8), or the dashed Add photo slot (GA7); from the Gallery)
+      (() => { const pickIt = () => openPhotos({ kind: 'draft', draft: x, name: x.name.trim() || 'this dish', price: Number(x.price) || 0, cat: cat.name, veg: x.veg, event: true }, pop);
+        return x.photo ? el('div', { class: 'qph-ownph' }, el('span', { class: 'qph-ownimg', style: bgOf(x.photo.sq || x.photo.url), role: 'img', 'aria-label': 'Photo' }), btn('', 'Change', pickIt))
+          : addSlot('qph-ownslot', pickIt); })(),
       el('div', { class: 'qrs-pbar' }, d ? btn('del', 'Take it off', () => { m.own = m.own.filter(o => o !== d); pop = null; render(); }, 'trash') : btn('', 'Cancel', closePop),
         (() => { const b = btn('teal', d ? 'Save dish' : 'Add dish', () => saveOwn(cat, d)); b.disabled = !okAll; return b; })())];
   }
@@ -1425,13 +1431,6 @@
       kitchen.length ? el('div', { class: 'qrs-kots' }, kitchen.map(k => el('button', { type: 'button', class: `qrs-kot${set.has(k.id) ? ' on' : ''}`, 'aria-pressed': String(set.has(k.id)),
         onclick: () => { set.has(k.id) ? set.delete(k.id) : set.add(k.id); render(); } }, set.has(k.id) ? icon('kotick') : null, k.name)))
         : el('p', { class: 'qrs-pnote' }, 'No kitchen printers yet. Settings › Printers lists them once the RESTRO Android app finds them.')];
-  }
-  // (Update Pack 6, J: Scan to add, Device camera, Device gallery; each photo is checked on the photo server and kept in
-  // the Gallery too)
-  function photoBtns() {
-    const here = pop, target = { kind: 'event', id: here?.id || null, own: here?.kind === 'own' };
-    return el('div', { class: 'qrs-photos' }, btn('', 'Scan to add', () => { openPhotos(target, here); openAdd(pop); }, 'grid'),
-      btn('', 'Device camera', () => pickDevice(true), 'plus'), btn('', 'Device gallery', () => pickDevice(false), 'plus'));
   }
   function saveOwn(cat, d) {
     const x = pop.draft, price = Math.round(Number(x.price) * 100) / 100; if (!x.name.trim() || !(price > 0) || !gstOk(x.gst) || (kitchen.length && !x.printers.size)) return;
@@ -1451,11 +1450,13 @@
     return [popHead(`${item.name} · for this event`, `Changes apply to ${form.name.trim()} only. Your regular menu stays the same.`),
       (() => {
         const menu = dishRef(item.id), shown = x.photo || menu, url = phUrl(shown?.url || shown?.sq);
+        const pickIt = () => openPhotos({ kind: 'draft', draft: x, name: item.name, price: Number(x.price) || item.price, cat: cat.name, veg: item.veg !== false, event: true }, pop);
         const img = url ? el('span', { class: 'qph-evimg', style: bgOf(url), role: 'img', 'aria-label': x.photo ? 'Event photo' : 'Menu photo' }, x.photo ? el('em', { class: 'qph-evtag big' }, 'Event photo') : null)
-          : el('span', { class: 'qrs-dphoto-i' }, dishThumb('lg'));
+          : el('span', { class: 'qrs-dphoto-i' }, addSlot('qrs-dthumb lg add', () => pickIt()));
         return el('div', { class: 'qrs-dphoto' }, el('div', { class: 'qph-evcol' }, img,
             x.photo ? el('p', { class: 'qph-kept' }, menu ? 'Regular menu photo is kept. ' : 'No photo on the regular menu. ', el('button', { type: 'button', class: 'qph-usemenu', onclick: () => { x.photo = null; render(); } }, menu ? 'Use menu photo' : 'Take it off')) : null),
-          el('div', {}, el('p', { class: 'qrs-plab2' }, el('b', {}, url ? 'Replace photo for this event' : 'Add photo for this event')), photoBtns()));
+          el('div', {}, el('p', { class: 'qrs-plab2' }, el('b', {}, url ? 'Replace photo for this event' : 'Add photo for this event')),
+            el('div', { class: 'qrs-photos one' }, btn('', url ? 'Change' : 'Add photo', () => pickIt(), url ? null : 'plus'))));
       })(),
       el('div', { class: 'qrs-prow' }, el('div', {}, label2('Event price'), el('label', { class: `qrs-money${changedPrice ? ' changed' : ''}` }, el('span', {}, '₹'), el('input', { type: 'text', inputmode: 'decimal', value: x.price, maxlength: '7', 'aria-label': 'Event price', autocomplete: 'off',
           oninput: ev => { ev.target.value = ev.target.value.replace(/[^\d.]/g, ''); x.price = ev.target.value; paint(); } })), el('p', { class: 'qrs-pnote' }, `Menu price ${inr(item.price)}`)),
@@ -1649,8 +1650,11 @@
 
   // ---------- Menu design (Update Pack 7, B4: QS7 all 7 templates, QS8 one full size) ----------
   // The 7 templates are customer-menu.js's, which draws the customers' menu: each phone here is that page, scaled to its
-  // screen. The logo photo (Change: QS9) and dish photos (Manage: QS12) come from the Gallery, on the photo server.
-  let design = { template: null, accent: null, logo: null, at: 0, by: null };
+  // screen. The logo, the cover photo and the dish photos (Manage: QS12) come from the Gallery, on the photo server.
+  // (Update Pack 14: Make it yours has the Logo, square, and the Cover photo, wide, across the top of the Table, Takeaway
+  // and Menu QR pages: what Pack 7 called the logo photo. A design from before keeps its photo as the cover photo:
+  // RestroPhotos.design())
+  let design = { template: null, accent: null, logo: null, cover: null, at: 0, by: null };
   const TPLS = () => window.RestroCustomerMenu?.templates || [];
   const tplOf = id => TPLS().find(t => t.id === id) || null;
   // (a photo's address: only the photos' own https address, never anything else)
@@ -1658,8 +1662,9 @@
   function loadDesign() {
     let v = null; try { v = JSON.parse(localStorage.getItem(DESIGN_KEY) || 'null'); } catch {}
     v = v && typeof v === 'object' ? v : {};
+    const pics = PH()?.design?.() || { logo: null, cover: null };
     design = { template: tplOf(v.template) ? v.template : null, accent: /^#[0-9a-f]{6}$/i.test(v.accent || '') ? v.accent.toUpperCase() : null,
-      logo: v.logo && phUrl(v.logo.url) ? { id: String(v.logo.id || ''), url: v.logo.url } : null, at: Number(v.at) || 0, by: typeof v.by === 'string' ? v.by : null };
+      logo: pics.logo, cover: pics.cover, at: Number(v.at) || 0, by: typeof v.by === 'string' ? v.by : null };
   }
   function storeDesign(change) {
     Object.assign(design, change, { at: Date.now(), by: who() });
@@ -1685,7 +1690,7 @@
   function phoneEl(id, kind, cats, big = false) {
     const { tables } = floor(), t = tables.find(x => qrOfTable(x.id)) || tables[0], first = cats.flatMap(c => c.items).find(d => !d.out);
     const page = window.RestroCustomerMenu?.page({ template: id, accent: design.accent, kind, pill: kind === 'table' ? tableLabel(t?.name ?? '1') : kind === 'takeaway' ? 'Takeaway' : 'Menu',
-      restaurant: window.RestroRestaurantName?.value || '', logo: design.logo?.url || null, categories: cats, cart: first && kind !== 'menu' ? { [first.id]: 1 } : {}, status: true }) || el('div');
+      restaurant: window.RestroRestaurantName?.value || '', logo: design.cover?.url || null, categories: cats, cart: first && kind !== 'menu' ? { [first.id]: 1 } : {}, status: true }) || el('div');
     if (!big) page.inert = true;
     return el('div', { class: `qrs-md-phone${big ? ' big' : ''}` }, el('div', { class: 'qrs-md-screen' }, page));
   }
@@ -1735,13 +1740,16 @@
       el('button', { type: 'button', class: 'qrs-md-nav l', 'aria-label': `Previous: ${prev.name}`, onclick: () => step(-1) }, icon('chevron')),
       el('button', { type: 'button', class: 'qrs-md-nav r', 'aria-label': `Next: ${next.name}`, onclick: () => step(1) }, icon('chevron')),
       el('p', { class: 'qrs-md-cap' }, `‹ ${prev.name} · ${i + 1} of ${T.length} · ${next.name} ›`));
-    const logo = design.logo ? el('span', { class: 'qrs-md-logo', style: `background-image:url("${design.logo.url}")` }) : el('span', { class: 'qrs-md-logo none' }, icon('addphoto'));
+    // (Update Pack 14: the logo and the cover photo each show the photo with Change, or the dashed Add photo slot)
+    const logo = design.logo ? el('span', { class: 'qrs-md-logo sq', style: bgOf(design.logo.sq || design.logo.url) }) : addSlot('qrs-md-logo', () => openPhotos({ kind: 'logo' }), '');
+    const cover = design.cover ? el('span', { class: 'qrs-md-logo', style: bgOf(design.cover.url) }) : addSlot('qrs-md-logo', () => openPhotos({ kind: 'cover' }), '');
     const dishes = el('span', { class: 'qrs-md-dishes', 'aria-hidden': 'true' }, [0, 1, 2, 3].map(k => (k < 3 && have[k] ? el('span', { style: `background-image:url("${have[k].photo}")` }) : el('span', { class: 'none' }))));
     const swatch = (value, hex, name) => el('button', { type: 'button', role: 'radio', class: `qrs-md-dot${design.accent === value ? ' on' : ''}`, style: `--c:${hex}`, 'aria-checked': String(design.accent === value), 'aria-label': name,
       onclick: () => { if (design.accent !== value) storeDesign({ accent: value }); } });
     const side = el('div', { class: 'qrs-md-side' },
       el('section', { class: 'qrs-info qrs-md-mine' }, el('h3', {}, 'Make it yours'), el('p', {}, 'These go into every template, so switching keeps your look.'),
-        el('div', { class: 'qrs-md-row' }, logo, el('div', {}, el('b', {}, 'Logo photo'), el('span', {}, 'Shown across the top, behind your name')), btn('qrs-md-sbtn', 'Change', () => openPhotos({ kind: 'logo' }))),
+        el('div', { class: 'qrs-md-row' }, logo, el('div', {}, el('b', {}, 'Logo'), el('span', {}, 'Square · at least 512 px')), btn('qrs-md-sbtn', 'Change', () => openPhotos({ kind: 'logo' }))),
+        el('div', { class: 'qrs-md-row' }, cover, el('div', {}, el('b', {}, 'Cover photo'), el('span', {}, 'Shown across the top, behind your name')), btn('qrs-md-sbtn', 'Change', () => openPhotos({ kind: 'cover' }))),
         el('div', { class: 'qrs-md-row' }, dishes, el('div', {}, el('b', {}, 'Dish photos'), el('span', {}, t.photos ? `${have.length} of ${all.length} dishes have a photo` : 'Not shown in this template')), btn('qrs-md-sbtn', 'Manage', () => { view.dishPhotos = true; view.noPhoto = false; render(); }))),
       el('section', { class: 'qrs-info qrs-md-acc' }, el('h3', {}, 'Accent colour'), el('p', {}, 'Buttons, tabs and the cart bar. First one is the template’s own.'),
         el('div', { class: 'qrs-md-sw', role: 'radiogroup', 'aria-label': 'Accent colour' }, swatch(null, t.accent, `${t.name}’s own`), ACCENTS.map(([hex, name]) => swatch(hex, hex, name)))),
@@ -1749,190 +1757,45 @@
     return [head, el('div', { class: 'qrs-md-body' }, stage, side)];
   }
 
-  // ---------- Photos (Update Pack 5, G and its photo security rules; Update Pack 6, F5 and J; Update Pack 7, B4) ----------
-  // The Gallery is on the photo server (photos.js, server/photos), never on the tablet:
-  // - QS9 Choose logo photo (Make it yours › Logo photo › Change) and QS13 Choose photo for a dish (Dish photos, and an
-  //   event's dish: EV6, EV5), with + Add photos; QS11 the same while photos arrive: each one checking, waiting, added
-  //   ("Added just now") or not used, and Done;
-  // - QS10 Add photos to your Gallery: the phone's QR (works once, 10 minutes, closed with the sheet: R3), Device camera,
-  //   Device gallery;
-  // - QS12 Dish photos: every dish of the menu with its photo, Change / + Add photo, No photo (n), + Add photos to Gallery.
+  // ---------- Photos (Update Pack 5, G and its photo security rules; Update Pack 6, F5 and J; Update Pack 7, B4; Update Pack 14) ----------
+  // The Gallery is on the photo server (photos.js, server/photos), never on the tablet. Its pickers are the Gallery app's
+  // (photo-picker.js, the same in both apps), drawn here as QR Studio's pop-ups:
+  // - GA7 Choose photo / GA8 Change photo (QS13; QS9 for the cover photo, and the logo): for a dish (Dish photos), the
+  //   logo and the cover photo (Make it yours), an event's dish (EV5, EV6); + Add photos; QS11 while photos arrive;
+  // - GA4 / QS10 Add photos to your Gallery: the phone's QR (works once, 10 minutes, closed with the sheet: R3), Device
+  //   camera, and Device gallery, which opens the Gallery app;
+  // - QS12 Dish photos: every dish of the menu with its photo and Change, or the dashed Add photo slot; No photo (n),
+  //   + Add photos to Gallery.
   // Everyone adds and picks photos: no new access levels; the owner defines them once the whole software is built
   // (owner, 9 Dec 2026; the ones already live stay as they are). Picked photos are the server's rebuilt ones, by their
   // addresses (R8.3).
   const PH = () => window.RestroPhotos;
-  const ADDED_NOW = 15 * MIN, RECENT = 7 * DAY;
   const phUrl = u => PH()?.photoUrl?.(u) || photoUrl(u);
   const bgOf = u => (phUrl(u) ? `background-image:url("${phUrl(u)}")` : null);
-  // R10: a photo that wasn't used shows one of four plain reasons (the server's words, written as in the designs); the
-  // tablet's own "Photos couldn't be reached" stays as it is; anything else is the plainest one
-  const PHOTO_REASONS = { 'Not a photo file': 'Not a photo file', 'Too large': 'Too large', "Photo couldn't be read": 'Photo couldn’t be read', "This photo can't be used": 'This photo can’t be used' };
-  const reasonText = r => { const k = String(r || '').replace(/’/g, "'"); return PHOTO_REASONS[k] || (k.startsWith('Photos couldn') ? String(r) : 'This photo can’t be used'); };
-  // the batch on its way, as the server checks it: { via: 'phone' | 'device', id, files, counts, state, sent, total, hidden, stop }
-  let up = null;
-  const upFiles = () => (up ? up.files : []);
-  function startWatch(via, b, total = 0) {
-    up?.stop?.();
-    up = { via, id: b.id, files: [], counts: { total: 0, checked: 0, added: 0, failed: 0 }, state: 'open', opened: false, sent: 0, total, hidden: false, stop: null };
-    const mine = up;
-    mine.stop = PH().watch(b.id, batch => {
-      if (up !== mine) return;
-      Object.assign(mine, { files: batch.files, counts: batch.counts, state: batch.state, opened: batch.opened });
-      // (watched until its link has ended and every photo has been checked; this tablet's own: until all were sent)
-      if (batch.state !== 'open' && batch.counts.checked === batch.counts.total && (via === 'phone' || mine.sent >= mine.total)) mine.stop?.();
-      if (via === 'device' && mine.sent >= mine.total && batch.counts.checked === batch.counts.total && mine.total) { mine.stop?.(); PH().close(b.id); }
-      onUpload();
-    });
-  }
-  // (the sheet turns into the picker once the phone has opened the QR's link, or photos come)
-  function onUpload() {
-    if (!dialog.open) return;
-    if (pop?.kind === 'addphotos' && up && pop.phone?.id === up.id && (up.opened || up.files.length)) { pop.handed = true; pop = pop.back || { kind: 'photos', target: { kind: 'gallery' }, tab: 'all', picked: null }; }
-    if (pop?.kind === 'photos' || pop?.kind === 'addphotos' || view.dishPhotos) render();
-  }
-  // a dish of the menu, its category, and its photo (the menu's; in an event, the event's own first)
-  function menuDish(id) { for (const c of menuCats()) { const d = c.items.find(i => i.id === id); if (d) return { d, c }; } return null; }
   const dishRef = id => (PH()?.dishPhoto(id) || null);
-  // Open the Gallery's photos to pick one: target { kind: 'logo' } · { kind: 'dish', id } · { kind: 'event', id, own } · { kind: 'gallery' }
+  // (where the picker goes back to when it closes: the pop-up it was opened from, an event dish being written)
+  let photoBack = null;
+  const picker = window.RestroPhotoPicker?.attach({
+    render: () => { if (dialog.open) render(); },
+    toast: text => toast(text, null, null),
+    root: () => root,
+    vegMark: true,
+    pill: () => tableLabel(floor().tables[0]?.name ?? '7'),
+    arrived: () => { pop = { kind: 'picker' }; picker.choose({ kind: 'gallery' }); },
+    openGallery: () => window.RestroGallery?.open({ from: 'qr-studio' }),
+    closed: () => { pop = photoBack; photoBack = null; render(); }
+  });
+  // target: { kind: 'dish', id } · { kind: 'logo' } · { kind: 'cover' } · { kind: 'draft', draft, name, price, cat }
   function openPhotos(target, back = null) {
-    const cur = target.kind === 'logo' ? design.logo?.id : target.kind === 'dish' ? dishRef(target.id)?.id : target.kind === 'event' ? back?.draft?.photo?.id || (target.own ? null : dishRef(target.id)?.id) : null;
-    pop = { kind: 'photos', target, tab: 'all', picked: cur || null, back, scroll: 0 };
-    loadGallery(); render();
+    if (!picker) return;
+    photoBack = back; pop = { kind: 'picker' }; picker.choose(target);
   }
-  function loadGallery(force = false) {
-    if (!PH()?.ready()) return;
-    PH().gallery(force).then(() => { if (dialog.open && (pop?.kind === 'photos' || view.dishPhotos)) render(); })
-      .catch(e => { if (pop?.kind === 'photos') { pop.err = e.message; render(); } });
-  }
-  // QS10: the sheet; a phone link starts as it opens (R3: works once, 10 minutes)
   function openAdd(back = null) {
-    if (!PH()?.ready()) { toast('Photos need the restaurant’s cloud connection', null, null); return; }
-    pop = { kind: 'addphotos', back, phone: null, err: null };
-    render();
-    const mine = pop;
-    PH().start('phone').then(b => {
-      if (pop !== mine) { PH().close(b.id); return; }
-      mine.phone = b; startWatch('phone', b); render();
-    }).catch(e => { if (pop === mine) { mine.err = e.message; render(); } });
+    if (!picker) return;
+    photoBack = back; pop = { kind: 'picker' }; picker.add();
   }
-  // (the sheet closed before the phone opened its link: the link ends now, R3.2)
-  function sheetClosed(p) { if (p?.kind === 'addphotos' && p.phone && !p.handed) { PH().close(p.phone.id); if (up?.id === p.phone.id) { up.stop?.(); up = null; } } }
-  // Device camera / Device gallery: this tablet's own photos (the RESTRO Android app's camera and photo picker)
-  function pickDevice(camera) {
-    if (!PH()?.ready()) { toast('Photos need the restaurant’s cloud connection', null, null); return; }
-    const input = el('input', camera ? { type: 'file', accept: 'image/*', capture: 'environment' } : { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/heic,image/heif', multiple: true });
-    input.addEventListener('change', async () => {
-      const files = [...(input.files || [])].slice(0, 50); if (!files.length) return;
-      const from = pop; let back = from?.kind === 'addphotos' ? from.back : from;
-      if (from?.kind === 'addphotos') { sheetClosed(from); from.handed = true; }
-      if (back?.kind !== 'photos') back = back?.kind === 'dish' || back?.kind === 'own' ? { kind: 'photos', target: { kind: 'event', id: back.id || null, own: back.kind === 'own' }, tab: 'all', picked: null, back } : { kind: 'photos', target: { kind: 'gallery' }, tab: 'all', picked: null };
-      try {
-        const b = await PH().start('device');
-        startWatch('device', b, files.length);
-        pop = back; render();
-        const mine = up;
-        await PH().send(b.id, files, () => { if (up === mine) { mine.sent++; onUpload(); } });
-      } catch (e) { toast(e.message, null, null); }
-    });
-    input.click();
-  }
-  const ago = t => Date.now() - (Number(t) || 0);
-  // QS9 / QS11 / QS13: the picker
-  function photosBody() {
-    const t = pop.target, all = PH()?.cached() || [], signed = Boolean(PH()?.ready());
-    const logoId = design.logo?.id, used = new Set(Object.values(PH()?.dishPhotos() || {}).map(p => p.id));
-    const dish = t.kind === 'dish' ? menuDish(t.id) : null;
-    const evDish = t.kind === 'event' ? (t.own ? form?.menu.own.find(d => d.id === t.id) || pop.back?.draft || null : menuDish(t.id)?.d) : null;
-    const name = dish?.d.name || evDish?.name || pop.back?.draft?.name?.trim() || '';
-    const title = t.kind === 'logo' ? 'Choose logo photo' : t.kind === 'gallery' ? 'Your Gallery' : name ? `Choose photo for ${name}` : 'Choose a photo';
-    const sub = `From your Gallery · ${plural(all.length, 'photo')} · add more from your phone or this device`;
-    const going = up && !up.hidden;
-    const head = el('div', { class: 'qph-head' }, el('div', { class: 'qph-ht' }, el('h3', {}, title), el('p', {}, sub)),
-      btn('tint qph-add', 'Add photos', () => openAdd(pop), 'plus'),
-      el('button', { type: 'button', class: 'qph-x', 'aria-label': 'Close', onclick: closePop }, icon('close')));
-    let strip = null;
-    if (going) {
-      const c = up.counts, total = up.via === 'device' ? Math.max(up.total, c.total) : c.total;
-      strip = el('div', { class: 'qph-strip', role: 'status' }, el('b', {}, `Uploading from ${up.via === 'phone' ? 'your phone' : 'this device'} · ${c.checked} of ${total} checked`),
-        el('span', { class: 'qph-bar', 'aria-hidden': 'true' }, el('i', { style: `width:${total ? +(c.added / total * 100).toFixed(2) : 0}%` })),
-        c.failed ? el('span', { class: 'qph-bad' }, `${c.failed} couldn’t be used`) : el('span', {}));
-    }
-    const TABS = [['all', 'All'], ['recent', 'Recent'], ['dishes', 'Dishes'], ['logo', 'Logo']];
-    const tabs = el('div', { class: 'qph-tabs', role: 'tablist' }, TABS.map(([k, label]) => el('button', { type: 'button', role: 'tab', class: `qph-tab${pop.tab === k ? ' on' : ''}`, 'aria-selected': String(pop.tab === k), onclick: () => { pop.tab = k; pop.scroll = 0; render(); } }, label)));
-    const show = all.filter(p => pop.tab === 'recent' ? ago(p.addedAt) < RECENT : pop.tab === 'dishes' ? used.has(p.id) : pop.tab === 'logo' ? p.id === logoId : true);
-    // (QS11: the batch's photos first, as they come: added, checking, waiting, or not used)
-    const mineAdded = new Set(upFiles().filter(f => f.state === 'added').map(f => f.photo));
-    const pending = pop.tab === 'all' && going ? upFiles().filter(f => f.state !== 'added') : [];
-    const tile = p => {
-      const on = pop.picked === p.id, fresh = ago(p.addedAt) < ADDED_NOW || mineAdded.has(p.id);
-      return el('button', { type: 'button', class: `qph-tile${on ? ' on' : ''}`, style: bgOf(p.urls.sq400?.webp || p.urls['400']?.webp), 'aria-pressed': String(on), 'aria-label': `Photo added ${new Date(p.addedAt).toLocaleDateString('en-IN')}`,
-        onclick: () => { if (going || t.kind === 'gallery') return; pop.picked = on ? null : p.id; render(); } },
-        on ? el('span', { class: 'qph-tick' }, icon('check')) : null,
-        p.id === logoId ? el('span', { class: 'qph-tag dark' }, 'Logo') : fresh ? el('span', { class: 'qph-tag' }, 'Added just now') : null);
-    };
-    const waitTile = f => el('div', { class: `qph-tile ${f.state}`, role: 'img', 'aria-label': f.state === 'failed' ? reasonText(f.reason) : f.state === 'checking' ? 'Checking' : 'Waiting' },
-      f.state === 'failed' ? [el('span', { class: 'qph-bang', 'aria-hidden': 'true' }, '!'), el('b', {}, reasonText(f.reason))]
-        : f.state === 'checking' ? [el('i', { class: 'qph-spin', 'aria-hidden': 'true' }), el('b', {}, 'Checking…')] : el('b', {}, 'Waiting…'));
-    const fresh = all.filter(p => mineAdded.has(p.id)), rest = show.filter(p => !mineAdded.has(p.id));
-    const tiles = pop.tab === 'all' && going ? [...fresh.map(tile), ...pending.map(waitTile), ...rest.map(tile)] : show.map(tile);
-    const empty = !signed ? 'Photos come with the restaurant’s cloud connection.'
-      : pop.err ? pop.err : !tiles.length ? (pop.tab === 'all' ? 'No photos yet. Add photos from your phone or this device.' : 'None here yet.') : null;
-    const grid = el('div', { class: 'qph-scroll', onscroll: e => { if (pop) pop.scroll = e.target.scrollTop; } }, empty ? el('p', { class: 'qph-empty' }, empty) : el('div', { class: 'qph-grid' }, tiles));
-    let foot;
-    const picked = all.find(p => p.id === pop.picked) || null;
-    if (going || t.kind === 'gallery') {
-      foot = el('div', { class: 'qph-foot up' }, el('div', { class: 'qph-ft' }, el('b', {}, 'Photos appear here one by one as each passes the check.'), el('span', {}, 'Keep using the POS; you don’t need to wait.')),
-        btn('qph-done', 'Done', () => { if (up) up.hidden = true; if (t.kind === 'gallery') closePop(); else render(); }));
-    } else if (t.kind === 'logo') {
-      const restaurant = window.RestroRestaurantName?.value || '';
-      const banner = picked ? (picked.urls.banner?.webp || picked.urls['800']?.webp) : design.logo?.url;
-      foot = el('div', { class: 'qph-foot' }, el('div', { class: 'qph-lprev', style: bgOf(banner) }, el('b', {}, restaurant), el('span', {}, `${tableLabel(floor().tables[0]?.name ?? '7')}`)),
-        el('div', { class: 'qph-ft' }, el('b', {}, 'Logo photo preview'), el('span', {}, 'A real photo of your logo or name board. It fills the top of your menu, behind your name; a round or square logo sits in the middle.')),
-        btn('qph-cancel', 'Cancel', closePop), (() => { const b = btn('blue qph-use', 'Use as logo photo', () => usePhoto(picked)); b.disabled = !picked; return b; })());
-    } else {
-      const d = dish?.d || evDish || {}, cat = dish?.c || menuCats().find(c => c.id === (evDish?.cat || menuDish(t.id)?.c.id));
-      const price = t.kind === 'event' && pop.back?.draft?.price ? Number(pop.back.draft.price) : d.price;
-      const thumb = picked ? (picked.urls.sq400?.webp || picked.urls['400']?.webp) : null;
-      foot = el('div', { class: 'qph-foot' }, el('div', { class: 'qph-dprev' }, el('span', { class: 'qph-dthumb', style: bgOf(thumb) }),
-          el('span', { class: 'qph-dt' }, el('span', { class: 'qph-dn' }, vegMark(d.veg !== false), el('b', {}, name)), el('span', {}, `${inr(price)}${cat ? ` · ${cat.name}` : ''}`))),
-        el('div', { class: 'qph-ft' }, el('b', {}, t.kind === 'event' ? 'How it shows on the event menu' : 'How it shows on the menu'), el('span', {}, t.kind === 'event' ? 'This dish’s photo for this event only.' : 'This dish’s photo, everywhere it appears.')),
-        btn('qph-cancel', 'Cancel', closePop), (() => { const b = btn('blue qph-use', t.kind === 'event' ? 'Use for this event' : `Use for ${name}`, () => usePhoto(picked)); b.disabled = !picked; return b; })());
-    }
-    return [head, strip, tabs, grid, foot];
-  }
-  function usePhoto(p) {
-    const t = pop?.target; if (!p || !t) return;
-    if ((t.kind === 'logo' && p.id === design.logo?.id) || (t.kind === 'dish' && p.id === dishRef(t.id)?.id)) { pop = pop.back || null; render(); return; }
-    const ref = PH().ref(p);
-    if (t.kind === 'logo') { storeDesign({ logo: { id: p.id, url: ref.banner } }); pop = pop.back || null; render(); toast('Logo photo changed'); return; }
-    if (t.kind === 'dish') { PH().setDishPhoto(t.id, ref); pop = pop.back || null; render(); toast(`Photo set for ${menuDish(t.id)?.d.name || 'the dish'}`); return; }
-    if (t.kind === 'event' && pop.back?.draft) { pop.back.draft.photo = ref; pop = pop.back; render(); }
-  }
-  // QS10
-  function addBody() {
-    const ph = pop.phone, restaurant = window.RestroRestaurantName?.value || '';
-    const left = ph ? Math.max(0, Math.ceil((ph.expiresAt - Date.now()) / 1000)) : 0;
-    const exp = ph ? `Works once · expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · only for ${restaurant}` : '';
-    const qr = ph ? el('div', { class: 'qph-qr' }, qrSvg(ph.link, null, '#111111', 'qph-qrsvg')) : el('div', { class: 'qph-qr wait' }, pop.err ? el('p', {}, pop.err) : el('i', { class: 'qrs-spin' }));
-    const card = (ic, title, sub, fn) => el('button', { type: 'button', class: 'qph-dev', onclick: fn }, el('span', { class: 'qph-devi' }, icon(ic)), el('span', { class: 'qph-devt' }, el('b', {}, title), el('span', {}, sub)));
-    return [el('div', { class: 'qph-head' }, el('div', { class: 'qph-ht' }, el('h3', {}, 'Add photos to your Gallery'), el('p', {}, 'Logo photo and dish photos all come from your Gallery')),
-        el('button', { type: 'button', class: 'qph-x', 'aria-label': 'Close', onclick: closePop }, icon('close'))),
-      el('div', { class: 'qph-ways' },
-        el('section', { class: 'qph-phone' }, qr, el('div', { class: 'qph-pt' }, el('span', { class: 'qph-best' }, 'BEST · MANY AT ONCE'), el('h4', {}, 'From your phone'),
-          el('ol', {}, el('li', {}, 'Scan this code with your phone'), el('li', {}, 'Pick photos from your phone, or take them now'), el('li', {}, 'They appear in your Gallery here')),
-          el('p', { class: 'qph-exp' }, exp))),
-        el('div', { class: 'qph-devs' }, card('camera', 'Device camera', 'Take a photo with this device', () => pickDevice(true)), card('image', 'Device gallery', 'Photos already on this device', () => pickDevice(false)))),
-      el('p', { class: 'qph-own' }, el('b', {}, 'Use photos you took or own.'), ' Photos copied from Google, Zomato or other websites usually belong to someone else. You’re responsible for the photos you upload, so stick to your own.'),
-      el('p', { class: 'qph-safe' }, icon('shield'), 'Every photo is checked before it’s added: real photo files only, scanned, rebuilt clean, and checked for inappropriate content.')];
-  }
-  // (the countdown under the QR, each second, without drawing the sheet again)
-  setInterval(() => {
-    if (!dialog.open || pop?.kind !== 'addphotos' || !pop.phone) return;
-    const node = root?.querySelector('.qph-exp'); if (!node) return;
-    const left = Math.max(0, Math.ceil((pop.phone.expiresAt - Date.now()) / 1000));
-    node.textContent = `Works once · expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · only for ${window.RestroRestaurantName?.value || ''}`;
-    if (!left) { const p = pop; pop = p.back || null; render(); }
-  }, 1000);
+  // The dashed Add photo slot (Update Pack 14: where there is no photo yet; a tap gives it one)
+  const addSlot = (cls, onclick, text = 'Add photo') => el('button', { type: 'button', class: `qph-slot ${cls}`.trim(), onclick }, icon('photo'), el('span', {}, text));
   // QS12: every dish of the menu with its photo
   function dishPhotosPage() {
     const cats = menuCats(), all = cats.flatMap(c => c.items), have = all.filter(d => dishRef(d.id)), missing = all.length - have.length;
@@ -1945,7 +1808,7 @@
     const card = (d, c) => {
       const r = dishRef(d.id);
       return el('div', { class: 'qph-dcard', role: 'listitem' },
-        r ? el('span', { class: 'qph-dimg', style: bgOf(r.url), role: 'img', 'aria-label': `${d.name} photo` }) : el('span', { class: 'qph-dimg none', role: 'img', 'aria-label': 'No photo' }, icon('image'), el('small', {}, 'No photo')),
+        r ? el('span', { class: 'qph-dimg', style: bgOf(r.url), role: 'img', 'aria-label': `${d.name} photo` }) : addSlot('qph-dimg', () => openPhotos({ kind: 'dish', id: d.id })),
         el('span', { class: 'qph-dn' }, vegMark(d.veg !== false), el('b', {}, d.name)), el('span', { class: 'qph-dp' }, inr(d.price)),
         r ? btn('qph-dbtn', 'Change', () => openPhotos({ kind: 'dish', id: d.id })) : btn('tint qph-dbtn add', 'Add photo', () => openPhotos({ kind: 'dish', id: d.id }), 'plus'));
     };
@@ -1978,8 +1841,9 @@
   const backTo = p => (p && p.kind !== 'etable' && p.event && p.table ? { kind: 'etable', event: p.event, table: p.table } : null);
   function closePop() {
     if (!pop) return false;
-    const p = pop; sheetClosed(p);
-    pop = p.kind === 'photos' || p.kind === 'addphotos' ? p.back || null : backTo(p);
+    if (pop.kind === 'picker') return picker?.close() || false;
+    const p = pop;
+    pop = backTo(p);
     clearInterval(testTimer); render(); return true;
   }
   const popHead = (title, sub) => el('div', { class: 'qrs-pop-h' }, el('div', {}, el('h3', {}, title), sub ? el('p', {}, sub) : null), el('button', { type: 'button', class: 'qrs-x', 'aria-label': 'Close', onclick: closePop }, icon('close')));
@@ -2003,6 +1867,7 @@
   }
   const pick = (on, text, onclick, extra, before) => el('button', { type: 'button', class: `qrs-pick${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick }, before || null, el('span', {}, text), extra || null);
   function popEl() {
+    if (pop?.kind !== 'picker' && picker?.kind) picker.reset();   // (another pop-up took its place: its phone link ends)
     if (!pop) return null;
     const { tables, areas } = floor();
     let body = null, cls = pop.kind;
@@ -2162,9 +2027,8 @@
         el('div', { class: 'qrs-pbar' }, btn('', 'Cancel', closePop), btn('blue', label2, () => pauseFor(pop.choice), 'pause'))];
     } else if (pop.kind === 'devices') { body = devicesBody(); cls = `devices ${body.cls}`; body = body.kids; }
     else if (pop.kind === 'byarea') { body = byAreaBody(areas); if (!body) return null; }
-    else if (pop.kind === 'photos') body = photosBody();
-    else if (pop.kind === 'addphotos') body = addBody();
-    return el('div', { class: `qrs-scrim k-${pop.kind}`, onclick: e => { if (e.target === e.currentTarget && pop?.kind !== 'test') closePop(); } },
+    else if (pop.kind === 'picker') { cls = picker?.kind; body = cls ? picker.body() : null; if (!body) return null; }
+    return el('div', { class: `qrs-scrim k-${pop.kind === 'picker' ? cls : pop.kind}`, onclick: e => { if (e.target === e.currentTarget && pop?.kind !== 'test') closePop(); } },
       el('div', { class: `qrs-pop ${cls}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': pop.kind,
         onclick: e => { if (pop?.langList && !e.target.closest?.('.qrs-more-w')) { pop.langList = false; render(); } } }, body));
   }
@@ -2265,7 +2129,7 @@
   // ---------- doing things ----------
   const pickedRecords = () => (view.picked ? [...view.picked].map(id => records.find(r => r.id === id)).filter(Boolean) : []);
   // (the Event QRs pill opens on its Events tab)
-  function go(page) { view.page = page; view.picked = null; pop = null; form = null; view.evAvail = null; view.tpl = null; view.tplKind = 'table'; view.dishPhotos = false; view.noPhoto = false; if (page === 'event') view.evTab = 'events'; render(); }
+  function go(page) { picker?.reset(); photoBack = null; view.page = page; view.picked = null; pop = null; form = null; view.evAvail = null; view.tpl = null; view.tplKind = 'table'; view.dishPhotos = false; view.noPhoto = false; if (page === 'event') view.evTab = 'events'; render(); }
   function goHome() { document.querySelector('#system-home')?.click(); if (dialog.open) dialog.close(); }
   function tapCard(r) {
     if (view.picked) { view.picked.has(r.id) ? view.picked.delete(r.id) : view.picked.add(r.id); if (!view.picked.size) view.picked = null; }
@@ -2516,7 +2380,7 @@
     if (root) root.replaceWith(fresh); else dialog.append(fresh);
     root = fresh;
     const sc = root.querySelector('.qrs-scroll'); if (sc) sc.scrollTop = scroll;
-    const pg = root.querySelector('.qph-scroll'); if (pg && pop?.scroll) pg.scrollTop = pop.scroll;
+    const pg = root.querySelector('.qph-scroll'); if (pg && picker?.scroll) pg.scrollTop = picker.scroll;
     // (the area chips: the one picked in the middle when the page opens or another is picked, as on the Floor; else they
     // keep their place while the screen redraws)
     const cl = root.querySelector('.qrs-chipline'), on = cl?.querySelector('.qrs-chip.on');
@@ -2635,7 +2499,7 @@
     return false;
   }
   dialog.addEventListener('cancel', event => { if (goBack()) event.preventDefault(); });
-  dialog.addEventListener('close', () => { pop = null; view.picked = null; form = null; clearInterval(tick); clearInterval(testTimer); });
+  dialog.addEventListener('close', () => { picker?.reset(); photoBack = null; pop = null; view.picked = null; form = null; clearInterval(tick); clearInterval(testTimer); });
   // (Update Pack 8, A1) A tap on the top bar, the lock or Recent apps closes an open pop-up, picker or selection, and
   // only that (a form being filled in stays).
   window.addEventListener('restro:close-popups', () => {
@@ -2653,6 +2517,8 @@
     if (c.includes('orders') && events.length) { noteOrders(); if (dialog.open && view.page === 'event') render(); }
   });
   window.addEventListener('restro:prefs-changed', e => { if (form && e.detail?.name === 'printers') loadKitchen(); changed(); });
+  // (Update Pack 14: a photo set, changed or deleted here or in the Gallery: the logo, the cover photo, the events' photos)
+  window.addEventListener('restro:photos-changed', () => { loadDesign(); loadEvents(); if (dialog.open) render(); });
   window.addEventListener('restro:connectivity-changed', () => { if (dialog.open) { render(); } else changed(); });
   window.addEventListener('restro:qr-path', e => setPath(e.detail));
   window.addEventListener('restro:qr-scan', e => scanned(e.detail));

@@ -1,6 +1,10 @@
 """The photo server's records: restaurants and their devices, the batches (a phone QR's session or a device's upload),
 each uploaded file's progress, the rebuilt photos, and the log (R7.6, R9.1). SQLite, one file under RESTRO_DATA.
-Device tokens and phone links are kept only as SHA-256 hashes."""
+Device tokens and phone links are kept only as SHA-256 hashes.
+
+(Update Pack 14, the Gallery app) A photo also has where it came from (source: phone, camera or gallery), the name of
+its files (file: its id until it's edited, then a new random name each time), and, once deleted, when and by whom and
+where it was used (uses, for Restore); it is deleted forever 30 days later, or at once from the Deleted album."""
 import hashlib
 import json
 import os
@@ -31,6 +35,10 @@ CREATE TABLE IF NOT EXISTS log (n INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER 
   result TEXT NOT NULL, why TEXT, reason TEXT);
 CREATE INDEX IF NOT EXISTS log_by_restaurant ON log (restaurant, at);
 """
+# Columns added since (Update Pack 14): added to an older database as it opens
+COLUMNS = {'batches': {'source': 'TEXT'},
+           'photos': {'source': 'TEXT', 'file': 'TEXT', 'edited_at': 'INTEGER', 'deleted_at': 'INTEGER', 'deleted_by': 'TEXT', 'uses': 'TEXT'}}
+SOURCES = ('phone', 'camera', 'gallery', 'device')
 
 
 def sha(text):
@@ -50,6 +58,11 @@ class DB:
         self.cx.execute('PRAGMA journal_mode=WAL')
         self.cx.execute('PRAGMA foreign_keys=ON')
         self.cx.executescript(SCHEMA)
+        for table, cols in COLUMNS.items():
+            have = {r['name'] for r in self.cx.execute(f'PRAGMA table_info({table})').fetchall()}
+            for name, kind in cols.items():
+                if name not in have:
+                    self.cx.execute(f'ALTER TABLE {table} ADD COLUMN {name} {kind}')
 
     def q(self, sql, args=()):
         with self.lock:
@@ -141,14 +154,43 @@ class DB:
 
     # ---------- photos ----------
     def add_photo(self, p):
-        self.run('INSERT INTO photos (id, restaurant, batch, added, by_id, by_name, w, h, variants) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                 (p['id'], p['restaurant'], p['batch'], p['added'], p['by_id'], p['by_name'], p['w'], p['h'], json.dumps(p['variants'])))
+        self.run('INSERT INTO photos (id, restaurant, batch, added, by_id, by_name, w, h, variants, source, file) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                 (p['id'], p['restaurant'], p['batch'], p['added'], p['by_id'], p['by_name'], p['w'], p['h'], json.dumps(p['variants']),
+                  p.get('source'), p['id']))
+
+    @staticmethod
+    def _photo(r):
+        if r:
+            r['variants'] = json.loads(r['variants'])
+            r['file'] = r.get('file') or r['id']
+            try:
+                r['uses'] = json.loads(r['uses']) if r.get('uses') else []
+            except ValueError:
+                r['uses'] = []
+        return r
 
     def photos_of(self, rid):
-        rows = self.q('SELECT * FROM photos WHERE restaurant = ? ORDER BY added DESC, id', (rid,))
-        for r in rows:
-            r['variants'] = json.loads(r['variants'])
-        return rows
+        return [self._photo(r) for r in self.q('SELECT * FROM photos WHERE restaurant = ? ORDER BY added DESC, id', (rid,))]
+
+    def photo(self, rid, pid):
+        return self._photo(self.one('SELECT * FROM photos WHERE restaurant = ? AND id = ?', (rid, pid)))
+
+    def delete_photo(self, pid, by, uses):
+        """To the Deleted album: kept 30 days, with where it was used (Restore puts it back there)."""
+        self.run('UPDATE photos SET deleted_at = ?, deleted_by = ?, uses = ? WHERE id = ? AND deleted_at IS NULL',
+                 (now_ms(), by, json.dumps(uses), pid))
+
+    def restore_photo(self, pid):
+        self.run('UPDATE photos SET deleted_at = NULL, deleted_by = NULL, uses = NULL WHERE id = ?', (pid,))
+
+    def forget_photo(self, pid):
+        self.run('DELETE FROM photos WHERE id = ?', (pid,))
+
+    def edited(self, pid, file, w, h, variants):
+        self.run('UPDATE photos SET file = ?, w = ?, h = ?, variants = ?, edited_at = ? WHERE id = ?', (file, w, h, json.dumps(variants), now_ms(), pid))
+
+    def deleted_before(self, at):
+        return [self._photo(r) for r in self.q('SELECT * FROM photos WHERE deleted_at IS NOT NULL AND deleted_at < ?', (at,))]
 
     # ---------- the log (R7.6, R9.1) ----------
     def log(self, **e):

@@ -1,6 +1,6 @@
 /* QR Studio's photos (Update Pack 5, QS9–QS13; Update Pack 7: the same in Midnight; qr-studio.js, photos.js). Sizes are
    the design's pixels on the 1920 x 1080 screen (--fu). The Light colours, then Midnight's below. */
-.qr-studio-app{--qph-pop:#FFFFFF;--qph-text:#1C1917;--qph-sub:#78716C;--qph-body:#44403C;--qph-line:#EEECE9;--qph-edge:#E3E4E6;
+:is(.qr-studio-app,.gallery-app){--qph-pop:#FFFFFF;--qph-text:#1C1917;--qph-sub:#78716C;--qph-body:#44403C;--qph-line:#EEECE9;--qph-edge:#E3E4E6;
   --qph-tab-on:#292524;--qph-tab-on-text:#FFFFFF;--qph-tab:#FFFFFF;--qph-tab-text:#44403C;
   --qph-strip:#EEF4FF;--qph-strip-text:#1E3A8A;--qph-track:#D6E2FB;--qph-fill:#2F6FE4;
   --qph-pick:#2F6FE4;--qph-tick-ring:#FFFFFF;--qph-tag:rgba(21,101,52,.92);--qph-tag-text:#FFFFFF;--qph-wait:#F3F4F6;--qph-wait-edge:#E5E7EB;--qph-wait-text:#9CA3AF;--qph-check-text:#1C1917;--qph-spin:#D6D3D1;--qph-spin-arc:#2F6FE4;
@@ -9,7 +9,7 @@
   --qph-own:#FFF7ED;--qph-own-text:#9A3412;--qph-own-b:#7C2D12;--qph-safe:#F0FDF4;--qph-safe-text:#14532D;
   --qph-page-card:#FFFFFF;--qph-none:#F7F6F4;--qph-none-edge:#E2DFDA;--qph-none-text:#A8A29E;--qph-green:#16A34A;--qph-green-track:#E7E5E4;
   --qph-dbtn:#FFFFFF;--qph-dbtn-edge:#E2E3E5;--qph-dadd:#E3ECFC;--qph-dadd-edge:#9DBCF2;--qph-dadd-text:#1E4FB8}
-html[data-app-theme="midnight"] .qr-studio-app{--qph-pop:#141E33;--qph-text:#F1F4FA;--qph-sub:#8D97AB;--qph-body:#C5CEDD;--qph-line:#28344C;--qph-edge:#28344C;
+html[data-app-theme="midnight"] :is(.qr-studio-app,.gallery-app){--qph-pop:#141E33;--qph-text:#F1F4FA;--qph-sub:#8D97AB;--qph-body:#C5CEDD;--qph-line:#28344C;--qph-edge:#28344C;
   --qph-tab-on:#E9EEF8;--qph-tab-on-text:#0B1220;--qph-tab:#141E33;--qph-tab-text:#C5CEDD;
   --qph-strip:#162B54;--qph-strip-text:#8FB2FF;--qph-track:#162B54;--qph-fill:#2F6FDE;
   --qph-pick:#2F6FE4;--qph-tick-ring:#121B2D;--qph-tag:rgba(21,101,52,.92);--qph-tag-text:#FFFFFF;--qph-wait:#1B2539;--qph-wait-edge:#28344C;--qph-wait-text:#7A869C;--qph-check-text:#F1F4FA;--qph-spin:#28344C;--qph-spin-arc:#8FB2FF;
@@ -25,9 +25,9 @@ html[data-app-theme="midnight"] .qr-studio-app{--qph-pop:#141E33;--qph-text:#F1F
 .qph-ht{flex:1;min-width:0}
 .qph-ht h3{margin:0;font-size:calc(27 * var(--fu));font-weight:800;line-height:calc(32 * var(--fu));color:var(--qph-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qph-ht p{margin:calc(3 * var(--fu)) 0 0;font-size:calc(16 * var(--fu));font-weight:500;line-height:calc(20 * var(--fu));color:var(--qph-sub)}
-.qr-studio-app .qph-add{flex:none;margin-top:calc(1 * var(--fu));padding:0 calc(18.5 * var(--fu))!important}
+:is(.qr-studio-app,.gallery-app) .qph-add{flex:none;margin-top:calc(1 * var(--fu));padding:0 calc(18.5 * var(--fu))!important}
 .qph-x{flex:none;width:calc(48 * var(--fu));height:calc(48 * var(--fu));display:grid;place-items:center;margin:calc(3 * var(--fu)) 0 0!important;padding:0!important;border:0!important;border-radius:50%;background:#F3F1EE!important;color:#44403C;cursor:pointer}
-html[data-app-theme="midnight"] .qr-studio-app .qph-x{background:#1E2A42!important;color:#F1F4FA}
+html[data-app-theme="midnight"] :is(.qr-studio-app,.gallery-app) .qph-x{background:#1E2A42!important;color:#F1F4FA}
 .qph-x .qi{width:calc(24 * var(--fu));height:calc(24 * var(--fu));stroke-width:2.2}
 .qph-strip{flex:none;display:flex;align-items:center;gap:calc(14 * var(--fu));height:calc(43 * var(--fu));margin:calc(-2 * var(--fu)) 0 calc(22 * var(--fu));padding:0 calc(16 * var(--fu));border-radius:calc(10 * var(--fu));background:var(--qph-strip);color:var(--qph-strip-text);font-size:calc(15.4 * var(--fu));white-space:nowrap}
 .qph-strip b{font-weight:700}
@@ -75,7 +75,7 @@ html[data-app-theme="midnight"] .qr-studio-app .qph-x{background:#1E2A42!importa
 .qph-lprev b.wrap{white-space:normal;text-wrap:balance}
 .qph-lprev b.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:normal;overflow-wrap:anywhere}
 .qph-lprev span{flex:none;height:calc(21 * var(--fu));box-sizing:border-box;display:flex;align-items:center;margin-top:calc(1.5 * var(--fu));padding:0 calc(9 * var(--fu));border:1px solid rgba(255,255,255,.7);border-radius:999px;font-size:calc(12.5 * var(--fu));font-weight:700}
-.qr-studio-app .qph-cancel,.qr-studio-app .qph-use,.qr-studio-app .qph-done{flex:none;padding:0 calc(19 * var(--fu))!important}
+:is(.qr-studio-app,.gallery-app) :is(.qph-cancel,.qph-use,.qph-done,.qph-remove){flex:none;padding:0 calc(19 * var(--fu))!important}
 
 /* ---------- QS10: Add photos to your Gallery ---------- */
 .qrs-scrim.k-addphotos .qrs-pop{width:calc(1080 * var(--fu));margin-top:calc(102 * var(--fu));padding:0 calc(28 * var(--fu)) calc(29 * var(--fu));background:var(--qph-pop)}
@@ -116,9 +116,18 @@ html[data-app-theme="midnight"] .qr-studio-app .qph-x{background:#1E2A42!importa
 .qph-dgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(12 * var(--fu))}
 .qph-dcard{display:flex;flex-direction:column;box-sizing:border-box;height:calc(290 * var(--fu));padding:calc(10 * var(--fu)) calc(10 * var(--fu)) 0;border:1px solid var(--qph-dbtn-edge);border-radius:calc(16 * var(--fu));background:var(--qph-page-card)}
 .qph-dimg{flex:none;height:calc(176 * var(--fu));border-radius:calc(12 * var(--fu));background:var(--qph-none) center/cover no-repeat}
-.qph-dimg.none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(2.5 * var(--fu));box-sizing:border-box;border:calc(2 * var(--fu)) solid var(--qph-none-edge);color:var(--qph-none-text)}
-.qph-dimg.none .qi{width:calc(28 * var(--fu));height:calc(28 * var(--fu));stroke-width:1.8}
-.qph-dimg.none small{font-size:calc(13 * var(--fu));font-weight:600}
+/* Update Pack 14: the dashed Add photo slot where there is no photo yet (a tap gives it one), the same in QR Studio and
+   the Gallery: white, a 2 px dashed #C9CDD6 edge, the image icon and "Add photo" in blue #1E4FB8; Midnight: the panel
+   #121B2D, #3A4660, #8FB2FF */
+.qph-slot{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(12 * var(--fu));margin:0;padding:0!important;border:calc(2 * var(--fu)) dashed #C9CDD6!important;background:#FFFFFF!important;color:#1E4FB8!important;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.qph-slot .qi{flex:none;width:calc(42 * var(--fu));height:calc(42 * var(--fu));stroke-width:1.75}
+.qph-slot span{font-size:calc(16 * var(--fu));font-weight:700;line-height:calc(20 * var(--fu))}
+html[data-app-theme="midnight"] .qph-slot{border-color:#3A4660!important;background:#121B2D!important;color:#8FB2FF!important}
+.qph-dimg.qph-slot{flex:none}
+.qrs-md-logo.qph-slot{gap:0}
+.qrs-md-logo.qph-slot .qi{width:calc(26 * var(--fu));height:calc(26 * var(--fu))}
+.qrs-md-logo.qph-slot span:empty{display:none}
+.qrs-md-logo.sq{background-size:cover}
 .qph-dcard .qph-dn{margin-top:calc(8 * var(--fu))}
 .qph-dcard .qph-dn b{font-size:calc(15.5 * var(--fu))}
 .qph-dcard .qph-dn .qrs-veg{width:calc(12 * var(--fu));height:calc(12 * var(--fu))}

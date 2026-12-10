@@ -546,6 +546,9 @@
 .qrs-dthumb.lg{width:100%;height:100%;margin:0;gap:calc(9 * var(--fu));border:calc(2 * var(--fu)) dashed #D6D3D1;border-radius:calc(18 * var(--fu));background:#FAFAF9}
 .qrs-dthumb.lg .qi{width:calc(34 * var(--fu));height:calc(34 * var(--fu));stroke-width:1.8}
 .qrs-dthumb.lg small{font-size:calc(16 * var(--fu));line-height:calc(20 * var(--fu));color:#57534E}
+/* (Update Pack 14: a dish with no photo yet shows the Gallery's dashed Add photo slot, blue on white, in every size) */
+.qrs-dthumb.add{border:calc(2 * var(--fu)) dashed #C9CDD6;background:#FFFFFF;color:#1E4FB8}
+.qrs-dthumb.add small,.qrs-dthumb.lg.add small{color:#1E4FB8}
 .qrs-dtext{flex:1;min-width:0;display:flex;flex-direction:column;margin-left:calc(14 * var(--fu));position:relative;top:calc(-1 * var(--fu))}
 .qrs-dname{display:flex;align-items:center;gap:calc(8 * var(--fu));min-width:0}
 .qrs-dname b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(17.5 * var(--fu));font-weight:700;line-height:calc(22 * var(--fu))}

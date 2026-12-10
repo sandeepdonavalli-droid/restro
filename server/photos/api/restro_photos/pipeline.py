@@ -10,7 +10,11 @@
 
 Every file ends in the log: the original's hash, size and type, the result, who, when, the device or phone (R7.6,
 R9.1). Malware and content hits, cross-check failures and limit abuse raise an alert (R9.2); three malicious or flagged
-files in 24 hours block the restaurant's uploads until our team unblocks it (R9.3)."""
+files in 24 hours block the restaurant's uploads until our team unblocks it (R9.3).
+
+The Gallery (Update Pack 14): an edit is rebuilt by the sandbox from the photo's own largest rebuilt file, under a new
+random name, and the old files go (edit); a photo deleted 30 days ago, or deleted forever, goes with its files
+(forget, purge). Each is logged."""
 import hashlib
 import json
 import os
@@ -104,7 +108,7 @@ class Pipeline:
             os.replace(dest + '.part', dest)
         self.db.add_photo({'id': pid, 'restaurant': batch['restaurant'], 'batch': batch['id'], 'added': now_ms(),
                            'by_id': batch['user_id'], 'by_name': batch['user_name'], 'w': result['w'], 'h': result['h'],
-                           'variants': result['variants']})
+                           'variants': result['variants'], 'source': 'phone' if batch['via'] == 'phone' else batch.get('source') or 'device'})
         self.finish(fid, batch, 'added', None, 'added', info, job, photo=pid)
 
     def describe(self, path):
@@ -182,6 +186,68 @@ class Pipeline:
             if r and not r['blocked_at']:
                 self.db.block(rid, 'three malicious or flagged files in 24 hours')
                 self.alert('blocked', rid, 'uploads blocked until unblocked by hand')
+
+    # ---------- the Gallery: edit, delete forever, and the 30 days of the Deleted album (Update Pack 14) ----------
+    KEEP_DELETED = 30 * 24 * 3600_000
+
+    def files_of(self, p):
+        return [os.path.join(self.s.photos, f'{p["file"]}-{name}.{fmt}') for name in p['variants'] for fmt in ('webp', 'jpg')]
+
+    def edit(self, p, change, user):
+        """The photo, edited (change: rotate, crop, brightness), rebuilt by the sandbox under a new name. Returns the
+        photo as it is now, or None when it couldn't be done (it stays as it was)."""
+        jid = 'e' + secrets.token_hex(12)
+        job = os.path.join(self.jobs, jid)
+        os.makedirs(job)
+        try:
+            shutil.copyfile(os.path.join(self.s.photos, f'{p["file"]}-1600.webp'), os.path.join(job, 'in'))
+            with open(os.path.join(job, 'edit.json'), 'w') as f:
+                json.dump(change, f)
+            open(os.path.join(job, 'ready'), 'w').close()
+            end = time.time() + self.s.sandbox_wait
+            result = None
+            while time.time() < end:
+                if os.path.exists(os.path.join(job, 'done')):
+                    with open(os.path.join(job, 'result.json')) as rf:
+                        result = json.load(rf)
+                    break
+                time.sleep(0.05)
+            if not result or not result.get('ok'):
+                self.db.log(restaurant=p['restaurant'], batch=p['batch'], file=p['id'], user_id=user.get('id'), result='edit-failed', why=(result or {}).get('why') or 'timeout')
+                return None
+            stem = secrets.token_hex(16)
+            for name in sorted(os.listdir(os.path.join(job, 'out'))):
+                dest = os.path.join(self.s.photos, f'{stem}-{name}')
+                shutil.copyfile(os.path.join(job, 'out', name), dest + '.part')
+                os.replace(dest + '.part', dest)
+            old = self.files_of(p)
+            self.db.edited(p['id'], stem, result['w'], result['h'], result['variants'])
+            for path in old:
+                try:
+                    os.remove(path)
+                except FileNotFoundError:
+                    pass
+            self.db.log(restaurant=p['restaurant'], batch=p['batch'], file=p['id'], user_id=user.get('id'), result='edited', why=json.dumps(change)[:200])
+            return self.db.photo(p['restaurant'], p['id'])
+        finally:
+            shutil.rmtree(job, ignore_errors=True)
+
+    def forget(self, p, why, user_id=None):
+        """Deleted forever: its files and its record go; only the log keeps that it was there."""
+        for path in self.files_of(p):
+            try:
+                os.remove(path)
+            except FileNotFoundError:
+                pass
+        self.db.forget_photo(p['id'])
+        self.db.log(restaurant=p['restaurant'], batch=p['batch'], file=p['id'], user_id=user_id, result='deleted-forever', why=why)
+
+    def purge(self, now=None):
+        """Photos deleted 30 days ago or more are deleted forever by themselves."""
+        gone = self.db.deleted_before((now or now_ms()) - self.KEEP_DELETED)
+        for p in gone:
+            self.forget(p, '30 days in Deleted')
+        return len(gone)
 
     def alert(self, kind, rid, detail):
         line = {'alert': kind, 'restaurant': rid, 'detail': detail, 'at': now_ms()}

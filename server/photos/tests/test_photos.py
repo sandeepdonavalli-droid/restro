@@ -422,6 +422,107 @@ class Server(unittest.TestCase):
             clamd_scan(clean_path, '127.0.0.1', port, timeout=2)
 
 
+# ---------- the Gallery app (Update Pack 14): where photos came from, Deleted, Restore, Delete forever, Edit ----------
+class Gallery(Base):
+    def url(self, path=''):
+        return f'/v1/restaurants/{self.rid}/photos{path}'
+
+    def listed(self, pid):
+        g = self.c.get(self.url(), headers=self.h()).json()['photos']
+        return next((p for p in g if p['id'] == pid), None)
+
+    def files(self, p):
+        return sorted(n for n in os.listdir(ENV['RESTRO_PHOTOS']) if any(n == u.rsplit('/', 1)[1] for v in p['urls'].values() for u in v.values()))
+
+    def added(self, seed, source=None, w=1200, h=800):
+        b = self.c.post(self.url('/batches'), json={'user': OWNER, 'via': 'device', **({'source': source} if source else {})}, headers=self.h()).json()
+        self.send(b['id'], photo(w=w, h=h, seed=seed))
+        f = self.done(b['id'])['files'][0]
+        self.assertEqual(f['state'], 'added', f)
+        return self.listed(f['photo'])
+
+    def test_where_each_photo_came_from(self):
+        self.assertEqual(self.added(21, 'camera')['source'], 'camera')
+        self.assertEqual(self.added(22, 'gallery')['source'], 'gallery')
+        self.assertEqual(self.added(23)['source'], 'device')
+        b = self.batch('phone').json()
+        self.assertEqual(DB.batch(b['id'])['source'], 'phone')
+
+    def test_delete_restore_and_delete_forever(self):
+        p = self.added(24)
+        uses = [{'kind': 'dish', 'id': 'd12'}, {'kind': 'cover'}]
+        r = self.c.request('DELETE', self.url(f'/{p["id"]}'), json={'user': OWNER, 'uses': uses}, headers=self.h())
+        self.assertEqual(r.status_code, 200, r.text)
+        d = self.listed(p['id'])
+        self.assertTrue(d['deletedAt'])
+        self.assertEqual(d['uses'], uses)
+        self.assertEqual(d['deletedBy'], 'Owner')
+        self.assertEqual(len(self.files(d)), 12, 'kept for 30 days: still shown in Deleted')
+        r = self.c.post(self.url(f'/{p["id"]}/restore'), json={'user': OWNER}, headers=self.h()).json()
+        self.assertEqual(r['uses'], uses)
+        self.assertNotIn('deletedAt', self.listed(p['id']))
+        r = self.c.request('DELETE', self.url(f'/{p["id"]}/forever'), json={'user': OWNER}, headers=self.h())
+        self.assertEqual(r.status_code, 409, 'only from the Deleted album')
+        self.c.request('DELETE', self.url(f'/{p["id"]}'), json={'user': OWNER, 'uses': []}, headers=self.h())
+        names = self.files(self.listed(p['id']))
+        r = self.c.request('DELETE', self.url(f'/{p["id"]}/forever'), json={'user': OWNER}, headers=self.h())
+        self.assertEqual(r.status_code, 200)
+        self.assertIsNone(self.listed(p['id']))
+        for n in names:
+            self.assertFalse(os.path.exists(os.path.join(ENV['RESTRO_PHOTOS'], n)), n)
+
+    def test_deleted_forever_after_30_days(self):
+        old, recent = self.added(25), self.added(26)
+        for p in (old, recent):
+            self.c.request('DELETE', self.url(f'/{p["id"]}'), json={'user': OWNER, 'uses': []}, headers=self.h())
+        DB.run('UPDATE photos SET deleted_at = ? WHERE id = ?', (now_ms() - 31 * 24 * 3600_000, old['id']))
+        DB.run('UPDATE photos SET deleted_at = ? WHERE id = ?', (now_ms() - 29 * 24 * 3600_000, recent['id']))
+        names = self.files(self.listed(old['id']))
+        self.assertGreaterEqual(APP.state.pipe.purge(), 1)
+        self.assertIsNone(self.listed(old['id']))
+        self.assertIsNotNone(self.listed(recent['id']), '29 days: still in Deleted')
+        for n in names:
+            self.assertFalse(os.path.exists(os.path.join(ENV['RESTRO_PHOTOS'], n)), n)
+
+    def test_edit_turn_crop_and_brightness(self):
+        p = self.added(27, w=1200, h=800)
+        before = self.files(p)
+        r = self.c.post(self.url(f'/{p["id"]}/edit'), json={'user': OWNER, 'rotate': 90}, headers=self.h())
+        self.assertEqual(r.status_code, 200, r.text)
+        e = r.json()['photo']
+        self.assertEqual((e['w'], e['h']), (800, 1200), 'turned right')
+        self.assertEqual(e['id'], p['id'], 'the same photo, so everything that uses it keeps it')
+        self.assertNotEqual(e['urls']['800']['webp'], p['urls']['800']['webp'], 'at a new address')
+        self.assertEqual(len(self.files(e)), 12)
+        for n in before:
+            self.assertFalse(os.path.exists(os.path.join(ENV['RESTRO_PHOTOS'], n)), 'the old files go')
+        r = self.c.post(self.url(f'/{p["id"]}/edit'), json={'user': OWNER, 'crop': {'x': 0, 'y': 0.25, 'w': 1, 'h': 0.5}, 'brightness': 0.4}, headers=self.h())
+        e2 = r.json()['photo']
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertAlmostEqual(e2['w'] / e2['h'], 4 / 3, delta=0.02, msg='cropped 4:3')
+        im = Image.open(os.path.join(ENV['RESTRO_PHOTOS'], e2['urls']['1600']['webp'].rsplit('/', 1)[1]))
+        self.assertNotIn('exif', im.info)
+        self.assert_clean_quarantine()
+
+    def test_edit_refuses_what_it_cant_do(self):
+        p = self.added(28)
+        for bad in ({'rotate': 45}, {'brightness': 3}, {'crop': {'x': 0.5, 'y': 0, 'w': 0.9, 'h': 1}}, {'crop': {'x': 'a'}}):
+            with self.subTest(bad=bad):
+                r = self.c.post(self.url(f'/{p["id"]}/edit'), json={'user': OWNER, **bad}, headers=self.h())
+                self.assertEqual(r.status_code, 400, r.text)
+        self.c.request('DELETE', self.url(f'/{p["id"]}'), json={'user': OWNER, 'uses': []}, headers=self.h())
+        r = self.c.post(self.url(f'/{p["id"]}/edit'), json={'user': OWNER, 'rotate': 90}, headers=self.h())
+        self.assertEqual(r.status_code, 409)
+
+    def test_another_restaurants_photo_is_not_found(self):
+        p = self.added(29)
+        rid2, token2 = self.restaurant('Another kitchen')
+        for method, path in (('DELETE', ''), ('POST', '/restore'), ('DELETE', '/forever'), ('POST', '/edit')):
+            r = self.c.request(method, f'/v1/restaurants/{rid2}/photos/{p["id"]}{path}', json={'user': OWNER, 'rotate': 90}, headers=self.h(token2))
+            self.assertEqual(r.status_code, 404, (method, path))
+        self.assertNotIn('deletedAt', self.listed(p['id']))
+
+
 def tearDownModule():
     shutil.rmtree(TMP, ignore_errors=True)
 

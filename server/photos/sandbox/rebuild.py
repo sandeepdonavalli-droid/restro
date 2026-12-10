@@ -4,14 +4,17 @@ read-only system): open it, rebuild a new photo from its pixels only and prove t
 
     python3 -I rebuild.py JOB      reads JOB/in; writes JOB/out/‹variant›.webp and .jpg, and JOB/result.json
 
-The worker (worker.py) deletes JOB/in the moment this process ends, whatever happened (R7.4, R7.5)."""
+The worker (worker.py) deletes JOB/in the moment this process ends, whatever happened (R7.4, R7.5).
+
+An edit (Update Pack 14, the Gallery's Edit: Crop, Rotate, Brightness) is a job like any other: JOB/in is the photo's own
+largest rebuilt file, and JOB/edit.json says what to change; the new photo is rebuilt and cross-checked the same way."""
 import io
 import json
 import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageCms, ImageOps
+from PIL import Image, ImageCms, ImageEnhance, ImageOps
 
 MAX_PIXELS = 40_000_000
 MAX_SIDE = 8000
@@ -63,6 +66,44 @@ def crop(im, ratio):
         return im.crop(((w - nw) // 2, 0, (w - nw) // 2 + nw, h))
     nh = round(w / ratio)
     return im.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
+
+
+def edit_of(job):
+    """The edit asked for, checked: { rotate: 0 | 90 | 180 | 270 (clockwise), crop: { x, y, w, h } (parts of the turned
+    photo, 0–1), brightness: -1 (darker) – 1 (brighter) }; None for a new upload."""
+    path = os.path.join(job, 'edit.json')
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        e = json.load(f)
+    rotate = int(e.get('rotate') or 0)
+    if rotate not in (0, 90, 180, 270):
+        raise ValueError('rotate')
+    c = e.get('crop')
+    if c is not None:
+        c = {k: float(c[k]) for k in ('x', 'y', 'w', 'h')}
+        if not (0 <= c['x'] < 1 and 0 <= c['y'] < 1 and 0 < c['w'] <= 1 and 0 < c['h'] <= 1 and c['x'] + c['w'] <= 1.0001 and c['y'] + c['h'] <= 1.0001):
+            raise ValueError('crop')
+    b = float(e.get('brightness') or 0)
+    if not -1 <= b <= 1:
+        raise ValueError('brightness')
+    return {'rotate': rotate, 'crop': c, 'brightness': b}
+
+
+def apply_edit(im, e):
+    if e['rotate']:
+        im = im.rotate(-e['rotate'], expand=True)          # (PIL turns anticlockwise)
+    c = e['crop']
+    if c:
+        w, h = im.size
+        x0, y0 = round(c['x'] * w), round(c['y'] * h)
+        x1, y1 = min(w, round((c['x'] + c['w']) * w)), min(h, round((c['y'] + c['h']) * h))
+        if x1 - x0 < 16 or y1 - y0 < 16:
+            raise ValueError('crop')
+        im = im.crop((x0, y0, x1, y1))
+    if e['brightness']:
+        im = ImageEnhance.Brightness(im).enhance(1 + 0.6 * e['brightness'])   # (Darker 0.4x – Brighter 1.6x)
+    return im
 
 
 def encode(im, fmt):
@@ -155,9 +196,15 @@ def main(job):
         im.load()
         im = ImageOps.exif_transpose(im)
         rgb = to_srgb(im)
-        pixels = np.array(rgb, dtype=np.uint8)
     except Exception:  # noqa: BLE001
         return answer(job, False, reason=UNREADABLE, why='decode')
+    try:
+        edit = edit_of(job)
+        if edit:
+            rgb = apply_edit(rgb, edit)
+        pixels = np.array(rgb, dtype=np.uint8)
+    except Exception:  # noqa: BLE001
+        return answer(job, False, reason=UNREADABLE, why='edit')
     # The rebuild: a new image made from the pixels alone; nothing else of the upload goes with it (R7.1, R7.2)
     clean = Image.frombytes('RGB', (pixels.shape[1], pixels.shape[0]), pixels.tobytes())
     variants = {name: fit(clean, edge) for name, edge in SIZES.items()}

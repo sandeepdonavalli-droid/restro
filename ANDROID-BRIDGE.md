@@ -52,18 +52,20 @@ Run it after any change to how the page talks to the app.
   backend exists (Phase 2).
 - **Camera** (quick controls › Camera, `getUserMedia`): grant `VIDEO_CAPTURE` in `WebChromeClient.onPermissionRequest`,
   with Android's `CAMERA` permission.
-- **Photos from this tablet** (QR Studio's Add photos › Device camera and Device gallery; an event's photo; Update Pack 5,
-  R1, and Update Pack 6, J): the page uses a file input, so implement `WebChromeClient.onShowFileChooser`.
+- **Photos from this tablet** (Add photos › Device camera, in QR Studio and in the Gallery app, and the empty Gallery's
+  Device camera; Update Pack 5, R1; Pack 6, J; Pack 14): the page uses a file input, so implement
+  `WebChromeClient.onShowFileChooser`.
   - Device camera: the input asks for `image/*` with `capture` → open the camera (`MediaStore.ACTION_IMAGE_CAPTURE`,
-    to a file in the app's own cache through a `FileProvider`) and return that one photo.
-  - Device gallery: `image/jpeg, image/png, image/webp, image/heic, image/heif`, several at once → the system photo
-    picker (`ACTION_PICK_IMAGES`, or `ACTION_GET_CONTENT` with `EXTRA_ALLOW_MULTIPLE` and only images) and return the
-    `content://` addresses. Never a file manager, never other file types.
+    to a file in the app's own cache through a `FileProvider`) and return that one photo. (Update Pack 14: Device
+    camera is to open our own Camera app full screen once that app is designed; until then, the system camera.)
+  - Device gallery (QR Studio's Add photos, QS10) now opens the POS's own Gallery app (Update Pack 14): the tablet's
+    own photo library is no longer offered, so the page never asks for several files or for the system photo picker.
+    If an input ever asks for anything but one camera photo, refuse it (callback with `null`).
   - Cancelled: call the callback with `null`, every time, or the input won't open again.
   - The page makes each photo at most 2048 px as a JPEG and sends it to the photo server, which checks and rebuilds it
     (SYNC.md, Photos). Nothing else on the tablet reads or keeps it; delete the camera's cache file afterwards.
 - **No other way in for files** (Pack 5's photo rules, 1. Ways in): photos come in only through the phone's QR and the
-  device camera or gallery. The POS **must not** allow file downloads (no `DownloadListener`: a download is refused),
+  device camera. The POS **must not** allow file downloads (no `DownloadListener`: a download is refused),
   USB file transfer or Bluetooth file sharing: on managed devices set `DISALLOW_USB_FILE_TRANSFER` and
   `DISALLOW_BLUETOOTH_SHARING`. USB and Bluetooth stay on for devices: printers, card PIN pad, customer display, scanner,
   cash drawer.
@@ -1203,9 +1205,12 @@ Built 18 Nov 2026 in `qr-studio.js` (the page) and `customer-menu.js` / `custome
   - `accent`: `'#RRGGBB'` for the buttons, tabs and cart bar, or `null` for the template's own (the first of the 7
     swatches; the others are `#1F5E3A`, `#B45309`, `#DC2626`, `#1E4FB8`, `#7C3AED`, `#1C1917`). Words on it are white
     on a dark accent, dark on a light one.
-  - `logo`: `{ id, url }`, the logo photo (a real photo of the logo or name board, across the top behind the name: B2),
-    picked from the Gallery; `null` until there is one (the top is then a plain dark band). Only an `https://` address
-    is used.
+  - `logo`: `{ id, url, sq }`, the restaurant's logo, square (Update Pack 14), picked from the Gallery; `null` until
+    there is one. It shows in the Gallery and QR Studio (Make it yours), and on bills only if the restaurant chooses
+    (not built yet).
+  - `cover`: `{ id, url }`, the cover photo across the top of the Table, Takeaway and Menu QR pages, behind the name
+    (B2; Update Pack 14); `null` until there is one (the top is then a plain dark band). A design saved before Pack 14
+    has no `cover` key: its `logo` is shown there. Only an `https://` address is used.
   - `at`, `by`: when and by whom it last changed (the staff's full name).
 - **QS7, all 7:** With dish photos (4) and Without dish photos (3), each a phone showing the restaurant's own menu in
   that template, as a customer at a table sees it (one dish in the cart), with its name, "Best with photos · ‹N›
@@ -1214,11 +1219,11 @@ Built 18 Nov 2026 in `qr-studio.js` (the page) and `customer-menu.js` / `custome
 - **QS8, one full size:** ‹ All templates, its name, Send me a preview, Use this template (or In use); the Table QR /
   Takeaway QR / Menu QR switch (the Takeaway QR has no Help bell; the Menu QR is view only: no buttons, cart or bell,
   C6); the phone (it scrolls, and its category bar works); ‹ › step through all 7 round ("‹ Fresh grid · 3 of 7 ·
-  Editorial ›"). Make it yours: the logo photo and dish photos (Change, Manage), Accent colour (applies at once), and
-  Same in every template.
-- **Not yet:** Change (QS9, QS14: the logo photo from the Gallery), Manage (QS10–QS13: dish photos), tapping a dish on
-  the preview for its photo (QS15) and Send me a preview say "Coming soon": photos come through the Gallery after the
-  photo checks in the cloud (Pack 5, 02_PHOTO-UPLOAD-SECURITY-SPEC), and the preview is sent by the cloud.
+  Editorial ›"). Make it yours: the Logo (square), the Cover photo (wide) and Dish photos (Change, Manage; a place with
+  no photo shows the dashed Add photo slot, Update Pack 14), Accent colour (applies at once), and Same in every
+  template.
+- **Not yet:** tapping a dish on the preview for its photo (QS15) and Send me a preview say "Coming soon" (the preview
+  is sent by the cloud).
 - **B3:** while there is no template, making a QR (a table's, all tables', the Takeaway or Menu QR, a new event) says
   "Pick a menu design first" with Pick a template, which opens Menu design; nothing is made.
 - **The customers' menu** (`RestroCustomerMenu.page(options)`, the same page the QR link shows customers): the
@@ -1665,6 +1670,21 @@ prices, photos and sold-out dishes as they are now (synced, SYNC.md). It is only
 paid from it, and nothing changes for customers, who keep the design in use. Return values as for the colour PDF: the
 page says "Café preview sent to email ‹masked›", or "Café preview not sent · try again"; without the method, "Sending
 starts with the RESTRO Android app".
+
+## The Gallery app (Update Pack 14): nothing new on the bridge
+
+`gallery.js`, `gallery.css`; the photos and the photo server as SYNC.md, Photos. It needs nothing new from Android:
+
+- **Add photos** is the same pop-up as QR Studio's (`photo-picker.js`): the phone's QR, and Device camera (the file
+  input above). It has no Device gallery: you're already in the Gallery. QR Studio's Device gallery opens this app.
+- **Back:** the system Back closes the innermost first (the question, a pop-up, the Details sheet, Edit, the photo, the
+  picker, selecting, an album: `RestroGallery.goBack()`), then the app, as every app.
+- **Touch:** a long-press on a photo (500 ms without moving) starts selecting, so the WebView must not show its own
+  long-press menu or text selection there (the page stops `contextmenu`); a swipe left or right in the photo view goes
+  to the next photo or the one before, and dragging the crop's box or a corner sizes it (pointer events; the WebView
+  must not take horizontal swipes for itself).
+- **Photos shown** are only the photo server's rebuilt ones, from its image address (`https://`), as everywhere.
+- **Delete** asks nothing (the photo goes to Deleted for 30 days); **Delete forever** is the Gallery's one question.
 
 ## Screen lock: `restro:device-locked` and `restro:device-unlocked`
 

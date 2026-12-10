@@ -431,7 +431,7 @@ number gets one at its first payment, a round paid by QR too, as the Counter giv
 then its receipt is "BILL · NOT A TAX INVOICE", as a bill printed before its number. The phone keeps that order
 for a day as the POS keeps one (`rec` in `restro.cp.orders.v1`).
 
-## Photos (Update Pack 5, G; Update Pack 6, J)
+## Photos (Update Pack 5, G; Update Pack 6, J; Update Pack 14, the Gallery)
 
 The photos are not part of sync. Every photo goes through our photo server first (`server/photos`, its README and the
 rules R1–R11 of Pack 5's `02_PHOTO-UPLOAD-SECURITY-SPEC.md`): checked, rebuilt clean, and kept there in its own Gallery
@@ -441,22 +441,44 @@ When a device signs in to the restaurant, the cloud gives it its token and regis
 server (`POST <photo server>/v1/internal/devices`, server to server, with the cloud's key; never from a tablet). A
 device signed out of the restaurant is signed out of the photos too (`DELETE` the same).
 
-What is shared is only where a photo is: a dish's photo address (`restro.menuPhotos.v1`), the logo photo's
-(`restro.menuDesign.v1`, `logo`) and an event's own photos (`restro.events.v1`). Each is an address on the photo
-server's image address, which serves only the rebuilt photos.
+What is shared is only where a photo is: a dish's photo address (`restro.menuPhotos.v1`), the logo's and the cover
+photo's (`restro.menuDesign.v1`, `logo` and `cover`; Update Pack 14) and an event's own photos (`restro.events.v1`: its
+`cover`, and each event-only dish's `photo`). Each is an address on the photo server's image address, which serves only
+the rebuilt photos. Where each photo is used is worked out from these on each device (`RestroPhotos.uses()`); the
+Gallery app (`gallery.js`) and QR Studio show and change the same places.
+
+- `logo` `{ id, url, sq }`: the restaurant's one logo, square; it shows in the Gallery and QR Studio (and on bills only
+  if the restaurant chooses to print it: not built yet). `cover` `{ id, url }`: the wide photo across the top of the
+  Table, Takeaway and Menu QR pages; an event's own `cover` takes its place on that event's pages. A design saved before
+  Update Pack 14 has no `cover` key: its `logo` is the cover (`customer-data.js`). Removing either sets it to `null`
+  (the photo stays in the Gallery, in Not used).
 
 The photo server's API, for the tablet (`photos.js`):
 
 - Base `<photo server>/v1/restaurants/<restaurantId>`, with the cloud's `Authorization: Bearer <token>`,
   `X-Restro-Device: <device id>` and `X-Restro-Protocol: 1`. `<photo server>` is `restro.cloud.v1`'s `photos`, or its
   `endpoint` when the photos are on the cloud's own address.
-- `GET /photos` → the Gallery: `{ photos: [{ id, addedAt, by, w, h, urls: { 1600, 800, 400, sq800, sq400, banner: { webp, jpg } } }] }`.
+- `GET /photos` → the Gallery: `{ photos: [{ id, addedAt, by, source, w, h, editedAt, urls: { 1600, 800, 400, sq800, sq400, banner: { webp, jpg } } }] }`;
+  `source` is how it came in (`phone`, `camera`, `gallery` or `device`), Details' "Added from". Photos in the Deleted album come too,
+  with `deletedAt`, `deletedBy` and `uses` (where it was used when it was deleted, to put it back).
 - `POST /photos/batches` `{ user: { id, name, role }, via: 'phone' | 'device' }` → a batch; anyone (no new access levels: the
   owner defines them once the whole software is built, 9 Dec 2026; the ones already live stay as they are), the person signed in, or this device when there are no
   staff accounts;
   a phone batch also gets its one-time link for the QR (10 minutes, R3).
 - `POST /photos/batches/<id>/files` (this tablet's own photos, one at a time), `GET /photos/batches/<id>` (each
   photo's state: waiting, checking, added, or failed with one of the four plain reasons, R10), `DELETE` to close it.
+  A device batch says `source: 'camera'` (the Device camera; our own Camera app later).
+- The Gallery (Update Pack 14), each `{ user }` the person signed in (or this device):
+  - `DELETE /photos/<id>` `{ user, uses }` → to the Deleted album (no question asked; the places that used it show the
+    Add photo slot). Deleted forever by the server itself 30 days later (hourly), with its files.
+  - `POST /photos/<id>/restore` `{ user }` → back from Deleted, with its `uses`: the tablet puts it back in each place that
+    is still empty; a place that got another photo meanwhile keeps that one, and the restored photo is in Not used.
+  - `DELETE /photos/<id>/forever` `{ user }` → gone, files and all; only from the Deleted album (409 otherwise). The
+    Gallery's one question (GA20) comes first.
+  - `POST /photos/<id>/edit` `{ user, rotate: 0 | 90 | 180 | 270, crop: { x, y, w, h } (parts of the turned photo, 0–1),
+    brightness: −1…1 }` → the photo rebuilt in the sandbox from its 1600 size, under new addresses (the old files go);
+    the tablet then changes every place that used it to the new addresses. 409 for a deleted photo, 422 when it can't
+    be rebuilt.
 
 ## Security
 

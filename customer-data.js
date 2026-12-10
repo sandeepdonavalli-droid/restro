@@ -172,8 +172,10 @@
     const name = get('restro.restaurantName');
     if (!name || slugOf(name) !== link.slug) return null;
     const design = json('restro.menuDesign.v1') || {}, soldOut = json('restro.menu.availability.v1')?.soldOut;
+    // (the photo across the top, `logo` here: the cover photo, Update Pack 14; a design from before it has it as logo)
+    const cover = 'cover' in design ? design.cover : design.logo;
     const base = { restaurant: name.toLocaleUpperCase('en-IN'), template: typeof design.template === 'string' ? design.template : null,
-      accent: /^#[0-9A-F]{6}$/i.test(design.accent || '') ? design.accent : null, logo: https(design.logo?.url), taxRate: Number(window.RestroMenu?.taxRate) || 0.05, kds: false,
+      accent: /^#[0-9A-F]{6}$/i.test(design.accent || '') ? design.accent : null, logo: https(cover?.url), taxRate: Number(window.RestroMenu?.taxRate) || 0.05, kds: false,
       key: `${link.slug}/${link.kind === 'takeaway' ? 'TK' : link.kind === 'menu' ? 'MN' : link.eventTable ? `E${link.eventTable}` : link.kind === 'event' ? 'EV' : `T${link.table}`}-${link.code}`, code: link.code, business: business(), bill: null };
     const dead = { page: 'dead' };
     if (link.kind === 'event' || link.eventTable) {
@@ -181,7 +183,8 @@
       const e = link.eventTable ? events.find(x => x.qrs === 'tables' && (x.tables || []).some(t => t?.code === link.code))
         : events.find(x => x.qrs === 'whole' && x.code === link.code);
       const categories = e ? eventMenu(e, soldOut) : menuOf(soldOut), state = e ? (link.eventTable ? tableStatus(e) : eventStatus(e)) : dead;
-      const at = e ? { eventStart: e.start, eventEnd: Math.min(e.end, Number(e.endedAt) || Infinity) } : {};
+      // (Update Pack 14: an event's own cover across the top, when it has one; the restaurant's cover photo otherwise)
+      const at = e ? { eventStart: e.start, eventEnd: Math.min(e.end, Number(e.endedAt) || Infinity), ...(https(e.cover?.url) ? { logo: https(e.cover.url) } : {}) } : {};
       if (link.eventTable) {
         // (the table's name as its card has it: "Event table 3" for the event's own numbers; the name given for that table
         // otherwise, a Floor table's "Table 51" (Update Pack 9, EVT3) or "Table W3" (EVT4))
@@ -201,7 +204,7 @@
     const ev = qr && link.kind === 'table' ? window.RestroEvents?.liveOn?.(qr.table) || null : null;
     if (ev && !regularOn(qr.table)) {
       const name = tableName(qr.table) || qr.name || link.table;
-      return { ...base, eventStart: ev.start, eventEnd: Math.min(ev.end, Number(ev.endedAt) || Infinity), kind: 'event-table', place: `Table ${name}`, eventTable: name, event: ev.name || 'Event',
+      return { ...base, ...(https(ev.cover?.url) ? { logo: https(ev.cover.url) } : {}), eventStart: ev.start, eventEnd: Math.min(ev.end, Number(ev.endedAt) || Infinity), kind: 'event-table', place: `Table ${name}`, eventTable: name, event: ev.name || 'Event',
         categories: eventMenu(ev, soldOut), state: null, table: name, seats: tableSeats(qr.table) || 0,
         bill: tableBill(o => o.type === 'event' && o.event?.id === ev.id && o.table === qr.table) };
     }

@@ -6,9 +6,15 @@ to the restaurant, so every device of the restaurant reaches its Gallery with no
   POST   /v1/internal/devices                           the cloud only (X-Restro-Internal): { restaurantId, name, device,
                                                         token } → a device of the restaurant, with its cloud token
   DELETE /v1/internal/devices                           the cloud only: { restaurantId, device? } → signed out
-  GET    /v1/restaurants/<r>/photos                     the Gallery: the rebuilt photos only (R8.3)
-  POST   /v1/restaurants/<r>/photos/batches             { user: { id, name, role }, via: 'phone' | 'device' } → a batch;
-                                                        a phone one has its one-time link for the QR (R3)
+  GET    /v1/restaurants/<r>/photos                     the Gallery: the rebuilt photos only (R8.3), those in the Deleted
+                                                        album too (deletedAt)
+  DELETE /v1/restaurants/<r>/photos/<p>                 { user, uses } → to the Deleted album, with where it was used
+  POST   /v1/restaurants/<r>/photos/<p>/restore         { user } → out of the Deleted album (its uses, to put it back)
+  DELETE /v1/restaurants/<r>/photos/<p>/forever         { user } → deleted forever, from the Deleted album only
+  POST   /v1/restaurants/<r>/photos/<p>/edit            { user, rotate, crop, brightness } → the photo, edited
+  POST   /v1/restaurants/<r>/photos/batches             { user: { id, name, role }, via: 'phone' | 'device', source:
+                                                        'camera' | 'gallery' (a device's) } → a batch; a phone one has
+                                                        its one-time link for the QR (R3)
   GET    /v1/restaurants/<r>/photos/batches/<b>         its files, as each is checked (R10)
   DELETE /v1/restaurants/<r>/photos/batches/<b>         closed: the sheet closed on the tablet (R3.2)
   POST   /v1/restaurants/<r>/photos/batches/<b>/files   a photo from the device's camera or gallery (the bytes)
@@ -18,12 +24,17 @@ to the restaurant, so every device of the restaurant reaches its Gallery with no
   POST   /v1/up/<r>/<link>/files                        a photo from the phone (the bytes)
   GET    /v1/up/<r>/<link>/status                       its photos, as each is checked
 
-Rebuilt photos are served from the separate image address (R8), by Caddy (Caddyfile), never from here."""
+Rebuilt photos are served from the separate image address (R8), by Caddy (Caddyfile), never from here.
+
+The Gallery (Update Pack 14): a deleted photo stays in the Deleted album for 30 days, then is deleted forever by itself
+(checked every hour); an edit is rebuilt by the sandbox like any upload (pipeline.py)."""
 import asyncio
 import html
 import os
 import re
 import secrets
+import threading
+import time
 
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
@@ -53,6 +64,16 @@ def create_app(settings=None):
     db = DB(s.data)
     pipe = Pipeline(s, db)
     pipe.resume()
+
+    def keep_30_days():
+        while True:
+            try:
+                pipe.purge()
+            except Exception as e:  # noqa: BLE001  (tried again in an hour)
+                pipe.alert('error', None, f'purge: {e!r}')
+            time.sleep(3600)
+    if not s.test:
+        threading.Thread(target=keep_30_days, daemon=True).start()
 
     # ---------- headers on everything ----------
     class Headers(BaseHTTPMiddleware):
@@ -109,9 +130,14 @@ def create_app(settings=None):
                            'failed': sum(f['state'] == 'failed' for f in files)}}
 
     def photo_json(p):
-        urls = {name: {'webp': f'{s.image_base}/{p["id"]}-{name}.webp', 'jpg': f'{s.image_base}/{p["id"]}-{name}.jpg'}
+        stem = p.get('file') or p['id']
+        urls = {name: {'webp': f'{s.image_base}/{stem}-{name}.webp', 'jpg': f'{s.image_base}/{stem}-{name}.jpg'}
                 for name in p['variants']}
-        return {'id': p['id'], 'addedAt': p['added'], 'by': p['by_name'], 'w': p['w'], 'h': p['h'], 'urls': urls}
+        out = {'id': p['id'], 'addedAt': p['added'], 'by': p['by_name'], 'w': p['w'], 'h': p['h'], 'urls': urls,
+               'source': p.get('source') or 'device', 'editedAt': p.get('edited_at')}
+        if p.get('deleted_at'):
+            out.update({'deletedAt': p['deleted_at'], 'deletedBy': p.get('deleted_by') or '', 'uses': p.get('uses') or []})
+        return out
 
     # ---------- the cloud registers the restaurant's devices (server to server; never a tablet or a phone) ----------
     def internal_ok(request):
@@ -145,6 +171,87 @@ def create_app(settings=None):
             return error(404, 'Not found')
         return JSONResponse({'photos': [photo_json(p) for p in db.photos_of(d['restaurant'])]})
 
+    # ---------- the Gallery: delete, restore, delete forever, edit (Update Pack 14) ----------
+    async def body_of(request):
+        try:
+            body = await request.json()
+        except ValueError:
+            return {}
+        return body if isinstance(body, dict) else {}
+
+    def who(body):
+        u = body.get('user') if isinstance(body.get('user'), dict) else {}
+        return {'id': str(u.get('id') or '')[:60], 'name': str(u.get('name') or '')[:60]}
+
+    # (where a photo was used, kept as the tablet says: [{ kind: 'dish' | 'logo' | 'cover' | 'event', id? }])
+    def uses_of(body):
+        out = []
+        for u in body.get('uses') if isinstance(body.get('uses'), list) else []:
+            if isinstance(u, dict) and u.get('kind') in ('dish', 'logo', 'cover', 'event', 'event-dish'):
+                out.append({k: str(u[k])[:80] for k in ('kind', 'id', 'dish') if u.get(k) is not None})
+        return out[:200]
+
+    async def photo_one(request):
+        d = device(request)
+        p = db.photo(d['restaurant'], request.path_params['pid']) if d else None
+        if not p:
+            return error(404, 'Not found')
+        body = await body_of(request)
+        u = who(body)
+        if request.method == 'DELETE':
+            db.delete_photo(p['id'], u['name'], uses_of(body))
+            db.log(restaurant=p['restaurant'], batch=p['batch'], file=p['id'], user_id=u['id'], device=d['device'], result='deleted')
+        return JSONResponse({'photo': photo_json(db.photo(p['restaurant'], p['id']))})
+
+    async def photo_restore(request):
+        d = device(request)
+        p = db.photo(d['restaurant'], request.path_params['pid']) if d else None
+        if not p:
+            return error(404, 'Not found')
+        u = who(await body_of(request))
+        before = photo_json(p)
+        if p.get('deleted_at'):
+            db.restore_photo(p['id'])
+            db.log(restaurant=p['restaurant'], batch=p['batch'], file=p['id'], user_id=u['id'], device=d['device'], result='restored')
+        return JSONResponse({'photo': photo_json(db.photo(p['restaurant'], p['id'])), 'uses': before.get('uses', [])})
+
+    async def photo_forever(request):
+        d = device(request)
+        p = db.photo(d['restaurant'], request.path_params['pid']) if d else None
+        if not p:
+            return error(404, 'Not found')
+        if not p.get('deleted_at'):
+            return error(409, 'Only a photo in Deleted can be deleted forever.')
+        u = who(await body_of(request))
+        await asyncio.to_thread(pipe.forget, p, 'Delete forever', u['id'])
+        return JSONResponse({'ok': True})
+
+    async def photo_edit(request):
+        d = device(request)
+        p = db.photo(d['restaurant'], request.path_params['pid']) if d else None
+        if not p:
+            return error(404, 'Not found')
+        if p.get('deleted_at'):
+            return error(409, 'Restore the photo first.')
+        body = await body_of(request)
+        try:
+            rotate = int(body.get('rotate') or 0)
+            crop = body.get('crop')
+            crop = None if crop is None else {k: round(float(crop[k]), 5) for k in ('x', 'y', 'w', 'h')}
+            bright = round(float(body.get('brightness') or 0), 3)
+        except (TypeError, ValueError, KeyError):
+            return error(400, 'Send { rotate, crop, brightness }.')
+        if rotate not in (0, 90, 180, 270) or not -1 <= bright <= 1 or (crop and not (
+                0 <= crop['x'] < 1 and 0 <= crop['y'] < 1 and 0 < crop['w'] <= 1 and 0 < crop['h'] <= 1
+                and crop['x'] + crop['w'] <= 1.0001 and crop['y'] + crop['h'] <= 1.0001)):
+            return error(400, 'Send { rotate, crop, brightness }.')
+        if not rotate and not bright and (not crop or crop == {'x': 0, 'y': 0, 'w': 1, 'h': 1}):
+            return JSONResponse({'photo': photo_json(p)})
+        done = await asyncio.to_thread(pipe.edit, p, {'rotate': rotate, 'crop': crop, 'brightness': bright}, who(body))
+        if not done:
+            return error(422, "The photo couldn't be saved. Try again.")
+        return JSONResponse({'photo': photo_json(done)})
+
     async def new_batch(request):
         d = device(request)
         if not d:
@@ -169,7 +276,9 @@ def create_app(settings=None):
         minutes = checks.LINK_MINUTES if via == 'phone' else 30
         b = {'id': bid, 'restaurant': d['restaurant'], 'via': via, 'user_id': str(user['id'])[:60],
              'user_name': str(user.get('name') or '')[:60], 'user_role': str(user.get('role') or '')[:20], 'device': d['device'],
-             'created': now_ms(), 'expires': now_ms() + minutes * 60_000, 'link_hash': sha(link) if link else None}
+             'created': now_ms(), 'expires': now_ms() + minutes * 60_000, 'link_hash': sha(link) if link else None,
+             # (Update Pack 14: where the Gallery's photos came from, "Added from")
+             'source': 'phone' if via == 'phone' else body.get('source') if body.get('source') in ('camera', 'gallery') else 'device'}
         db.add_batch(b)
         out = {'id': bid, 'via': via, 'expiresAt': b['expires']}
         if link:
@@ -317,9 +426,13 @@ def create_app(settings=None):
         Route('/health', health),
         Route('/v1/internal/devices', internal_devices, methods=['POST', 'DELETE']),
         Route('/v1/restaurants/{rid}/photos', gallery, methods=['GET']),
+        Route('/v1/restaurants/{rid}/photos/{pid:str}/restore', photo_restore, methods=['POST']),
+        Route('/v1/restaurants/{rid}/photos/{pid:str}/forever', photo_forever, methods=['DELETE']),
+        Route('/v1/restaurants/{rid}/photos/{pid:str}/edit', photo_edit, methods=['POST']),
         Route('/v1/restaurants/{rid}/photos/batches', new_batch, methods=['POST']),
         Route('/v1/restaurants/{rid}/photos/batches/{bid}', batch, methods=['GET', 'DELETE']),
         Route('/v1/restaurants/{rid}/photos/batches/{bid}/files', device_file, methods=['POST']),
+        Route('/v1/restaurants/{rid}/photos/{pid:str}', photo_one, methods=['GET', 'DELETE']),
         Route('/v1/up/static/{name}', static),
         Route('/v1/up/{rid}/{link}', phone_page),
         Route('/v1/up/{rid}/{link}/rights', phone_rights, methods=['POST']),
