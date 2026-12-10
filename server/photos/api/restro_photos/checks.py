@@ -7,7 +7,6 @@ MAX_PIXELS = 40_000_000             # 40 megapixels (the sandbox checks it befor
 MAX_SIDE = 8000                     # px, either side
 LINK_MINUTES = 10                   # a phone QR's link (R3.2)
 STRIKES_TO_BLOCK = 3                # malicious or flagged files in 24 hours (R9.3)
-ROLES = ('owner', 'manager')        # who may add photos (R2.1)
 
 # What the owner and the phone are told (R10): never which check caught a photo
 NOT_A_PHOTO = 'Not a photo file'

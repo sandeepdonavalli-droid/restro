@@ -1360,9 +1360,8 @@
         : el('p', { class: 'qrs-pnote' }, 'No kitchen printers yet. Settings › Printers lists them once the RESTRO Android app finds them.')];
   }
   // (Update Pack 6, J: Scan to add, Device camera, Device gallery; each photo is checked on the photo server and kept in
-  // the Gallery too; only the owner or a manager sees them, R2)
+  // the Gallery too)
   function photoBtns() {
-    if (!canAddPhotos()) return null;
     const here = pop, target = { kind: 'event', id: here?.id || null, own: here?.kind === 'own' };
     return el('div', { class: 'qrs-photos' }, btn('', 'Scan to add', () => { openPhotos(target, here); openAdd(pop); }, 'grid'),
       btn('', 'Device camera', () => pickDevice(true), 'plus'), btn('', 'Device gallery', () => pickDevice(false), 'plus'));
@@ -1389,7 +1388,7 @@
           : el('span', { class: 'qrs-dphoto-i' }, dishThumb('lg'));
         return el('div', { class: 'qrs-dphoto' }, el('div', { class: 'qph-evcol' }, img,
             x.photo ? el('p', { class: 'qph-kept' }, menu ? 'Regular menu photo is kept. ' : 'No photo on the regular menu. ', el('button', { type: 'button', class: 'qph-usemenu', onclick: () => { x.photo = null; render(); } }, menu ? 'Use menu photo' : 'Take it off')) : null),
-          canAddPhotos() ? el('div', {}, el('p', { class: 'qrs-plab2' }, el('b', {}, url ? 'Replace photo for this event' : 'Add photo for this event')), photoBtns()) : null);
+          el('div', {}, el('p', { class: 'qrs-plab2' }, el('b', {}, url ? 'Replace photo for this event' : 'Add photo for this event')), photoBtns()));
       })(),
       el('div', { class: 'qrs-prow' }, el('div', {}, label2('Event price'), el('label', { class: `qrs-money${changedPrice ? ' changed' : ''}` }, el('span', {}, '₹'), el('input', { type: 'text', inputmode: 'decimal', value: x.price, maxlength: '7', 'aria-label': 'Event price', autocomplete: 'off',
           oninput: ev => { ev.target.value = ev.target.value.replace(/[^\d.]/g, ''); x.price = ev.target.value; paint(); } })), el('p', { class: 'qrs-pnote' }, `Menu price ${inr(item.price)}`)),
@@ -1677,10 +1676,9 @@
   // - QS10 Add photos to your Gallery: the phone's QR (works once, 10 minutes, closed with the sheet: R3), Device camera,
   //   Device gallery;
   // - QS12 Dish photos: every dish of the menu with its photo, Change / + Add photo, No photo (n), + Add photos to Gallery.
-  // Only the owner or a manager signed in with their PIN sees Add photos (R2); everyone sees and picks the Gallery's
-  // photos. Picked photos are the server's rebuilt ones, by their addresses (R8.3).
+  // Everyone adds and picks photos for now (owner, 9 Dec 2026: access levels come at the end of the build, step by step;
+  // Update Pack 3, F). Picked photos are the server's rebuilt ones, by their addresses (R8.3).
   const PH = () => window.RestroPhotos;
-  const canAddPhotos = () => Boolean(PH()?.canAdd());
   const ADDED_NOW = 15 * MIN, RECENT = 7 * DAY;
   const phUrl = u => PH()?.photoUrl?.(u) || photoUrl(u);
   const bgOf = u => (phUrl(u) ? `background-image:url("${phUrl(u)}")` : null);
@@ -1726,7 +1724,6 @@
   }
   // QS10: the sheet; a phone link starts as it opens (R3: works once, 10 minutes)
   function openAdd(back = null) {
-    if (!canAddPhotos()) return;
     if (!PH()?.ready()) { toast('Photos need the restaurant’s cloud connection', null, null); return; }
     pop = { kind: 'addphotos', back, phone: null, err: null };
     render();
@@ -1740,7 +1737,6 @@
   function sheetClosed(p) { if (p?.kind === 'addphotos' && p.phone && !p.handed) { PH().close(p.phone.id); if (up?.id === p.phone.id) { up.stop?.(); up = null; } } }
   // Device camera / Device gallery: this tablet's own photos (the RESTRO Android app's camera and photo picker)
   function pickDevice(camera) {
-    if (!canAddPhotos()) return;
     if (!PH()?.ready()) { toast('Photos need the restaurant’s cloud connection', null, null); return; }
     const input = el('input', camera ? { type: 'file', accept: 'image/*', capture: 'environment' } : { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/heic,image/heif', multiple: true });
     input.addEventListener('change', async () => {
@@ -1761,16 +1757,16 @@
   const ago = t => Date.now() - (Number(t) || 0);
   // QS9 / QS11 / QS13: the picker
   function photosBody() {
-    const t = pop.target, all = PH()?.cached() || [], signed = Boolean(PH()?.ready()), adder = canAddPhotos();
+    const t = pop.target, all = PH()?.cached() || [], signed = Boolean(PH()?.ready());
     const logoId = design.logo?.id, used = new Set(Object.values(PH()?.dishPhotos() || {}).map(p => p.id));
     const dish = t.kind === 'dish' ? menuDish(t.id) : null;
     const evDish = t.kind === 'event' ? (t.own ? form?.menu.own.find(d => d.id === t.id) || pop.back?.draft || null : menuDish(t.id)?.d) : null;
     const name = dish?.d.name || evDish?.name || pop.back?.draft?.name?.trim() || '';
     const title = t.kind === 'logo' ? 'Choose logo photo' : t.kind === 'gallery' ? 'Your Gallery' : name ? `Choose photo for ${name}` : 'Choose a photo';
-    const sub = `From your Gallery · ${plural(all.length, 'photo')}${adder ? ' · add more from your phone or this device' : ''}`;
+    const sub = `From your Gallery · ${plural(all.length, 'photo')} · add more from your phone or this device`;
     const going = up && !up.hidden;
     const head = el('div', { class: 'qph-head' }, el('div', { class: 'qph-ht' }, el('h3', {}, title), el('p', {}, sub)),
-      adder ? btn('tint qph-add', 'Add photos', () => openAdd(pop), 'plus') : null,
+      btn('tint qph-add', 'Add photos', () => openAdd(pop), 'plus'),
       el('button', { type: 'button', class: 'qph-x', 'aria-label': 'Close', onclick: closePop }, icon('close')));
     let strip = null;
     if (going) {
@@ -1798,7 +1794,7 @@
     const fresh = all.filter(p => mineAdded.has(p.id)), rest = show.filter(p => !mineAdded.has(p.id));
     const tiles = pop.tab === 'all' && going ? [...fresh.map(tile), ...pending.map(waitTile), ...rest.map(tile)] : show.map(tile);
     const empty = !signed ? 'Photos come with the restaurant’s cloud connection.'
-      : pop.err ? pop.err : !tiles.length ? (pop.tab === 'all' ? (adder ? 'No photos yet. Add photos from your phone or this device.' : 'No photos yet.') : 'None here yet.') : null;
+      : pop.err ? pop.err : !tiles.length ? (pop.tab === 'all' ? 'No photos yet. Add photos from your phone or this device.' : 'None here yet.') : null;
     const grid = el('div', { class: 'qph-scroll', onscroll: e => { if (pop) pop.scroll = e.target.scrollTop; } }, empty ? el('p', { class: 'qph-empty' }, empty) : el('div', { class: 'qph-grid' }, tiles));
     let foot;
     const picked = all.find(p => p.id === pop.picked) || null;
@@ -1857,13 +1853,13 @@
   }, 1000);
   // QS12: every dish of the menu with its photo
   function dishPhotosPage() {
-    const cats = menuCats(), all = cats.flatMap(c => c.items), have = all.filter(d => dishRef(d.id)), missing = all.length - have.length, adder = canAddPhotos();
+    const cats = menuCats(), all = cats.flatMap(c => c.items), have = all.filter(d => dishRef(d.id)), missing = all.length - have.length;
     const onlyMissing = view.noPhoto && missing > 0;
     const back = el('button', { type: 'button', class: 'qrs-btn qrs-md-back', onclick: () => { view.dishPhotos = false; view.noPhoto = false; render(); } }, icon('chevron', 'qrs-md-back-i'), el('span', {}, 'Menu design'));
     const head = el('header', { class: 'qrs-head' }, el('div', { class: 'qrs-h' }, back, el('h1', {}, 'Dish photos')),
       el('div', { class: 'qrs-tools' }, el('span', { class: 'qph-have' }, el('span', { class: 'qph-bar g', 'aria-hidden': 'true' }, el('i', { style: `width:${all.length ? Math.round(have.length / all.length * 100) : 0}%` })), `${have.length} of ${all.length} have a photo`),
         el('button', { type: 'button', class: `qph-nophoto${onlyMissing ? ' on' : ''}`, 'aria-pressed': String(onlyMissing), disabled: !missing, onclick: () => { view.noPhoto = !view.noPhoto; render(); } }, `No photo (${missing})`),
-        adder ? btn('tint qph-addg', 'Add photos to Gallery', () => openAdd(null), 'plus') : null));
+        btn('tint qph-addg', 'Add photos to Gallery', () => openAdd(null), 'plus')));
     const card = (d, c) => {
       const r = dishRef(d.id);
       return el('div', { class: 'qph-dcard', role: 'listitem' },

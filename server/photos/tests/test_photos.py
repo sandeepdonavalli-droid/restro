@@ -252,9 +252,15 @@ class Checks(Base):
 
 
 class Who(Base):
-    def test_only_owner_or_manager(self):
-        self.assertEqual(self.batch(user={'id': 's9', 'name': 'Server', 'role': 'server'}).status_code, 403)
-        self.assertEqual(self.batch(user={'id': 'm1', 'name': 'Manager', 'role': 'manager'}).status_code, 201)
+    def test_everyone_for_now_and_who_is_kept(self):
+        # (owner, 9 Dec 2026: anybody can add photos until access levels come, at the end of the build; who did it is kept)
+        for user in ({'id': 's9', 'name': 'Server', 'role': 'server'}, {'id': 'm1', 'name': 'Manager', 'role': 'manager'},
+                     {'id': 'device:d1', 'name': 'Tablet 1', 'role': 'device'}):
+            r = self.batch(user=user)
+            self.assertEqual(r.status_code, 201, user)
+            row = DB.batch(r.json()['id'])
+            self.assertEqual((row['user_id'], row['user_name'], row['user_role']), (user['id'], user['name'], user['role']))
+        self.assertEqual(self.batch(user={'name': 'No id'}).status_code, 400)
 
     def test_bad_token_and_other_restaurant(self):
         self.assertEqual(self.c.get(f'/v1/restaurants/{self.rid}/photos', headers=self.h('nope')).status_code, 404)

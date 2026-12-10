@@ -156,8 +156,8 @@ def create_app(settings=None):
         user, via = body.get('user') or {}, body.get('via')
         if via not in ('phone', 'device') or not isinstance(user, dict) or not user.get('id'):
             return error(400, 'Send { user, via }.')
-        if user.get('role') not in checks.ROLES:
-            return error(403, 'Only the owner or a manager can add photos.')        # R2.1
+        # (who: everyone for now, owner 9 Dec 2026: access levels come at the end of the build, step by step; who added
+        # each photo is still logged, R9.1)
         r = db.restaurant(d['restaurant'])
         if not r or r['blocked_at']:
             return error(423, 'Adding photos is paused for this restaurant. Please contact us.')   # R9.3
@@ -168,7 +168,7 @@ def create_app(settings=None):
         link = secrets.token_urlsafe(16) if via == 'phone' else None   # (128 bits; short, so the QR stays easy to scan)
         minutes = checks.LINK_MINUTES if via == 'phone' else 30
         b = {'id': bid, 'restaurant': d['restaurant'], 'via': via, 'user_id': str(user['id'])[:60],
-             'user_name': str(user.get('name') or '')[:60], 'user_role': user['role'], 'device': d['device'],
+             'user_name': str(user.get('name') or '')[:60], 'user_role': str(user.get('role') or '')[:20], 'device': d['device'],
              'created': now_ms(), 'expires': now_ms() + minutes * 60_000, 'link_hash': sha(link) if link else None}
         db.add_batch(b)
         out = {'id': bid, 'via': via, 'expiresAt': b['expires']}

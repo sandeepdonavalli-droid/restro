@@ -1,7 +1,8 @@
 'use strict';
-// Employees (the owner only) and signing in with a PIN.
-// - Employees: the owner adds each person with a name, a role and a 4-digit PIN, changes them, or deletes them. It has
-//   the Customers app's look (header, list rows, form fields). The first time it asks for the owner's own account.
+// Employees and signing in with a PIN.
+// - Employees: each person with a name, a role and a 4-digit PIN, added, changed or deleted. It has the Customers app's
+//   look (header, list rows, form fields). The first time it asks for the owner's own account. Anybody can open it for
+//   now (owner, 9 Dec 2026): access levels come at the end of the build, step by step (Update Pack 3, F).
 // - Signing in: once accounts exist, the lock screen asks for a PIN when the app opens and whenever the tablet locks
 //   (the Android app reports the tablet's button). The PIN says who it is: their name shows at the top left and goes on
 //   the orders they take (Orders, Server). Locking signs them out. Five wrong PINs in a row pause the pad for 30 seconds.
@@ -35,7 +36,6 @@
   };
   const toast = message => { if (typeof window.toast === 'function') window.toast(message); };
   const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-  const isOwner = () => Staff.current?.role === 'owner';
 
   // ---------- Employees app ----------
   let form = null;   // null: the list; { id, name, role, pin, original } while adding or editing
@@ -79,7 +79,7 @@
       Staff.roles.map(r => el('button', { type: 'button', role: 'radio', 'aria-checked': String(form.role === r.id), class: `ctr-pick${form.role === r.id ? ' on' : ''}`,
         onclick: () => { form.role = r.id; render(); } }, r.name)));
     return el('form', { class: 'cust-body cust-form', novalidate: true, onsubmit: e => { e.preventDefault(); submit(setup); } },
-      setup ? el('p', { class: 'emp-intro' }, 'First, your own account as the owner. Only the owner can add and change employees.') : null,
+      setup ? el('p', { class: 'emp-intro' }, 'First, your own account as the owner.') : null,
       field('emp-name', 'Name', name, errors.name),
       setup ? null : field('emp-role', 'Role', roles, errors.role, null, true),
       field('emp-pin', 'PIN', pinBoxes(), errors.pin,
@@ -114,7 +114,6 @@
     if (res.error) { errors = { [res.error.field]: res.error.message }; render(); dialog.querySelector(`#emp-${res.error.field}`)?.focus({ preventScroll: true }); return; }
     if (setup) { Staff.signIn(res.person.id); syncLockMode(); }
     form = null; errors = {}; render(); toast(`${res.person.name} saved`);
-    if (!isOwner()) close(); // changed their own role: Employees is for owners
   }
 
   function removePerson() {
@@ -142,7 +141,6 @@
 
   window.RestroEmployees = Object.freeze({
     open() {
-      if (Staff.hasAccounts() && !isOwner()) { toast('Only the owner can open Staff.'); return; }
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
       form = Staff.hasAccounts() ? null : { id: null, name: '', role: 'owner', pin: '' };
       errors = {}; deleteArmed = false; render();
@@ -259,7 +257,7 @@
     profile.setAttribute('aria-label', name ? `Signed in: ${words[0]}` : 'Nobody signed in');
     profile.title = words[0] || 'Nobody signed in';
   }
-  window.addEventListener('restro:staff-signed-in', () => { paintName(); if (dialog.open && !isOwner()) close(); });
+  window.addEventListener('restro:staff-signed-in', () => { paintName(); });
   window.addEventListener('restro:staff-changed', () => { syncLockMode(); if (dialog.open && !form) render(); });
   // Locking signs the person out; whatever was open waits under the lock for the next person (Employees closes).
   window.addEventListener('restro:screen-locked', () => {

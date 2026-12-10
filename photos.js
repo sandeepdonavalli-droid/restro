@@ -7,7 +7,8 @@
 //   cloud sign-in, the one sync uses ('restro.cloud.v1': its address, the restaurant and this device's token, on this
 //   device only; RestroSync.configureCloud). The photo service answers at the cloud's address, or at its own when the
 //   sign-in gives one (photos).
-// - Only the owner or a manager, signed in with their PIN, adds photos (R2); everyone else never sees Add photos.
+// - Everyone adds photos for now (owner, 9 Dec 2026): access levels come at the end of the build, step by step
+//   (Update Pack 3, F). Who added each photo is kept with it (R9.1): the person signed in, else this device.
 // - A batch: a phone QR's session (one-time, 10 minutes: R3) or this tablet's camera / gallery; each photo shows its
 //   check as it goes (waiting, checking, added, failed with a plain reason: R10).
 // - Each dish's photo, picked from the Gallery, is shared by every tablet ('restro.menuPhotos.v1', SYNC.md): its addresses
@@ -15,7 +16,6 @@
 // RestroPhotos: the calls; QR Studio draws the screens (QS9–QS13, EV5, EV6).
 (() => {
   const CLOUD = 'restro.cloud.v1', DISHES = 'restro.menuPhotos.v1';
-  const ADDERS = ['owner', 'manager'];
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   const https = u => (typeof u === 'string' && /^https:\/\/[^\s"'()\\<>]+$/.test(u) ? u : null);
@@ -34,10 +34,9 @@
   }
   const deviceId = () => window.RestroSync?.device?.id || 'tablet';
   const me = () => window.RestroStaff?.current || null;
-  const canAdd = () => ADDERS.includes(me()?.role);
 
   class PhotoError extends Error { constructor(text, status = 0) { super(text); this.status = status; } }
-  const WORDS = { 401: 'Photos need the restaurant’s cloud connection.', 403: 'Only the owner or a manager can add photos.',
+  const WORDS = { 401: 'Photos need the restaurant’s cloud connection.',
     404: 'Photos need the restaurant’s cloud connection.', 409: 'An upload takes 50 photos at most.', 410: 'This upload has ended.',
     413: 'Too large', 423: 'Adding photos is paused for this restaurant. Please contact us.', 429: 'Too many uploads this hour. Try again later.' };
 
@@ -71,10 +70,11 @@
   const cached = () => galleryList;
 
   // ---------- batches: the phone (QR) or this tablet's camera / gallery ----------
+  // (who adds them: the person signed in; with no staff accounts, this device)
   async function start(via) {
-    if (!canAdd()) throw new PhotoError(WORDS[403], 403);
-    const u = me();
-    return call('POST', '/photos/batches', { user: { id: u.id, name: u.name, role: u.role }, via });
+    const u = me(), d = window.RestroSync?.device;
+    const user = u ? { id: u.id, name: u.name, role: u.role } : { id: `device:${deviceId()}`, name: String(d?.name || 'This tablet'), role: 'device' };
+    return call('POST', '/photos/batches', { user, via });
   }
   const batch = id => call('GET', `/photos/batches/${encodeURIComponent(id)}`);
   const close = id => call('DELETE', `/photos/batches/${encodeURIComponent(id)}`).catch(() => null);
@@ -143,6 +143,6 @@
   window.addEventListener('restro:data-changed', () => { applyMenu(); emit(); });
   window.addEventListener('storage', e => { if (e.key === DISHES || e.key === CLOUD) { galleryList = null; applyMenu(); emit(); } });
 
-  window.RestroPhotos = Object.freeze({ ready: () => Boolean(config()), canAdd, gallery, cached, start, send, watch, close,
+  window.RestroPhotos = Object.freeze({ ready: () => Boolean(config()), gallery, cached, start, send, watch, close,
     ref, dishPhotos, dishPhoto: id => dishPhotos()[id] || null, setDishPhoto, photoUrl, PhotoError });
 })();
