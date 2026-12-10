@@ -785,8 +785,8 @@
     view.evPick[view.evTab] = sel ? sel.e.id : null;
     const line = [el('p', { class: 'qrs-line' }, 'A QR for one event, with its own menu, prices, dates and times. It stops working by itself when the event ends.'),
       all.map(x => evBanner(x.e, x.s))];
-    // (New event: step 1, details and tables or QR (EV3–EV3d); Edit: in the next parts)
-    const newBtn = el('button', { type: 'button', class: `qrs-evnew${sel ? '' : ' first'}`, onclick: openForm },
+    // (New event: step 1, details and tables or QR (EV3–EV3d), then the menu and the printers; Edit opens the same steps)
+    const newBtn = el('button', { type: 'button', class: `qrs-evnew${sel ? '' : ' first'}`, onclick: () => openForm() },
       el('span', { class: 'qrs-evnew-i' }, icon('plus')), el('b', {}, 'New event'), el('small', {}, 'Name, dates, tables, menu'));
     const facts = () => el('div', { class: 'qrs-facts ev wide' },
       info('What an event QR does', ['Customers scan, order from the event menu and pay', 'Works only on the dates and times you set, even outside business hours; it can run over several days', 'Several events can run at once']),
@@ -845,7 +845,7 @@
       btn('', tables ? 'Send all' : 'Send', () => openPop('send', { event: e.id }), 'send', { off: ended || (tables && !eventTables(e).length) || !online(), why: ended ? '' : why }),
       tables ? null : btn('', 'Replace QR', () => openPop('replace-event', { event: e.id }), 'replace', { off: ended }),
       btn(view.evAvail === e.id && live ? 'tint' : '', 'Availability', () => { view.evAvail = view.evAvail === e.id ? null : e.id; render(); }, 'check', { off: !live, pressed: live ? String(view.evAvail === e.id) : null }),
-      btn('', 'Edit', () => toast('Coming soon', null, null), 'edit', { off: ended }),
+      btn('', 'Edit', () => openForm(e), 'edit', { off: ended }),
       btn('del', 'End now', () => openPop('end', { event: e.id }), 'stop', { off: !live || !online(), why: live ? why : '', showWhy: true }),
       btn('del', 'Delete', () => openPop('delete-event', { event: e.id }), 'trash', { off: had || !online(), why: had ? '' : why, showWhy: true })];
   }
@@ -961,12 +961,38 @@
   // menu), and step 3, the printers (EV8: prn); Create event keeps the event (nothing is kept before).
   let form = null;
   const HOUR = 36e5;
-  function openForm() {
-    if (askTemplate()) return;
+  // Edit (Update Pack 6, D: one of an event's buttons; greyed once it has ended): the event's own steps (Update Pack 6,
+  // E–G: EV3–EV8; Update Pack 9, D: EVT1–EVT4) filled in from the event, titled "Edit event", with Save changes in place
+  // of Create event. The event keeps its QRs: its whole-event QR and every table it keeps stay as printed (code, link,
+  // when printed or sent); only tables added get new QRs, and a table taken off loses its event QR. edit: the event's
+  // id; had: its tables' QRs by key (a Floor table's id, or "n:‹name›" for a temporary number); whole: its whole-event
+  // QR's link.
+  function openForm(e = null) {
+    e = e && events.includes(e) ? e : null;
+    if (!e && askTemplate()) return;
     const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1).getTime();
     form = { name: '', start, end: start + 4 * HOUR, daily: true, qrs: 'tables', from: 'floor', picks: [], cancel: {}, names: { prefix: '', start: '1', count: '' },
       mode: 'both', code: null, codes: new Map(), pick: null, cal: null, step: 1, menu: { picked: new Set(), changes: new Map(), own: [], cat: null } };
-    form.code = newCode(); pop = null; render(); loadKitchen();
+    if (e) {
+      const tables = e.qrs === 'tables' && Array.isArray(e.tables) ? e.tables.filter(t => t && typeof t === 'object') : [], temp = e.tablesFrom === 'event';
+      const keyOf = t => (temp ? `n:${t.name}` : t.floor), had = new Map(), codes = new Map();
+      for (const t of tables) if (typeof t.code === 'string' && keyOf(t)) { had.set(keyOf(t), t); codes.set(keyOf(t), t.code); }
+      const items = Array.isArray(e.menu?.items) ? e.menu.items.map(i => (typeof i === 'string' ? { id: i } : i)).filter(i => i && typeof i.id === 'string') : [];
+      Object.assign(form, { edit: e.id, name: String(e.name || ''), start: e.start, end: e.end, daily: e.end - e.start > DAY ? Boolean(e.daily) : true,
+        qrs: e.qrs === 'whole' ? 'whole' : 'tables', from: temp ? 'event' : 'floor', picks: temp ? [] : tables.map(t => t.floor).filter(id => typeof id === 'string'),
+        names: temp ? namesFrom(tables) : form.names, mode: MODES[e.mode] ? e.mode : 'both', codes, had,
+        code: e.qrs === 'whole' && typeof e.code === 'string' ? e.code : null, whole: e.qrs === 'whole' && typeof e.path === 'string' ? e.path : null,
+        menu: { picked: new Set(items.map(i => i.id)), cat: null,
+          changes: new Map(items.map(i => [i.id, { ...(i.price != null ? { price: i.price } : {}), ...(Array.isArray(i.printers) ? { printers: [...i.printers] } : {}), ...(i.photo ? { photo: i.photo } : {}) }]).filter(([, c]) => Object.keys(c).length)),
+          own: (Array.isArray(e.menu?.own) ? e.menu.own : []).filter(d => d && typeof d.id === 'string').map(d => ({ ...d, printers: Array.isArray(d.printers) ? [...d.printers] : [] })) } });
+    }
+    if (!form.code) form.code = newCode();
+    pop = null; render(); loadKitchen();
+  }
+  // (an event's temporary numbers back as the Names card had them: "W1" … "W30" → prefix W, from 1, 30)
+  function namesFrom(tables) {
+    const m = /^(.*?)(\d+)$/.exec(String(tables[0]?.name || ''));
+    return m ? { prefix: m[1], start: String(Number(m[2])), count: String(tables.length) } : { prefix: '', start: '1', count: String(tables.length || '') };
   }
   function closeForm() { form = null; render(); }
   const multiDay = () => form.end - form.start > DAY;
@@ -976,12 +1002,14 @@
   // QR keeps it: own, no code; the others get a new event QR card), or the temporary numbers ("W1" … "W30")
   function formTables() {
     const path = (name, code) => `${slug()}/E${String(name).replace(/[^A-Za-z0-9]+/g, '')}-${code}`;
+    // (Edit: a table the event had keeps its QR as printed, its code, its link and when it was printed or sent)
+    const qr = (key, name) => { const o = form.had?.get(key); if (o) { const { own, ...rest } = o; return rest; } const code = codeFor(key); return { code, path: path(name, code) }; };
     if (form.from === 'floor') {
       const picked = new Set(form.picks);
       return floor().tables.filter(t => picked.has(t.id)).map(t => (qrOfTable(t.id) ? { id: t.id, name: t.name, floor: t.id, own: true }
-        : (code => ({ id: t.id, name: t.name, floor: t.id, code, path: path(t.name, code) }))(codeFor(t.id))));
+        : { ...qr(t.id, t.name), id: t.id, name: t.name, floor: t.id }));
     }
-    return tempNames().map((name, i) => { const code = codeFor(`n:${name}`); return { id: `n${i + 1}`, name, code, path: path(name, code) }; });
+    return tempNames().map((name, i) => ({ ...qr(`n:${name}`, name), id: `n${i + 1}`, name }));
   }
   // The temporary numbers (EVT4): the prefix as typed (up to 6), from the number to start at, how many (1–99)
   function namesOf(n) {
@@ -998,7 +1026,7 @@
     }
     return out.join(', ');
   }
-  const formEvent = () => ({ name: form.name.trim(), start: form.start, end: form.end, daily: multiDay() && form.daily, qrs: form.qrs, mode: form.mode, path: `${slug()}/${KINDS.event.prefix}-${form.code}` });
+  const formEvent = () => ({ name: form.name.trim(), start: form.start, end: form.end, daily: multiDay() && form.daily, qrs: form.qrs, mode: form.mode, path: form.whole || `${slug()}/${KINDS.event.prefix}-${form.code}` });
   // What stops Next: no name; it ends before it starts, or its end has passed; no table
   function formProblem() {
     if (!form.name.trim()) return { what: 'name' };
@@ -1064,7 +1092,7 @@
         el('section', { class: 'qrs-fnote' }, el('b', {}, it), el('p', {}, ix)));
     }
     // (a tap outside an open calendar or wheels closes them)
-    return [headEl('New event', null, [btn('', 'Cancel', closeForm), next]), line,
+    return [headEl(f.edit ? 'Edit event' : 'New event', null, [btn('', 'Cancel', closeForm), next]), line,
       el('div', { class: 'qrs-nev', onclick: ev => { if (f.pick && !ev.target.closest?.('.qrs-fpop, .qrs-field')) { f.pick = null; render(); } } },
         el('div', { class: 'qrs-nev-l' }, left), previewEl())];
   }
@@ -1075,15 +1103,20 @@
     const f = form, list = formTables();
     if (!list.length) return [el('div', { class: 'qrs-ftc empty' }, el('p', {}, 'No tables picked yet. Pick tables from any area, or select a whole area.'), btn('blue', 'Pick tables on the Floor', pickOnFloor, 'cal')),
       el('p', { class: 'qrs-fsum' }, 'Tables that already have a QR keep it: from 1 hour before the event it shows the event menu, afterwards the regular menu.')];
+    // (Edit: a table the event had keeps its event QR; only tables added get new ones)
+    const kept = t => !t.own && Boolean(form.had?.has(t.floor));
     const rows = floor().areas.map(a => {
       const mine = list.filter(t => a.tables.some(x => x.id === t.floor)); if (!mine.length) return null;
-      const own = mine.filter(t => t.own).length, fresh = mine.length - own;
-      const right = !fresh ? (own === 1 ? 'keeps its QR' : 'keep their QR') : !own ? plural(fresh, 'new event QR') : `${own} keep${own === 1 ? 's its' : ' their'} QR · ${plural(fresh, 'new event QR')}`;
+      const own = mine.filter(t => t.own).length, ev = mine.filter(kept).length, fresh = mine.length - own - ev;
+      const right = [own ? (own === mine.length ? (own === 1 ? 'keeps its QR' : 'keep their QR') : `${own} keep${own === 1 ? 's its' : ' their'} QR`) : '',
+        ev ? (ev === mine.length ? (ev === 1 ? 'keeps its event QR' : 'keep their event QR') : `${ev} keep${ev === 1 ? 's its' : ' their'} event QR`) : '',
+        fresh ? plural(fresh, 'new event QR') : ''].filter(Boolean).join(' · ');
       return el('div', { class: 'qrs-ftrow' }, el('b', {}, a.name), el('span', {}, `Table ${runsText(mine.map(t => t.name))}${mine.length === a.tables.length && mine.length > 1 ? ' (whole area)' : ''}`), el('em', {}, right));
     });
-    const own = list.filter(t => t.own).length, fresh = list.length - own;
-    const how = [own ? (own === 1 ? '1 uses its own QR' : `${own} use their own QR`) : '', fresh ? (fresh === 1 ? '1 gets an event QR' : `${fresh} get event QRs`) : ''].filter(Boolean).join(', ');
-    const note = `From ${clock(f.start - HOUR)}${multi && f.daily ? ' each day' : ''} (1 hour before the ${clock(f.start)} start) these QRs show the event menu.${fresh ? ' Event QRs stop working when the event ends.' : ''}`;
+    const own = list.filter(t => t.own).length, ev = list.filter(kept).length, fresh = list.length - own - ev;
+    const how = [own ? (own === 1 ? '1 uses its own QR' : `${own} use their own QR`) : '', ev ? (ev === 1 ? '1 keeps its event QR' : `${ev} keep their event QR`) : '',
+      fresh ? (ev ? (fresh === 1 ? '1 gets a new event QR' : `${fresh} get new event QRs`) : fresh === 1 ? '1 gets an event QR' : `${fresh} get event QRs`) : ''].filter(Boolean).join(', ');
+    const note = `From ${clock(f.start - HOUR)}${multi && f.daily ? ' each day' : ''} (1 hour before the ${clock(f.start)} start) these QRs show the event menu.${fresh + ev ? ' Event QRs stop working when the event ends.' : ''}`;
     return [el('div', { class: 'qrs-ftc' }, el('div', { class: 'qrs-ftrows' }, rows),
       el('div', { class: 'qrs-ftsum' }, el('p', {}, el('b', {}, plural(list.length, 'table')), ` · ${how}`), btn('line', 'Edit tables', pickOnFloor, 'cal'))),
     el('p', { class: 'qrs-fsum' }, note)];
@@ -1101,7 +1134,12 @@
     el('p', { class: 'qrs-fsum qrs-nsum' }, namesSum())];
   }
   const willText = () => { const t = tempNames(); return !t.length ? '—' : t.length === 1 ? t[0] : `${t[0]} – ${t.at(-1)}`; };
-  const namesSum = () => { const k = tempNames().length; return k ? `${k} event ${k === 1 ? 'table' : 'tables'} · ${plural(k, 'new event QR')}. They don’t change your Floor.` : 'They don’t change your Floor.'; };
+  const namesSum = () => {
+    const names = tempNames(), k = names.length; if (!k) return 'They don’t change your Floor.';
+    const ev = names.filter(n => form.had?.has(`n:${n}`)).length, fresh = k - ev;
+    const qrs = [ev ? `${ev} keep${ev === 1 ? 's its' : ' their'} event QR` : '', fresh ? plural(fresh, 'new event QR') : ''].filter(Boolean).join(' · ');
+    return `${k} event ${k === 1 ? 'table' : 'tables'} · ${qrs}. They don’t change your Floor.`;
+  };
   // (typing a name: the line, the card and Next change in place, so the field keeps its letters and the keyboard stays)
   function paintNames() {
     const box = root?.querySelector('.qrs-ftc.names'); if (!box || !form) return;
@@ -1113,7 +1151,7 @@
   function pickOnFloor() {
     const f = form; if (!f || !window.RestroFloor?.pickEventTables) return;
     f.pick = null;
-    window.RestroFloor.pickEventTables({ name: f.name.trim(), start: f.start, end: f.end, daily: multiDay() && f.daily, picks: [...f.picks], cancel: JSON.parse(JSON.stringify(f.cancel || {})),
+    window.RestroFloor.pickEventTables({ name: f.name.trim(), start: f.start, end: f.end, daily: multiDay() && f.daily, picks: [...f.picks], cancel: JSON.parse(JSON.stringify(f.cancel || {})), back: f.edit ? 'Edit event' : 'New event',
       onSave: (ids, cancel) => { if (form !== f) return; f.picks = [...ids]; f.cancel = cancel || {}; render(); } });
   }
   // The card preview (EV3, Update Pack 9): nothing picked yet, a sample new event QR (EVT1); the Floor's tables, the first
@@ -1125,8 +1163,8 @@
     const list = formTables(), fresh = list.filter(t => t.code);
     if (!list.length) return wrap('CARD PREVIEW · NEW EVENT QR', eventCardEl(formEvent(), { sample: true, name: '3', path: `${slug()}/E3-${codeFor('sample')}` }));
     if (!fresh.length) { const r = qrOfTable(list[0].floor); return wrap(`CARD PREVIEW · ${tableLabel(list[0].name).toUpperCase()} (OWN QR)`, r ? cardEl(r) : null); }
-    const t = form.from === 'floor' ? fresh[0] : list[2] || list[0];
-    return wrap(`CARD PREVIEW · ${eventTableLabel(t).toUpperCase()}${form.from === 'floor' ? ' (NEW EVENT QR)' : ''}`, eventCardEl(formEvent(), t));
+    const t = form.from === 'floor' ? fresh[0] : list[2] || list[0], had = form.had?.has(form.from === 'floor' ? t.floor : `n:${t.name}`);
+    return wrap(`CARD PREVIEW · ${eventTableLabel(t).toUpperCase()}${form.from === 'floor' ? (had ? ' (EVENT QR)' : ' (NEW EVENT QR)') : ''}`, eventCardEl(formEvent(), t));
   }
   // (typing the name: only the card preview and Next change, so the field keeps its letters and the keyboard stays)
   function paintForm() {
@@ -1204,7 +1242,7 @@
     const cats = [...new Map(all.map(d => [d.cat.id, d.cat])).values()], cat = cats.find(c => c.id === p.cat) || cats[0] || null;
     if (cat) p.cat = cat.id;
     const n = p.sel.size, problem = formProblem();
-    const create = btn('main', 'Create event', createEvent); create.disabled = Boolean(problem) || !all.length;
+    const create = btn('main', f.edit ? 'Save changes' : 'Create event', finishEvent); create.disabled = Boolean(problem) || !all.length;
     const pill = c => { const k = all.filter(d => d.cat === c && p.sel.has(d.key)).length, on = c === cat;
       return el('button', { type: 'button', class: `qrs-mcat${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: () => { p.cat = c.id; render(); } }, el('span', {}, c.name), k ? el('i', { class: 'qrs-mbadge', 'aria-label': `${k} selected` }, String(k), icon('check')) : null); };
     let panel = null;
@@ -1257,30 +1295,59 @@
   // Create event: kept as Event QRs keep events (restro.events.v1, synced), its QRs as the card preview showed them, its
   // menu: items [{ id, price (its event price, when changed), printers (when picked for the event) }], own [the
   // event-only dishes]; then Event QRs shows it
-  function createEvent() {
-    const f = form; if (!f || formProblem()) return;
+  const finishEvent = () => (form?.edit ? saveEvent() : createEvent());
+  // The event's menu as the steps have it: items [{ id, price (its event price, when changed), printers (when picked for
+  // the event), photo (its event photo) }] in the menu's order, own [the event-only dishes]
+  function formMenu(f) {
     const m = f.menu, items = menuCats().flatMap(c => c.items.filter(i => m.picked.has(i.id)).map(i => { const ch = m.changes.get(i.id) || {};
       return { id: i.id, ...(ch.price != null ? { price: ch.price } : {}), ...(ch.printers ? { printers: [...ch.printers] } : {}), ...(ch.photo ? { photo: ch.photo } : {}) }; }));
-    if (!items.length && !m.own.length) return;
-    const at = Date.now(), base = formEvent();
-    const e = { id: `ev_${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: base.name, start: base.start, end: base.end, daily: base.daily, qrs: f.qrs,
-      menu: { items, own: m.own.map(d => ({ ...d, printers: [...d.printers] })) }, createdAt: at, createdBy: who() };
-    if (f.qrs === 'whole') Object.assign(e, { mode: f.mode, code: f.code, path: base.path });
-    else Object.assign(e, { tablesFrom: f.from, tables: formTables() });
-    events.push(e); storeEvents();
-    // (EVT2b: a booking staff chose to cancel on a table picked goes now, its guest messaged; only if it is still on that
-    // table, so one moved meanwhile is kept)
+    return { items, own: m.own.map(d => ({ ...d, printers: [...d.printers] })) };
+  }
+  // (EVT2b: a booking staff chose to cancel on a table picked goes now, its guest messaged; only if it is still on that
+  // table, so one moved meanwhile is kept)
+  function cancelBookings(f) {
     const B = window.RestroBookings;
     if (f.qrs === 'tables' && f.from === 'floor') for (const [tid, ids] of Object.entries(f.cancel || {})) if (f.picks.includes(tid)) for (const b of ids) {
       const r = B?.reservation?.(b); if (r?.status === 'upcoming' && (r.tables || []).includes(tid)) { B.cancel(b); B.message?.('cancelled', b); }
     }
+  }
+  function createEvent() {
+    const f = form; if (!f || formProblem()) return;
+    const menu = formMenu(f); if (!menu.items.length && !menu.own.length) return;
+    const at = Date.now(), base = formEvent();
+    const e = { id: `ev_${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: base.name, start: base.start, end: base.end, daily: base.daily, qrs: f.qrs,
+      menu, createdAt: at, createdBy: who() };
+    if (f.qrs === 'whole') Object.assign(e, { mode: f.mode, code: f.code, path: base.path });
+    else Object.assign(e, { tablesFrom: f.from, tables: formTables() });
+    events.push(e); storeEvents(); cancelBookings(f);
     form = null; pop = null; view.evTab = 'events'; view.evPick.events = e.id; render();
     toast(`${e.name} created`);
+  }
+  // Save changes (Edit): the event as the steps now have it, in its place. Its id, when it was made and by whom, its
+  // orders and its dish availability stay; so do its QRs, but for tables added (new QRs) and taken off (theirs stop).
+  // One QR for the whole event chosen in place of tables gets its own new QR, and the tables' QRs stop; the other way
+  // round, the whole event's QR stops. An event deleted or ended on another tablet meanwhile is left as it is.
+  function saveEvent() {
+    const f = form; if (!f || formProblem()) return;
+    const e = events.find(x => x.id === f.edit);
+    if (!e || evState(e).state === 'ended') { form = null; pop = null; render(); toast(e ? `${e.name} has ended · nothing was changed` : 'This event was deleted · nothing was changed'); return; }
+    const menu = formMenu(f); if (!menu.items.length && !menu.own.length) return;
+    const base = formEvent(), wasWhole = e.qrs === 'whole';
+    Object.assign(e, { name: base.name, start: base.start, end: base.end, daily: base.daily, qrs: f.qrs, menu });
+    if (f.qrs === 'whole') {
+      if (!wasWhole || e.code !== f.code) for (const k of ['printedAt', 'printedBy', 'sentAt', 'sentBy', 'replacedAt', 'replacedBy']) delete e[k];
+      Object.assign(e, { mode: f.mode, code: f.code, path: base.path }); delete e.tablesFrom; delete e.tables;
+    } else {
+      Object.assign(e, { tablesFrom: f.from, tables: formTables() }); delete e.mode; delete e.code; delete e.path;
+    }
+    storeEvents(); cancelBookings(f);
+    form = null; pop = null; view.evTab = 'events'; view.evPick.events = e.id; render();
+    toast(`${e.name} changed`);
   }
   function menuStepPage() {
     const f = form, m = f.menu, cats = menuCats(), cat = cats.find(c => c.id === m.cat) || cats[0] || null, menuOnly = f.qrs === 'whole' && f.mode === 'menu', name = f.name.trim(), sum = menuSum();
     if (cat) m.cat = cat.id;
-    const next = btn('main', menuOnly ? 'Create event' : 'Next: printers', () => { if (!sum.total) return; if (menuOnly) createEvent(); else { f.step = 3; render(); } }); next.disabled = !sum.total;
+    const next = btn('main', menuOnly ? (f.edit ? 'Save changes' : 'Create event') : 'Next: printers', () => { if (!sum.total) return; if (menuOnly) finishEvent(); else { f.step = 3; render(); } }); next.disabled = !sum.total;
     const step = stepLi, joint = stepJoint;
     const ownIn = c => m.own.filter(d => d.cat === c.id);
     const countOf = c => { const n = c.items.length, t = c.items.filter(i => m.picked.has(i.id)).length, o = ownIn(c).length; return { text: `${t === n && n ? `All ${n}` : `${t} of ${n}`}${o ? ` + ${o}` : ''}`, some: t + o > 0 }; };
@@ -1622,7 +1689,21 @@
     if (!big) page.inert = true;
     return el('div', { class: `qrs-md-phone${big ? ' big' : ''}` }, el('div', { class: 'qrs-md-screen' }, page));
   }
-  const sendPreview = () => btn('', 'Send me a preview', () => toast('Coming soon', null, null), 'send');
+  // Send me a preview (QS7, QS8): a link to see the menu in a design on your own phone, as customers see it. Sent as Send
+  // sends (Update Pack 5: "Send instead of Download on the device", only to the business's registered email or WhatsApp),
+  // made and sent by the cloud (RESTRODevice.qr.send({ to, preview })). QS7: the design in use (greyed, never hidden,
+  // before one is picked); QS8: the one on show, as the QR picked over its phone. Only a preview: nothing can be ordered
+  // from it, and customers keep the design in use.
+  const sendPreview = (id = design.template, as = 'table') => btn('', 'Send me a preview', () => openPop('preview', { tpl: id, as }), 'send', { off: !tplOf(id) });
+  const PREVIEW_AS = [['table', 'Table QR'], ['takeaway', 'Takeaway QR'], ['menu', 'Menu QR']];
+  function sendPreviewTo(t, to, masked) {
+    const send = window.RESTRODevice?.qr?.send;
+    if (typeof send !== 'function') { toast('Sending starts with the RESTRO Android app'); return; }
+    const job = { to, preview: { template: t.id, accent: design.accent || null, as: pop?.as || 'table' } };
+    pop = null; render();
+    const fail = () => toast(`${t.name} preview not sent · try again`);
+    Promise.resolve(send(job)).then(res => { if (res === false || res?.ok === false) fail(); else toast(`${t.name} preview sent to ${to === 'email' ? 'email' : 'WhatsApp'} ${masked}`); }, fail);
+  }
   const useTemplate = id => storeDesign({ template: id });
   function designPage() {
     if (view.dishPhotos) return dishPhotosPage();
@@ -1647,7 +1728,7 @@
     const on = design.template === t.id;
     const back = el('button', { type: 'button', class: 'qrs-btn qrs-md-back', onclick: () => { view.tpl = null; render(); } }, icon('chevron', 'qrs-md-back-i'), el('span', {}, 'All templates'));
     const head = el('header', { class: 'qrs-head' }, el('div', { class: 'qrs-h' }, back, el('h1', {}, t.name)),
-      el('div', { class: 'qrs-tools' }, sendPreview(), on ? el('span', { class: 'qrs-btn qrs-md-inuse' }, icon('check', 'qrs-btn-i'), el('span', {}, 'In use')) : btn('blue', 'Use this template', () => useTemplate(t.id), 'check')));
+      el('div', { class: 'qrs-tools' }, sendPreview(t.id, view.tplKind), on ? el('span', { class: 'qrs-btn qrs-md-inuse' }, icon('check', 'qrs-btn-i'), el('span', {}, 'In use')) : btn('blue', 'Use this template', () => useTemplate(t.id), 'check')));
     const seg = el('div', { class: 'qrs-md-seg', role: 'tablist', 'aria-label': 'The QR customers scan' }, [['table', 'Table QR'], ['takeaway', 'Takeaway QR'], ['menu', 'Menu QR']].map(([k, label]) =>
       el('button', { type: 'button', role: 'tab', class: view.tplKind === k ? 'on' : null, 'aria-selected': String(view.tplKind === k), onclick: () => { view.tplKind = k; render(); } }, label)));
     const stage = el('section', { class: 'qrs-md-stage', 'aria-label': `${t.name}, as customers see it` }, seg, phoneEl(t.id, view.tplKind, cats, true),
@@ -1676,8 +1757,8 @@
   // - QS10 Add photos to your Gallery: the phone's QR (works once, 10 minutes, closed with the sheet: R3), Device camera,
   //   Device gallery;
   // - QS12 Dish photos: every dish of the menu with its photo, Change / + Add photo, No photo (n), + Add photos to Gallery.
-  // Everyone adds and picks photos for now (owner, 9 Dec 2026: access levels come at the end of the build, step by step;
-  // Update Pack 3, F). Picked photos are the server's rebuilt ones, by their addresses (R8.3).
+  // Everyone adds and picks photos: no access levels; the owner defines them once the whole software is built (owner,
+  // 9 Dec 2026). Picked photos are the server's rebuilt ones, by their addresses (R8.3).
   const PH = () => window.RestroPhotos;
   const ADDED_NOW = 15 * MIN, RECENT = 7 * DAY;
   const phUrl = u => PH()?.photoUrl?.(u) || photoUrl(u);
@@ -1879,9 +1960,10 @@
   }
 
   // ---------- pop-ups ----------
-  // kind: help | create | send | delete | delete-many | replace | test | pause | devices; an event's: end | delete-event |
-  // replace-event | etable (one event table's QR) | delete-etable. One opened from an event table's own (Send, Replace QR,
-  // Delete: table) goes back to it when closed without doing it; done, all close and the toast says so.
+  // kind: help | create | send | preview (Send me a preview) | delete | delete-many | replace | test | pause | devices; an
+  // event's: end | delete-event | replace-event | etable (one event table's QR) | delete-etable. One opened from an event
+  // table's own (Send, Replace QR, Delete: table) goes back to it when closed without doing it; done, all close and the
+  // toast says so.
   function openPop(kind, data = {}) {
     if (kind === 'help' && pop?.kind === 'help') { closePop(); return; }
     if (kind === 'create' && askTemplate()) return;
@@ -1996,6 +2078,18 @@
         el('div', { class: 'qrs-warnbox' }, `Its QR${e.qrs === 'tables' ? 's' : ''} and link${e.qrs === 'tables' ? 's' : ''} `, el('b', {}, 'stop working'), ', and its event menu goes with it. It has no orders, so no takings are lost.'),
         el('div', { class: 'qrs-pbar' }, btn('', 'Keep event', closePop), btn('red', 'Delete event', () => deleteEvent(e), 'trash', { off: !online() || hasOrders(e), why: 'Needs internet', showWhy: true }))];
       cls = 'delete';
+    } else if (pop.kind === 'preview') {
+      // (Send me a preview, as Send (QS4): the design and the QR it is seen as, the registered contacts, WhatsApp or Email)
+      const t = tplOf(pop.tpl); if (!t) { pop = null; return null; }
+      const b = window.RestroPrefs?.get?.('business') || {}, email = maskEmail(b.email), phone = maskPhone(b.phone, b.phoneCountry), inUse = tplOf(design.template), why = !online() ? 'Needs internet' : '';
+      body = [popHead('Send me a preview', ['Link', t.name, PREVIEW_AS.find(([k]) => k === pop.as)?.[1]].filter(Boolean).join(' · ')), label('SEE IT AS'),
+        el('div', { class: 'qrs-picks' }, PREVIEW_AS.map(([k, text]) => pick(pop.as === k, text, () => { pop.as = k; render(); }))),
+        label('SENDS TO THE BUSINESS’S REGISTERED CONTACTS'),
+        el('dl', { class: 'qrs-contacts' }, el('div', {}, el('dt', {}, 'Email'), el('dd', {}, icon('mail'), email || 'Not added yet')), el('div', {}, el('dt', {}, 'WhatsApp'), el('dd', {}, icon('chat'), phone || 'Not added yet'))),
+        el('p', { class: 'qrs-pnote' }, `A link to open ${t.name} on your phone, with your logo photo, dishes, prices and photos. Only a preview: nothing can be ordered from it${inUse && inUse.id !== t.id ? `, and customers keep seeing ${inUse.name} until you tap Use this template` : ''}. To change these contacts: Settings › Business details.`),
+        el('div', { class: 'qrs-pbar' }, btn('wa', 'WhatsApp', () => sendPreviewTo(t, 'whatsapp', phone), 'chat', { off: !phone || !online(), why }),
+          btn('blue', 'Email', () => sendPreviewTo(t, 'email', email), 'mail', { off: !email || !online(), why }))];
+      cls = 'send';
     } else if (pop.kind === 'send') {
       const list = pop.ids.map(id => records.find(r => r.id === id)).filter(Boolean), r0 = list[0];
       if (!r0) { pop = null; return null; }

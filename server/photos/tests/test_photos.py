@@ -253,7 +253,7 @@ class Checks(Base):
 
 class Who(Base):
     def test_everyone_for_now_and_who_is_kept(self):
-        # (owner, 9 Dec 2026: anybody can add photos until access levels come, at the end of the build; who did it is kept)
+        # (owner, 9 Dec 2026: anybody adds photos, no access levels until the owner defines them; who did it is kept)
         for user in ({'id': 's9', 'name': 'Server', 'role': 'server'}, {'id': 'm1', 'name': 'Manager', 'role': 'manager'},
                      {'id': 'device:d1', 'name': 'Tablet 1', 'role': 'device'}):
             r = self.batch(user=user)

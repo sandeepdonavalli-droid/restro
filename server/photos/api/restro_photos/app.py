@@ -156,8 +156,8 @@ def create_app(settings=None):
         user, via = body.get('user') or {}, body.get('via')
         if via not in ('phone', 'device') or not isinstance(user, dict) or not user.get('id'):
             return error(400, 'Send { user, via }.')
-        # (who: everyone for now, owner 9 Dec 2026: access levels come at the end of the build, step by step; who added
-        # each photo is still logged, R9.1)
+        # (who: everyone, no access levels; the owner defines them once the whole software is built, 9 Dec 2026. Who
+        # added each photo is still logged, R9.1)
         r = db.restaurant(d['restaurant'])
         if not r or r['blocked_at']:
             return error(423, 'Adding photos is paused for this restaurant. Please contact us.')   # R9.3

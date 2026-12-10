@@ -448,8 +448,9 @@ The photo server's API, for the tablet (`photos.js`):
   `X-Restro-Device: <device id>` and `X-Restro-Protocol: 1`. `<photo server>` is `restro.cloud.v1`'s `photos`, or its
   `endpoint` when the photos are on the cloud's own address.
 - `GET /photos` → the Gallery: `{ photos: [{ id, addedAt, by, w, h, urls: { 1600, 800, 400, sq800, sq400, banner: { webp, jpg } } }] }`.
-- `POST /photos/batches` `{ user: { id, name, role }, via: 'phone' | 'device' }` → a batch; anyone for now (owner, 9 Dec 2026:
-  access levels come at the end of the build), the person signed in, or this device when there are no staff accounts;
+- `POST /photos/batches` `{ user: { id, name, role }, via: 'phone' | 'device' }` → a batch; anyone (no access levels: the owner
+  defines them once the whole software is built, 9 Dec 2026), the person signed in, or this device when there are no
+  staff accounts;
   a phone batch also gets its one-time link for the QR (10 minutes, R3).
 - `POST /photos/batches/<id>/files` (this tablet's own photos, one at a time), `GET /photos/batches/<id>` (each
   photo's state: waiting, checking, added, or failed with one of the four plain reasons, R10), `DELETE` to close it.

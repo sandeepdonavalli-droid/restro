@@ -15,7 +15,7 @@ set up on any device, and staff never see a server address or a code.
 | Rule | Where |
 |---|---|
 | R1 Ways in: the phone by QR, the tablet's camera and gallery. No upload on the web dashboard | `app.py` (`/v1/up/…` for the phone, `…/photos/batches/<b>/files` for the tablet) |
-| R2 Who adds photos: everyone for now (owner, 9 Dec 2026: access levels come at the end of the build, step by step); who added each is logged | `app.py` |
+| R2 Who adds photos: everyone, no access levels (the owner defines them once the whole software is built, 9 Dec 2026); who added each is logged | `app.py` |
 | R3 The phone link: works once (the first phone has it), 10 minutes, one restaurant / person / tablet, HTTPS only, no outside scripts, the rights tick recorded | `app.py`, `static/upload.js`, `Caddyfile` |
 | R4 20 MB a file, 50 a batch, 10 batches an hour, 40 MP and 8,000 px, refused before processing | `checks.py`, `app.py`, `sandbox/rebuild.py` |
 | R5 Quarantine: its own store (in memory, never executable, never served, never backed up), seen only by the API and the sandbox | `docker-compose.yml` (`quarantine`) |

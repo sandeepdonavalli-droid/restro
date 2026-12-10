@@ -1,8 +1,8 @@
 'use strict';
 // Employees and signing in with a PIN.
 // - Employees: each person with a name, a role and a 4-digit PIN, added, changed or deleted. It has the Customers app's
-//   look (header, list rows, form fields). The first time it asks for the owner's own account. Anybody can open it for
-//   now (owner, 9 Dec 2026): access levels come at the end of the build, step by step (Update Pack 3, F).
+//   look (header, list rows, form fields). The first time it asks for the owner's own account. Anybody can open it: no
+//   access levels; the owner defines them once the whole software is built (owner, 9 Dec 2026).
 // - Signing in: once accounts exist, the lock screen asks for a PIN when the app opens and whenever the tablet locks
 //   (the Android app reports the tablet's button). The PIN says who it is: their name shows at the top left and goes on
 //   the orders they take (Orders, Server). Locking signs them out. Five wrong PINs in a row pause the pad for 30 seconds.

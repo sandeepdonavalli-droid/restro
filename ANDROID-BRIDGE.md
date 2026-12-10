@@ -1624,6 +1624,24 @@ Return `true` (or nothing) once the cloud has it: the page marks them sent and s
 `false`, or throwing, says "Table 7 not sent · try again". Without the method: "Sending starts with the RESTRO Android
 app". Download comes with the web dashboard.
 
+### Send me a preview: `RESTRODevice.qr.send({ to, preview })`
+
+QR Studio › Menu design's **Send me a preview** (QS7: the design in use; QS8: the design on show) sends a link to see
+the menu in that design on a phone, as customers see it. It goes to the business's registered email or WhatsApp, as
+Send does (Update Pack 5: on the device it is Send, never Download). The same method, with `preview` in place of
+`cards`: pass it on to the cloud, which makes the link and sends it with the backend's own email and WhatsApp service.
+
+- `to`: `'email'` or `'whatsapp'`.
+- `preview`: `{ template, accent, as }`: the design's id (`RestroCustomerMenu.templates`: `'night'`, `'fresh-grid'`,
+  `'cafe'`, `'editorial'`, `'chalkboard'`, `'classic-list'`, `'minimal'`), the accent colour picked (`'#RRGGBB'`, or
+  `null` for the design's own), and the QR it is seen as: `'table'`, `'takeaway'` or `'menu'`.
+
+The link opens the restaurant's menu page in that design as that QR shows it, with its name, logo photo, dishes,
+prices, photos and sold-out dishes as they are now (synced, SYNC.md). It is only a preview: nothing can be ordered or
+paid from it, and nothing changes for customers, who keep the design in use. Return values as for the colour PDF: the
+page says "Café preview sent to email ‹masked›", or "Café preview not sent · try again"; without the method, "Sending
+starts with the RESTRO Android app".
+
 ## Screen lock: `restro:device-locked` and `restro:device-unlocked`
 
 Dispatch these as window events when the tablet's power button locks the screen (`ACTION_SCREEN_OFF`) and when it is

@@ -452,7 +452,7 @@
         el('span', { class: 'fl-area-n' }, x.name), dot ? el('i', { class: 'fl-mmdot', 'aria-hidden': 'true' }) : null);
     };
     return el('header', { class: 'fl-top mm ev' },
-      el('div', { class: 'fl-mmt' }, el('button', { type: 'button', class: 'fl-back', onclick: goBack }, icon('chevron-left'), 'New event'), el('h2', { id: 'floor-title', tabindex: '-1' }, 'Event tables')),
+      el('div', { class: 'fl-mmt' }, el('button', { type: 'button', class: 'fl-back', onclick: goBack }, icon('chevron-left'), ev.back), el('h2', { id: 'floor-title', tabindex: '-1' }, 'Event tables')),
       el('div', { class: 'fl-areas-wrap mm' }, el('nav', { class: 'fl-areas', role: 'tablist', 'aria-label': 'Areas' }, ...areas.map(pill))));
   }
   const evDeco = L => (id, s) => {
@@ -1105,7 +1105,7 @@
       const e = options.evpick || null;
       ev = e ? { name: String(e.name || ''), sessions: window.RestroEvents?.sessions?.({ start: e.start, end: e.end, daily: Boolean(e.daily) }) || [{ from: e.start, to: e.end }],
         sel: (Array.isArray(e.picks) ? e.picks : []).filter(id => tableById.has(id)), cancel: e.cancel && typeof e.cancel === 'object' ? JSON.parse(JSON.stringify(e.cancel)) : {}, queue: [], ask: null,
-        onSave: typeof e.onSave === 'function' ? e.onSave : null, onBack: typeof e.onBack === 'function' ? e.onBack : null } : null;
+        onSave: typeof e.onSave === 'function' ? e.onSave : null, onBack: typeof e.onBack === 'function' ? e.onBack : null, back: e.back === 'Edit event' ? 'Edit event' : 'New event' } : null;
       mm = options.items ? { kind: 'items', back: 'counter', sel: [], from: options.items.from, uid: options.items.uid, to: null, items: options.items }
         : options.mm ? { kind: 'mm', back: 'counter', sel: [] } : null;
       pick = options.pick ? { current: options.current || null, onPick: typeof options.onPick === 'function' ? options.onPick : null } : null;
@@ -1125,7 +1125,8 @@
       if (options.say) say(options.say);
     },
     // (Update Pack 9, D1: QR Studio's New event › Pick tables on the Floor (EVT2): { name, start, end, daily, picks (the
-    // tables picked so far), cancel ({ ‹table›: [booking ids] }), onSave(ids, cancel), onBack() })
+    // tables picked so far), cancel ({ ‹table›: [booking ids] }), onSave(ids, cancel), onBack(), back ('New event', or
+    // 'Edit event' from an event's Edit: the back button's words) })
     pickEventTables(opts = {}) { this.open({ evpick: opts }); },
     say,
     // (the system's Back: a pop-up or the menu, then where the Floor was opened from; false: the system closes it)
