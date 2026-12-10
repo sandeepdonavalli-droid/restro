@@ -134,61 +134,13 @@
   });
   camera.addEventListener('close',()=>{stopCamera();resetPhoto();});
 
-  // Arithmetic parser: numbers, unary signs, +, -, *, /. No dynamic code evaluation.
-  function calculate(expression){
-    const tokens=expression.match(/(?:\d*\.\d+|\d+\.?\d*)(?:e[+\-]?\d+)?|[+\-*/]/g);
-    if(!tokens||tokens.join('')!==expression)throw new Error('Invalid calculation');
-    let index=0;
-    function number(){let sign=1;while(tokens[index]==='+'||tokens[index]==='-'){if(tokens[index++]==='-')sign*=-1;}const value=Number(tokens[index++]);if(!Number.isFinite(value))throw new Error('Invalid calculation');return sign*value;}
-    function term(){let value=number();while(tokens[index]==='*'||tokens[index]==='/'){const op=tokens[index++],right=number();if(op==='/'&&right===0)throw new Error('Cannot divide by zero');value=op==='*'?value*right:value/right;}return value;}
-    let value=term();while(index<tokens.length){const op=tokens[index++];if(op!=='+'&&op!=='-')throw new Error('Invalid calculation');const right=term();value=op==='+'?value+right:value-right;}
-    if(!Number.isFinite(value))throw new Error('Result too large');return Number(value.toPrecision(12));
-  }
-  let expression='0',calculated=false,calcError=false;
-  const calculator=document.querySelector('#calculator-dialog'),display=document.querySelector('#calculator-display');
-  function calcInput(key){
-    if(key==='clear'){expression='0';calculated=false;calcError=false;}
-    else if(key==='backspace'){expression=calcError?'0':expression.slice(0,-1)||'0';calculated=false;calcError=false;}
-    else if(key==='='){
-      try{expression=String(calculate(expression));calculated=true;calcError=false;}catch(error){display.textContent=error.message;calcError=true;return;}
-    }else if(key==='sign'||key==='percent'){
-      if(calcError)return;
-      const match=expression.match(/(?:\d*\.\d+|\d+\.?\d*)(?:e[+\-]?\d+)?$/);if(!match)return;
-      let start=match.index,value=Number(match[0]);
-      if(key==='sign'){
-        const unaryMinus=expression[start-1]==='-'&&(start===1||/[+\-*/]/.test(expression[start-2]));
-        if(unaryMinus){start--;value=-value;}
-        value=-value;
-      }else value/=100;
-      expression=expression.slice(0,start)+(key==='sign'&&Object.is(value,-0)?'-0':String(Number(value.toPrecision(12))));calculated=false;
-    }else if(/^[+\-*/]$/.test(key)){
-      if(calcError)return;
-      expression=expression.replace(/[+\-*/]+$/,'')+key;calculated=false;
-    }else if(/^[0-9.]$/.test(key)){
-      if(calculated||calcError){expression='0';calculated=false;calcError=false;}
-      const current=expression.match(/\d*\.?\d*$/)[0];
-      if(key==='.'&&current.includes('.'))return;
-      if(expression.length>=48)return;
-      if(key==='.'&&!current)expression+='0.';
-      else if(key!=='.'&&current==='0')expression=expression.slice(0,-1)+key;
-      else expression+=key;
-    }
-    display.textContent=expression.replaceAll('*','×').replaceAll('/','÷');
-    display.scrollLeft=display.scrollWidth;
-  }
-  document.querySelectorAll('[data-calc]').forEach(button=>button.addEventListener('click',()=>calcInput(button.dataset.calc)));
-  calculator.addEventListener('keydown',event=>{
-    if(event.ctrlKey||event.metaKey||event.altKey)return;
-    let key=event.key;if(key==='Enter')key='=';if(key==='Backspace')key='backspace';if(key==='Delete')key='clear';if(key==='%')key='percent';
-    if(/^[0-9.+\-*/=]$/.test(key)||['backspace','clear','percent'].includes(key)){event.preventDefault();calcInput(key);}
-  });
   drawer.querySelectorAll('[data-control]').forEach(button=>button.addEventListener('click',()=>{
     switch(button.dataset.control){
       case 'wifi':networkSettings();break;
       case 'bluetooth':bluetoothSettings();break;
       case 'camera':openCamera();break;
       case 'brightness':brightnessRange.focus();break;
-      case 'calculator':drawer.close();calculator.showModal();break;
+      case 'calculator':drawer.close();window.RestroCalculator?.open();break;   // (the Calculator app, Update Pack 12)
       case 'settings':drawer.close();openSettings();break;
     }
   }));

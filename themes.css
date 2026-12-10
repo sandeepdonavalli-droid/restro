@@ -27,10 +27,10 @@ html[data-restro-theme] .drag-ghost{border-color:var(--palette-accent);backgroun
 html[data-restro-theme] .dialog,html[data-restro-theme] .quick-drawer{background:linear-gradient(145deg,var(--palette-tile-top),var(--palette-tile-bottom));border-color:var(--palette-line);color:var(--palette-text)}
 html[data-restro-theme] .dialog h2,html[data-restro-theme] .dialog h3,html[data-restro-theme] .device-section h3{color:var(--palette-text)}
 html[data-restro-theme] .dialog p,html[data-restro-theme] .dialog li,html[data-restro-theme] .field-note,html[data-restro-theme] .device-note,html[data-restro-theme] .connection-summary p,html[data-restro-theme] .camera-preview p{color:var(--palette-muted)}
-html[data-restro-theme] .dialog input,html[data-restro-theme] .dialog select,html[data-restro-theme] .calculator-display{background:var(--palette-panel);border-color:var(--palette-line);color:var(--palette-text)}
-html[data-restro-theme] .primary-button,html[data-restro-theme] .calc-equals{background:linear-gradient(140deg,var(--palette-accent-top),var(--palette-accent));color:var(--palette-on-accent);border-color:var(--palette-edge)}
-html[data-restro-theme] .secondary-button,html[data-restro-theme] .page-manager-row,html[data-restro-theme] .delete-app-page,html[data-restro-theme] .move-grid button,html[data-restro-theme] .calculator-keys button{background:var(--palette-panel);border-color:var(--palette-line);color:var(--palette-text)}
-html[data-restro-theme] .text-button,html[data-restro-theme] .quick-eyebrow,html[data-restro-theme] .calculator-keys .calc-operator{color:var(--palette-accent-ink)}
+html[data-restro-theme] .dialog input,html[data-restro-theme] .dialog select{background:var(--palette-panel);border-color:var(--palette-line);color:var(--palette-text)}
+html[data-restro-theme] .primary-button{background:linear-gradient(140deg,var(--palette-accent-top),var(--palette-accent));color:var(--palette-on-accent);border-color:var(--palette-edge)}
+html[data-restro-theme] .secondary-button,html[data-restro-theme] .page-manager-row,html[data-restro-theme] .delete-app-page,html[data-restro-theme] .move-grid button{background:var(--palette-panel);border-color:var(--palette-line);color:var(--palette-text)}
+html[data-restro-theme] .text-button,html[data-restro-theme] .quick-eyebrow{color:var(--palette-accent-ink)}
 html[data-restro-theme] .quick-control{background:linear-gradient(140deg,var(--palette-tile-top),var(--palette-tile-bottom));border-color:var(--palette-line);color:var(--palette-text)}
 html[data-restro-theme] .quick-control small{color:var(--palette-muted)}
 html[data-restro-theme] .quick-control-icon,html[data-restro-theme] .copper-control .quick-control-icon,html[data-restro-theme] .ivory-control .quick-control-icon{color:var(--palette-accent-ink);background:var(--palette-accent-wash)}
@@ -48,8 +48,7 @@ html[data-restro-theme] .report-summary strong,html[data-restro-theme] .recent-a
 html[data-restro-theme] .sales-chart,html[data-restro-theme] .camera-preview{background:var(--palette-panel);border-color:var(--palette-line)}
 html[data-restro-theme] .chart-bar{background:linear-gradient(0deg,var(--palette-accent),var(--palette-accent-top))}
 html[data-restro-theme] .chart-column:nth-child(even) .chart-bar{background:linear-gradient(0deg,var(--palette-edge),var(--palette-accent-top))}
-html[data-restro-theme] .quick-control:hover,html[data-restro-theme] .calculator-keys button:hover,html[data-restro-theme] .secondary-button:hover{background:var(--palette-panel-top);border-color:var(--palette-accent)}
-html[data-restro-theme] .calculator-keys .calc-equals{background:linear-gradient(140deg,var(--palette-accent-top),var(--palette-accent));color:var(--palette-on-accent)}
+html[data-restro-theme] .quick-control:hover,html[data-restro-theme] .secondary-button:hover{background:var(--palette-panel-top);border-color:var(--palette-accent)}
 html[data-restro-theme] .app-tile:hover .app-label{color:var(--palette-text)}
 html[data-restro-theme] .app-slot.drop-target{background:var(--palette-accent-wash);border-color:var(--palette-accent);box-shadow:inset 0 0 0 1px var(--palette-edge-glow)}
 html[data-restro-theme] .text-button{border-color:var(--palette-edge)}
