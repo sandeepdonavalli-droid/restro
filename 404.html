@@ -100,7 +100,7 @@ body.menu{background:var(--page-bg,#F4F5F7)}
   for (const href of ['customer-menu.css?v=1', 'customer-pages.css?v=2']) {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = base + href; document.head.append(css);
   }
-  const files = ['menu-data.js?v=6', 'prefs.js?v=12', 'bill.js?v=4', 'receipt.js?v=2', 'floor-data.js?v=1', 'customer-menu.js?v=1', 'customer-pages.js?v=2', 'events.js?v=1', 'customer-data.js?v=2'];
+  const files = ['menu-data.js?v=6', 'prefs.js?v=12', 'bill.js?v=4', 'receipt.js?v=2', 'floor-data.js?v=1', 'customer-menu.js?v=1', 'customer-pages.js?v=2', 'events.js?v=1', 'customer-data.js?v=3'];
   let left = files.length;
   for (const src of files) {
     const js = document.createElement('script'); js.src = base + src; js.async = false; js.charset = 'utf-8';

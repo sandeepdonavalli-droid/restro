@@ -1,0 +1,4 @@
+# The sandbox's image libraries (pinned; update them within 72 hours of a security fix: R9.4)
+Pillow==13.0.0
+pillow-heif==1.9.0
+numpy==2.5.3

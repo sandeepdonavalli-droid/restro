@@ -34,18 +34,19 @@
 // RestroCustomerData.watch(fn): fn() whenever RESTRO, in another tab of this browser, changes what read() reads.
 (() => {
   const KEYS = ['restro.restaurantName', 'restro.menuDesign.v1', 'restro.menu.availability.v1', 'restro.events.v1', 'restro.qr.v1', 'restro.qrOrdering.v1',
-    'restro.hours.v1', 'restro.business.v1', 'restro.counter.orders.v1', 'restro.floorPlan.v1', 'restro.menuByArea.v1'];
+    'restro.hours.v1', 'restro.business.v1', 'restro.counter.orders.v1', 'restro.floorPlan.v1', 'restro.menuByArea.v1', 'restro.menuPhotos.v1'];
   const get = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const json = key => { try { return JSON.parse(get(key) || 'null'); } catch { return null; } };
   // (the restaurant's part of a QR's link, as QR Studio makes it)
   const slugOf = name => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'restaurant';
   const https = u => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : null);
 
-  // The menu, as RestroMenu has it, for a customer: each category's dishes with sold out marked (C4)
+  // The menu, as RestroMenu has it, for a customer: each category's dishes with sold out marked (C4), each with its photo
+  // picked in QR Studio (restro.menuPhotos.v1: its address on the photo server; Update Pack 5, G)
   function menuOf(soldOut, only) {
-    const out = soldOut && typeof soldOut === 'object' ? soldOut : {};
+    const out = soldOut && typeof soldOut === 'object' ? soldOut : {}, pics = json('restro.menuPhotos.v1') || {};
     return (window.RestroMenu?.categories || []).map(c => ({ id: c.id, name: c.name, items: (c.items || []).filter(d => !only || only.has(d.id))
-      .map(d => ({ id: d.id, name: d.name, desc: typeof d.desc === 'string' ? d.desc : '', about: typeof d.about === 'string' ? d.about : '', price: d.price, veg: d.veg, photo: https(d.photo), out: Boolean(out[d.id]) })) }))
+      .map(d => ({ id: d.id, name: d.name, desc: typeof d.desc === 'string' ? d.desc : '', about: typeof d.about === 'string' ? d.about : '', price: d.price, veg: d.veg, photo: https(pics[d.id]?.url) || https(d.photo), out: Boolean(out[d.id]) })) }))
       .filter(c => c.items.length);
   }
   // An event's menu (Update Pack 6, EV4): its dishes from the menu (at the event's price, when changed) and its own,
@@ -54,9 +55,11 @@
     const items = new Map((Array.isArray(e.menu?.items) ? e.menu.items : []).map(i => (typeof i === 'string' ? [i, {}] : [i?.id, i || {}])).filter(([id]) => typeof id === 'string'));
     const own = (Array.isArray(e.menu?.own) ? e.menu.own : []).filter(d => d && typeof d.id === 'string');
     const off = { ...(soldOut || {}), ...(e.soldOut && typeof e.soldOut === 'object' ? e.soldOut : {}) };
-    const cats = menuOf(off, new Set(items.keys())).map(c => ({ ...c, items: c.items.map(d => (Number.isFinite(items.get(d.id)?.price) ? { ...d, price: items.get(d.id).price } : d)) }));
+    // (an event's own price and photo for a dish, when changed: Update Pack 6, F5)
+    const cats = menuOf(off, new Set(items.keys())).map(c => ({ ...c, items: c.items.map(d => { const i = items.get(d.id) || {};
+      return { ...d, ...(Number.isFinite(i.price) ? { price: i.price } : {}), ...(https(i.photo?.url) ? { photo: i.photo.url } : {}) }; }) }));
     const gst = v => (v !== '' && v != null && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 100 ? Number(v) / 100 : undefined);
-    const ownDish = d => ({ id: d.id, name: d.name, desc: '', about: '', price: d.price, veg: d.veg, photo: null, out: Boolean(off[d.id]), gst: gst(d.gst) });
+    const ownDish = d => ({ id: d.id, name: d.name, desc: '', about: '', price: d.price, veg: d.veg, photo: https(d.photo?.url), out: Boolean(off[d.id]), gst: gst(d.gst) });
     for (const c of window.RestroMenu?.categories || []) {
       const mine = own.filter(d => d.cat === c.id).map(ownDish);
       if (!mine.length) continue;

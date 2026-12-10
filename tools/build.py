@@ -16,7 +16,7 @@ os.makedirs(os.path.join(ROOT, 'dist'), exist_ok=True)
 open(os.path.join(ROOT, 'dist', 'index.html'), 'w', encoding='utf-8').write(html)
 files = sorted(os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, '/')
                for d, _, fs in os.walk(ROOT) for f in fs
-               if not any(x in d for x in ('.git', 'dist', 'tools', 'design-source'))
+               if not any(x in d for x in ('.git', 'dist', 'tools', 'design-source', 'server'))
                and f not in ('index.html', 'README.md', '.gitignore'))
 open(os.path.join(ROOT, 'dist', 'files.txt'), 'w').write('\n'.join(files) + '\n')
 print('dist/index.html ready;', len(files), 'supporting files')

@@ -1,0 +1,26 @@
+# Two addresses (R8.1): the app (the tablet's and the phone's calls) and the photos, each with its own certificate
+# (HTTPS only: R3.4). API_HOST and IMAGE_HOST come from .env.
+{$API_HOST} {
+	encode gzip
+	reverse_proxy api:8080
+	header -Server
+}
+
+# The rebuilt photos, and nothing else: only names the server gives them, no folder listing (R8.2)
+{$IMAGE_HOST} {
+	@photo path_regexp ^/[0-9a-f]{32}-(1600|800|400|sq800|sq400|banner)\.(webp|jpg)$
+	handle @photo {
+		root * /srv/photos
+		header {
+			X-Content-Type-Options nosniff
+			Content-Security-Policy "default-src 'none'; sandbox"
+			Cache-Control "public, max-age=31536000, immutable"
+			Cross-Origin-Resource-Policy cross-origin
+			-Server
+		}
+		file_server
+	}
+	handle {
+		respond 404
+	}
+}

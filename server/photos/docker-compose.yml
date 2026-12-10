@@ -1,0 +1,74 @@
+# RESTRO's photo server on one Linux machine:  docker compose up -d --build   (README.md)
+services:
+  caddy:                      # HTTPS for both addresses; serves the rebuilt photos (Caddyfile)
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      API_HOST: ${API_HOST}
+      IMAGE_HOST: ${IMAGE_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - photos:/srv/photos:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [front]
+    depends_on: [api]
+
+  api:                        # the tablet's and the phone's addresses; hands uploads to the scanner and the sandbox
+    build: { context: ., dockerfile: api/Dockerfile }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      RESTRO_APP_BASE: https://${API_HOST}
+      RESTRO_IMAGE_BASE: https://${IMAGE_HOST}
+      RESTRO_DATA: /data
+      RESTRO_QUARANTINE: /quarantine
+      RESTRO_PHOTOS: /srv/photos
+      RESTRO_CLAMD_HOST: clamav
+    volumes:
+      - data:/data
+      - quarantine:/quarantine
+      - photos:/srv/photos
+    networks: [front, scan]
+    read_only: true
+    tmpfs: ["/tmp:size=64m,noexec,nosuid"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  sandbox:                    # R6.4: no network, read-only, limited; sees only the quarantine
+    build: { context: ., dockerfile: sandbox/Dockerfile }
+    restart: unless-stopped
+    network_mode: none
+    environment:
+      RESTRO_QUARANTINE: /quarantine
+    volumes:
+      - quarantine:/quarantine
+    read_only: true
+    tmpfs: ["/tmp:size=64m,noexec,nosuid"]
+    mem_limit: 2g
+    cpus: 1.0
+    pids_limit: 64
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  clamav:                     # R6.3: the malware scan; freshclam keeps it up to date by itself
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    networks: [scan]
+
+volumes:
+  data: {}                    # the records and the log (back up)
+  photos: {}                  # rebuilt photos only (back up)
+  quarantine:                 # R5: uploads waiting for their checks, in memory, never executable, never backed up
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=2g,noexec,nosuid,nodev,uid=10001,gid=10001,mode=0700"
+  caddy-data: {}
+  caddy-config: {}
+
+networks:
+  front: {}
+  scan: {}
