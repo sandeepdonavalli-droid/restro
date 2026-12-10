@@ -37,7 +37,9 @@ html[data-app-theme="midnight"] .qr-studio-app .qph-x{background:#1E2A42!importa
 .qph-tabs{flex:none;display:flex;gap:calc(8 * var(--fu));height:calc(42 * var(--fu))}
 .qph-tab{height:calc(42 * var(--fu));box-sizing:border-box;padding:0 calc(15 * var(--fu))!important;border:1px solid var(--qph-edge)!important;border-radius:999px;background:var(--qph-tab)!important;color:var(--qph-tab-text);font-size:calc(15 * var(--fu))!important;font-weight:600!important;cursor:pointer}
 .qph-tab.on{border-color:var(--qph-tab-on)!important;background:var(--qph-tab-on)!important;color:var(--qph-tab-on-text)}
-.qph-scroll{flex:1;min-height:0;margin:calc(14 * var(--fu)) calc(-28 * var(--fu)) 0;padding:0 calc(28 * var(--fu)) calc(16 * var(--fu));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+/* (exactly 3 rows of photos show, as QS9, QS11 and QS13 draw them, the rest scrolling; room above and below for a picked
+   photo's ring, so it is never cut; the space left stays white above the footer) */
+.qph-scroll{flex:0 1 calc(603 * var(--fu));min-height:0;margin:calc(10 * var(--fu)) calc(-28 * var(--fu)) 0;padding:calc(4 * var(--fu)) calc(28 * var(--fu));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .qph-scroll::-webkit-scrollbar{display:none}
 .qph-grid{display:grid;grid-template-columns:repeat(6,calc(189 * var(--fu)));grid-auto-rows:calc(189 * var(--fu));gap:calc(14 * var(--fu))}
 .qph-empty{margin:calc(40 * var(--fu)) 0 0;font-size:calc(17 * var(--fu));line-height:calc(24 * var(--fu));color:var(--qph-sub);text-align:center}
@@ -56,7 +58,7 @@ html[data-app-theme="midnight"] .qr-studio-app .qph-x{background:#1E2A42!importa
 .qph-tile.failed{gap:calc(7 * var(--fu));padding-top:calc(3 * var(--fu))!important;background-color:var(--qph-bad);box-shadow:inset 0 0 0 calc(2 * var(--fu)) var(--qph-bad-edge)}
 .qph-tile.failed b{max-width:calc(172 * var(--fu));font-size:calc(13.5 * var(--fu));font-weight:700;line-height:calc(17 * var(--fu));color:var(--qph-bad-text);text-align:center}
 .qph-bang{width:calc(22 * var(--fu));height:calc(22 * var(--fu));display:grid;place-items:center;box-sizing:border-box;border:calc(2 * var(--fu)) solid var(--qph-bad-text);border-radius:50%;color:var(--qph-bad-text);font-size:calc(17 * var(--fu));font-weight:700;line-height:1}
-.qph-foot{flex:none;display:flex;align-items:center;gap:calc(10 * var(--fu));box-sizing:border-box;padding:calc(18 * var(--fu)) 0 calc(26 * var(--fu));border-top:1px solid var(--qph-line)}
+.qph-foot{flex:none;display:flex;align-items:center;gap:calc(10 * var(--fu));box-sizing:border-box;margin-top:auto;padding:calc(18 * var(--fu)) 0 calc(26 * var(--fu));border-top:1px solid var(--qph-line)}
 .qph-ft{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(1 * var(--fu));padding-bottom:calc(2 * var(--fu))}
 .qph-ft b{font-size:calc(17 * var(--fu));font-weight:700;line-height:calc(22 * var(--fu));color:var(--qph-text)}
 .qph-ft span{font-size:calc(14.5 * var(--fu));line-height:calc(20 * var(--fu));color:var(--qph-sub)}
