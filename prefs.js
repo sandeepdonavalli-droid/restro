@@ -242,7 +242,8 @@
   // (Update Pack 3 let a tablet keep its own value, "Use on · This tablet only": restro.ordersLook.v1 and
   // restro.counterLook.v1; before that the Counter's own keys restro.counter.menuStyle.v1 and .tilesPerRow.v1. Such a
   // value, when newer than the restaurant's, becomes the restaurant's once, below.)
-  const VIEWS = ['classic', 'split', 'cards'], STYLES = ['grid', 'pills', 'rail'];
+  // (Cards is dropped for now (owner, 9 Dec 2026: to come back after going live): a tablet that had it shows Classic)
+  const VIEWS = ['classic', 'split'], STYLES = ['grid', 'pills', 'rail'];
   const SCOPED = Object.freeze({
     orders: { own: 'restro.ordersLook.v1', all: 'restro.ordersLook.shared.v1', clean: v => ({ view: VIEWS.includes(v?.view) ? v.view : 'classic', rows: v?.rows === 'pills' ? 'pills' : 'classic' }) },
     counter: { own: 'restro.counterLook.v1', all: 'restro.counterLook.shared.v1', clean: v => ({ style: STYLES.includes(v?.style) ? v.style : 'pills', perRow: Number(v?.perRow) === 3 ? 3 : 4 }),

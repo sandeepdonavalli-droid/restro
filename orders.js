@@ -3,10 +3,12 @@
 // opening it — print the bill or receipt, reprint a KOT, notify the customer, buzz the pager, send a scheduled KOT
 // early. Tapping an order opens it where it is worked on next: the Counter while it is Due or Part paid (Back
 // comes back here, the filters kept); any other order its details page (to come; its receipt until then).
-// Three views (Settings › Orders display, branch-wide): Classic (the default: a light sidebar with Home, the title,
-// the day, the tabs, the Held link, the filters and the totals card, then the order table), Split detail (an icon
-// rail, a 650 list and the order picked) and Cards (an icon rail, a two-row toolbar, four cards a row); each in
-// Classic rows or Floating pills. Board is gone: a tablet that had it shows Classic.
+// Two views (Settings › Orders display, branch-wide): Classic (the default: a light sidebar with Home, the title,
+// the day, the tabs, the Held link, the filters and the totals card, then the order table) and Split detail (an icon
+// rail, a 650 list and the order picked); each in Classic rows or Floating pills. Board is gone, and Cards is dropped for now (owner, 9 Dec 2026: to come back after going live):
+// a tablet that had either shows Classic. Its code (cardsLayout, cardEl, its styles) stays here, unused and not kept
+// up to date with later changes, for when it comes back (Update Pack 4's third view: an icon rail, a two-row toolbar,
+// four cards a row).
 // - Tabs All · Open · Closed (All = Open + Closed), and Held as a link with the day's count to the Held page (the
 //   Counter's Held list until that page exists): held orders are never listed here.
 // - Filters: Payment status (several) · Discounts & voids · Order types (several) · Staff. Clear filters is always
@@ -329,7 +331,8 @@
   let lookOverride = null, sampleRows = null;
   const look = () => { if (lookOverride) return lookOverride; try { return window.RestroPrefs?.get?.('orders') || {}; } catch { return {}; } };
   const rowStyle = () => (look().rows === 'pills' ? 'pills' : 'classic');
-  const viewKind = () => { const v = look().view; return v === 'split' || v === 'cards' ? v : 'classic'; };
+  // (Cards is dropped for now (owner, 9 Dec 2026: to come back after going live): Classic in its place)
+  const viewKind = () => (look().view === 'split' ? 'split' : 'classic');
   let chosen = null;                     // Split detail: the order shown on the right
 
   // The orders of the day (or range): taken that day, or taken another day for that day

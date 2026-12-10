@@ -501,9 +501,10 @@ leave it. Seating guests there is never stopped. The Floor's menu has no Events 
 ## Orders and the Counter (Update Pack 5): payment status names, order-type icons, QR orders, readability, QR payment Pending, home-screen badges
 
 Nothing here asks anything new of the app: it is what staff see, the options they have and the data behind it, for the
-Android app and the backend to match. Every Orders change is in **all 12 layouts**: Classic, Classic pills, Split,
-Split pills, Cards and Cards pills, each in **Light and Midnight**, with one value per theme (identical across that
-theme's 6 layouts). Built 12 Nov 2026 (Update Pack 5, part 1); QR payment Pending and the home-screen badges 13 Nov
+Android app and the backend to match. Every Orders change is in **all 8 layouts**: Classic, Classic pills, Split and
+Split pills, each in **Light and Midnight**, with one value per theme (identical across that theme's 4 layouts). (Update
+Pack 4's third view, Cards, is dropped for now: owner, 9 Dec 2026, to come back after going live; a tablet that had it
+shows Classic. What this document says of Cards is for when it comes back.) Built 12 Nov 2026 (Update Pack 5, part 1); QR payment Pending and the home-screen badges 13 Nov
 2026 (part 3).
 
 ### Payment status names (Update 4.1: names only; workflows, rules and colours unchanged)
@@ -599,7 +600,7 @@ Where the names show and what staff can do:
 - **How it shows:** a small blue **QR** tag right after the order type ("Dine-in [QR]", "Takeaway [QR]") in Classic,
   Split's list and Cards, and "Dine-in · QR · 2 guests · Server: …" in Split's order header. The tag: 24 tall, rounded
   7, a 1-wide border, the QR glyph 11 and "QR" 12.5 bold; Light `#EEF4FF` with border `#C7D7F6` and text `#1E4FB8`,
-  Midnight `#1B2A47`, `#34507F` and `#A9C2FF`. The same in all 12 layouts.
+  Midnight `#1B2A47`, `#34507F` and `#A9C2FF`. The same in all 8 layouts.
 - **Payment:** the method it was paid with ("Paid - UPI" or "Paid - Card"; Update Pack 7, D2), never Due; the bill
   button shows **Receipt**; it counts in Total, not Due. A Takeaway QR's row shows no cashier.
 - **Never Part paid** (owner, 13 Nov 2026): a paid QR order always shows the method it was paid with (an order with a
@@ -624,7 +625,7 @@ Where the names show and what staff can do:
   its name and veg mark. The Counter's order panel, Pay, the KOT, the bill, the receipt and Orders use these, never
   the menu's; GST is worked out for each rate (CGST and SGST for each). A dish added on the Counter (`here: true`) is
   the menu's, at the menu's price and GST. An event-only dish never goes into the menu, Availability or Inventory.
-- **Orders** (`OE1`, Classic Light drawn; the same in all 12 layouts): the Event tile (above) and **Event** with the QR
+- **Orders** (`OE1`, Classic Light drawn; the same in all 8 layouts): the Event tile (above) and **Event** with the QR
   tag; then **"Live music night · Dine-in"** (or Takeaway), and under it the customer and their phone ("‹customer› ·
   ‹phone›") or "Event table 3". **Notify** is greyed on an event's order, as drawn (staff call the name). Split's
   order header: "Live music night · Order #1033" and "Event · Dine-in · QR · ‹customer› · ‹phone›". The search
@@ -740,7 +741,7 @@ pop-up, Light and Midnight), `04_Orders_Pending-flow` (OR0–OR3) and `05_Counte
   `qr-paid` or `qr-refund` with `by`), and for a failed payment `qrFailSeen: { by, at }`, who first answered its pop-up
   (the Track history's `qr-fail-seen` for Not now, ✕ or Back, `qr-fail-bill` for each Print bill), for Analytics ›
   Activity › Payments and the Payments app (both to come).
-- **The row, in all 12 layouts:** the order status **"Pending"** with "Not in kitchen yet" under it (Split's list: on
+- **The row, in all 8 layouts:** the order status **"Pending"** with "Not in kitchen yet" under it (Split's list: on
   one line, then a red line with the alert icon, **"Payment pending · tap Confirm !"**, as "KOT failed · tap the order
   to reprint"); the payment status **"Pending"** and the amount; **Receipt, Notify and Buzz greyed** in their places;
   the red **Confirm !** where KOT is, styled as KOT ! (the KOT icon). Split's header ends "· Not in kitchen yet". Pending
@@ -828,7 +829,7 @@ wasn't a real, finished payment for this order (a fake payment app or an edited 
 screen, or a payment still processing that then failed and went back to the customer). The food has gone out; the
 money is due again. There is no design: it is built from the Pending pieces.
 
-- **The row, in all 12 layouts:** the order status as its kitchen has it ("Open · In kitchen · N min", "Ready"); the
+- **The row, in all 8 layouts:** the order status as its kitchen has it ("Open · In kitchen · N min", "Ready"); the
   payment status **"Payment failed"** in red (as Part paid and Refunded: Light `#D92D20`, Midnight `#FF9C9C`) and the
   amount; where Bill is, a red **Bill !** styled as KOT ! (Light `#FDECEC` with `#B42318`; Midnight `#4A1414` with
   `#FFB0B0`; the printer icon); KOT, Notify and Buzz as for any order. Split's list: a red line with the alert icon,

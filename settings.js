@@ -375,11 +375,11 @@
 
   // ---------- Orders: Orders display (Update Pack 4, S1 / S2): the list view and the row style ----------
   // The same orders, buttons, filters and rules in every view and style; only the layout changes. Each tile is the
-  // Orders page as it is now (today's orders; sample orders while there are none). Three views (Board is gone); the
-  // restaurant's, on every tablet; a new restaurant starts with Classic and Classic rows.
+  // Orders page as it is now (today's orders; sample orders while there are none). Two views (Board is gone, and
+  // Cards is dropped for now (owner, 9 Dec 2026: to come back after going live)); the restaurant's, on every tablet; a new restaurant starts with
+  // Classic and Classic rows.
   const ordersHost = document.querySelector('#settings-orders');
-  const ORDER_VIEWS = [['classic', 'Classic', 'Default · one row per order. Fastest to scan at a busy counter.'], ['split', 'Split detail', 'Order list on the left, the selected order’s dishes on the right.'],
-    ['cards', 'Cards', 'One card per order, bigger buttons, easy to tap.']];
+  const ORDER_VIEWS = [['classic', 'Classic', 'Default · one row per order. Fastest to scan at a busy counter.'], ['split', 'Split detail', 'Order list on the left, the selected order’s dishes on the right.']];
   const ORDER_ROWS = [['classic', 'Classic rows', 'One panel with thin lines between orders. Square-ish buttons.'], ['pills', 'Floating pills', 'Each order floats as a soft rounded pill. Round buttons.']];
   const ordersPic = (view, rows) => livePic(() => { const p = window.RestroOrders?.preview?.({ view, rows }); return { node: p?.node || el('span'), sample: Boolean(p?.sample), cls: 'orders-app' }; });
   builders.orders = () => rebuild(ordersHost, () => {
