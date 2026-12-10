@@ -148,6 +148,28 @@ html[data-nav="bar"] .fl-sums{right:calc(30 * var(--fu))}
 
 /* ---------- the pop-ups (B6; F04–F07): the Counter pop-up's look ---------- */
 .fl-scrim{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:rgba(15,23,42,.42);animation:fl-fade .14s ease-out}
+/* Number of guests (Update Pack 13, GC1): the approved guests pad (N03) on a white card, at the middle of the screen */
+.fl-scrim.gc{background:rgba(15,23,42,.39)}
+.fl-gc{position:absolute;left:50%;top:calc(151 * var(--fu) - var(--top-banner-height));width:calc(732 * var(--fu));margin-left:calc(-366 * var(--fu));box-sizing:border-box;padding:calc(28.5 * var(--fu)) calc(30 * var(--fu)) calc(29 * var(--fu));
+  border-radius:calc(28 * var(--fu));background:#FFFFFF;box-shadow:0 calc(30 * var(--fu)) calc(80 * var(--fu)) rgba(15,23,42,.35);text-align:left}
+.fl-gc h3{margin:0;font-size:calc(32 * var(--fu));font-weight:800;line-height:normal;color:#16181D}
+.fl-gc p{max-width:calc(590 * var(--fu));margin:calc(6.7 * var(--fu)) 0 0;font-size:calc(19.2 * var(--fu));font-weight:500;line-height:normal;color:#5E6472;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-gc .fl-gc-x{position:absolute;right:calc(30 * var(--fu));top:calc(29 * var(--fu));width:calc(58 * var(--fu));height:calc(58 * var(--fu));display:grid;place-items:center;border-radius:50%;background:#FFFFFF;color:#16181D;
+  box-shadow:inset 0 0 0 1px rgba(17,24,39,.08),0 calc(2 * var(--fu)) calc(8 * var(--fu)) rgba(15,23,42,.12)}
+.fl-gc-x .fi{width:calc(24 * var(--fu));height:calc(24 * var(--fu));stroke-width:2.4}
+.fl-gc-v{height:calc(110 * var(--fu));margin-top:calc(21.9 * var(--fu));display:flex;align-items:center;justify-content:center;border-radius:calc(20 * var(--fu));background:#FFFFFF;
+  box-shadow:inset 0 0 0 1px #EEF0F3,0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(15,23,42,.06);color:#1E4FB8;font-size:calc(64 * var(--fu));font-weight:800;line-height:1}
+.fl-gc-v i{flex:none;width:calc(3 * var(--fu));height:calc(62 * var(--fu));margin-left:calc(6 * var(--fu));border-radius:calc(2 * var(--fu));background:#1E4FB8;animation:fl-gc-blink 1.06s step-end infinite}
+@keyframes fl-gc-blink{50%{opacity:0}}
+.fl-gc-keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(18 * var(--fu));margin-top:calc(22 * var(--fu))}
+.fl-gc .fl-gc-key{height:calc(86 * var(--fu));display:grid;place-items:center;border-radius:calc(18 * var(--fu));background:#FFFFFF;
+  box-shadow:inset 0 0 0 1px #EEF0F3,0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(15,23,42,.06);font-size:calc(38.5 * var(--fu));font-weight:600;line-height:1;color:#16181D}
+.fl-gc .fl-gc-key.fn{font-size:calc(20.5 * var(--fu));font-weight:700}
+.fl-gc .fl-gc-key:active{background:#EEF0F4}
+.fl-gc-del{width:calc(35 * var(--fu));height:calc(35 * var(--fu));fill:currentColor}
+.fl-gc .fl-gc-go{width:100%;height:calc(76 * var(--fu));margin-top:calc(24 * var(--fu));display:grid;place-items:center;border-radius:calc(18 * var(--fu));background:#2F6FDE;color:#FFFFFF;font-size:calc(24 * var(--fu));font-weight:800}
+.fl-gc .fl-gc-go:active{background:#2A63C7}
+.fl-gc .fl-gc-go:disabled{opacity:.45;cursor:default}
 @keyframes fl-fade{from{opacity:0}}
 .fl-pop{position:relative;width:calc(752 * var(--fu));box-sizing:border-box;padding:calc(24 * var(--fu)) calc(27 * var(--fu)) calc(26.5 * var(--fu));border-radius:calc(28 * var(--fu));background:#F3F4F7;box-shadow:0 calc(30 * var(--fu)) calc(80 * var(--fu)) rgba(15,23,42,.35);animation:fl-in .16s ease-out}
 .fl-pop-h{display:flex;align-items:center;gap:calc(14 * var(--fu));height:calc(52 * var(--fu))}

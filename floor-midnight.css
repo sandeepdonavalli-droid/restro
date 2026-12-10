@@ -427,3 +427,15 @@ html[data-app-theme="midnight"] .floor-app .fl-toast button.x{color:#0B1220!impo
 @keyframes fl-glow-m{0%{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #C2545E,0 0 calc(32 * var(--fu)) 0 rgba(194,84,94,.6)}70%{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #C2545E,0 0 calc(48 * var(--fu)) calc(16 * var(--fu)) rgba(194,84,94,0)}100%{box-shadow:inset 0 0 0 calc(2 * var(--fu)) #C2545E,0 0 calc(32 * var(--fu)) 0 rgba(194,84,94,0)}}
 html[data-app-theme="midnight"] .floor-app .fl-root[data-mode="mm"] .fl-t.sel,html[data-app-theme="midnight"] .floor-app .fl-root[data-mode="items"] .fl-t.sel,html[data-app-theme="midnight"] .floor-app .fl-root[data-mode="evpick"] .fl-t.sel{animation:none}
 @media (prefers-reduced-motion:reduce){html[data-app-theme="midnight"] .floor-app .fl-t.attn{animation:none}}
+
+/* Number of guests (Update Pack 13, GC1), Midnight: the card #121B2D with its faint edge, the number and the keys #1B2539,
+   the screen behind dimmed much more (Pack 2) */
+html[data-app-theme="midnight"] .floor-app .fl-scrim.gc{background:rgba(0,0,0,.7)}
+html[data-app-theme="midnight"] .floor-app .fl-gc{background:#121B2D;box-shadow:inset 0 0 0 1px #2A3242,0 calc(30 * var(--fu)) calc(80 * var(--fu)) rgba(0,0,0,.84)}
+html[data-app-theme="midnight"] .floor-app .fl-gc h3{color:#F1F4FA}
+html[data-app-theme="midnight"] .floor-app .fl-gc p{color:#8D97AB}
+html[data-app-theme="midnight"] .floor-app .fl-gc .fl-gc-x{background:#1B2539;color:#F1F4FA;box-shadow:none}
+html[data-app-theme="midnight"] .floor-app .fl-gc-v{background:#1B2539;box-shadow:none;color:#9FB8EF}
+html[data-app-theme="midnight"] .floor-app .fl-gc-v i{background:#9FB8EF}
+html[data-app-theme="midnight"] .floor-app .fl-gc .fl-gc-key{background:#1B2539;box-shadow:none;color:#F1F4FA}
+html[data-app-theme="midnight"] .floor-app .fl-gc .fl-gc-key:active{background:#25324D}

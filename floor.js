@@ -7,8 +7,8 @@
 //   that exist, a swipe), coloured by what they are: Free, Occupied, Bill printed, Reserved; Needs attention (a Help bell
 //   request or a QR order to confirm) glows red; a merged group is one tile, "7 + 8 + 55".
 // - Bottom: the legend with its counts (the whole area, all its pages), Guests now and Due here.
-// - Tap a free table: the Counter, that table, Dine-in. A busy one: its order. A reserved one, one paid by QR: their
-//   pop-ups. Long-press: Move / Merge (section E).
+// - Tap a free table: Number of guests first (Update Pack 13, GC1), then the Counter, that table, Dine-in, with that
+//   count. A busy one: its order. A reserved one, one paid by QR: their pop-ups. Long-press: Move / Merge (section E).
 // - A table in an event's window (from 1 hour before each session until it ends: events.js) wears the blue Event tag
 //   (Update Pack 9, D4, EVT5); new orders on it are Event orders (counter.js).
 // Other ways it opens (the same Floor): Pick a table for a reservation and Seat now (C3, D: bookings.js), Move / Merge
@@ -831,8 +831,12 @@
     // (picking a table for the Counter's order: "Table 4 is reserved for ‹name›" · Cancel / Seat now; owner, 27 Nov 2026)
     if (s.kind === 'reserved') { pop = { kind: mode === 'pick' ? 'pickres' : 'reserved', id: s.booking.id, table: id }; render(); return; }
     if (s.order?.paidQr) { pop = { kind: 'qr', uid: s.order.uid, table: id }; render(); return; }
-    if (mode === 'pick' && s.kind === 'free') { choose(s.join ? s.join.tables[0] : id, s.join); return; }
+    // (Update Pack 13, GC1) a free table asks for the number of guests first: only the first time a table is opened or
+    // picked for an order (Counter Update 7, 3): an order that has its count (picked again, or seated from a reservation
+    // or the waitlist) doesn't ask
+    if (mode === 'pick' && s.kind === 'free') { if (pick?.guests) choose(s.join ? s.join.tables[0] : id, s.join); else askGuests(s.join ? s.join.tables[0] : id, s.join, true); return; }
     if (s.order?.seated) { close(); openSeated(s.order); return; }
+    if (s.kind === 'free' && !s.order) { askGuests(s.join ? s.join.tables[0] : id, s.join); return; }
     close(); window.RestroCounter?.openTable(s.order?.tables?.[0] || s.join?.tables?.[0] || id);
   }
   // (a party seated with no order yet: the Counter on its tables, with its guests and who they are)
@@ -841,11 +845,45 @@
     window.RestroCounter?.seatBooking?.({ table: o.tables[0], tables: o.tables, guests: o.guests, booking: h.kind === 'res' ? h.id : null,
       customer: h.phone ? { name: h.name, mobile: h.phone, code: h.code } : null }) || window.RestroCounter?.openTable(o.tables[0]);
   }
-  // (a free merged group: its first table, the others with it)
-  function choose(id, j = null) {
+  // (a free merged group: its first table, the others with it; guests: the number asked, GC1)
+  function choose(id, j = null, guests = 0) {
     const t = tableById.get(id), done = pick?.onPick;
     close();
-    done?.({ id: t.id, name: t.name, seats: t.seats, joined: j ? j.tables.filter(x => x !== t.id) : [] });
+    done?.({ id: t.id, name: t.name, seats: t.seats, joined: j ? j.tables.filter(x => x !== t.id) : [], ...(guests ? { guests } : {}) });
+  }
+
+  // Number of guests (Update Pack 13, GC1): "Table 9 · AC hall · 6 seats", the approved guests pad (N03: the number, 1–9,
+  // Clear, 0, ⌫) and Open Table 9, which opens it on the Counter with that count (picking: the Counter's order gets it).
+  // The count is required (no Skip; Open waits for it); more guests than seats is fine, with no warning, as staff may add
+  // chairs; ✕ or a tap outside closes it and the table stays free. The lock and the nav bar stay on top (Pack 8, A1).
+  function askGuests(id, join = null, picking = false) { pop = { kind: 'guests', table: id, join: join || null, value: '', picking }; render(); }
+  function guestsKey(k) {
+    if (pop?.kind !== 'guests') return;
+    if (k === 'clear') pop.value = ''; else if (k === 'back') pop.value = pop.value.slice(0, -1);
+    else if (/^\d$/.test(k) && pop.value.length < 2 && !(k === '0' && !pop.value)) pop.value += k;
+    render();
+  }
+  function openWithGuests() {
+    const p = pop, n = Number(p?.value); if (p?.kind !== 'guests' || !(n >= 1)) return;
+    pop = null;
+    if (p.picking) { choose(p.table, p.join, n); return; }
+    close(); window.RestroCounter?.openTable(p.table, { guests: n });
+  }
+  function guestsCard() {
+    const t = tableById.get(pop.table); if (!t) return null;
+    const ids = pop.join ? pop.join.tables : [t.id], words = ids.map(tableName).join(' + '), seats = pop.join ? pop.join.seats : t.seats;
+    const v = pop.value, area = areaById.get(t.area)?.name || '';
+    const key = (k, label, cls = '') => el('button', { type: 'button', class: `fl-gc-key ${cls}`.trim(), 'aria-label': k === 'back' ? 'Delete' : null, onclick: () => guestsKey(k) }, label);
+    // (the approved pad's ⌫, N03)
+    const del = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); del.setAttribute('viewBox', '0 0 24 24'); del.setAttribute('aria-hidden', 'true'); del.setAttribute('class', 'fl-gc-del');
+    del.innerHTML = '<path d="M8.2 5h11.3A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H8.2a1.5 1.5 0 0 1-1.1-.5L2.5 12l4.6-6.5A1.5 1.5 0 0 1 8.2 5Zm3.4 4.2L14.4 12l-2.8 2.8 1.3 1.3 2.8-2.8 2.8 2.8 1.3-1.3-2.8-2.8 2.8-2.8-1.3-1.3-2.8 2.8-2.8-2.8Z"/>';
+    return el('div', { class: 'fl-gc', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fl-gc-t', 'aria-describedby': 'fl-gc-s' },
+      el('h3', { id: 'fl-gc-t' }, 'Number of guests'),
+      el('p', { id: 'fl-gc-s' }, [`Table ${words}`, area, `${seats} seat${seats === 1 ? '' : 's'}`].filter(Boolean).join(' · ')),
+      el('button', { type: 'button', class: 'fl-gc-x', 'aria-label': 'Close', onclick: closePop }, icon('x')),
+      el('div', { class: 'fl-gc-v', role: 'status', 'aria-label': v ? `${v} guest${v === '1' ? '' : 's'}` : 'Type the number of guests' }, v ? el('span', {}, v) : null, el('i', { 'aria-hidden': 'true' })),
+      el('div', { class: 'fl-gc-keys' }, ...['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(k => key(k, k)), key('clear', 'Clear', 'fn'), key('0', '0'), key('back', del, 'del')),
+      el('button', { type: 'button', class: 'fl-gc-go', disabled: !(Number(v) >= 1), onclick: openWithGuests }, `Open Table ${words}`));
   }
 
   // ---------- the menu (F02): the Counter menu's look; any tap outside closes it ----------
@@ -907,9 +945,9 @@
   // ---------- the pop-ups (the Counter pop-up's look) ----------
   function popLayer(L, now) {
     const card = pop.kind === 'reserved' ? reservedCard(now, false) : pop.kind === 'late' ? reservedCard(now, true) : pop.kind === 'cancel' ? cancelCard()
-      : pop.kind === 'qr' ? qrCard(L, now) : pop.kind === 'pickres' ? pickResCard(now) : null;
+      : pop.kind === 'qr' ? qrCard(L, now) : pop.kind === 'pickres' ? pickResCard(now) : pop.kind === 'guests' ? guestsCard() : null;
     if (!card) { pop = null; return el('span'); }
-    return el('div', { class: 'fl-scrim', onclick: e => { if (e.target === e.currentTarget) closePop(); } }, card);
+    return el('div', { class: `fl-scrim${pop.kind === 'guests' ? ' gc' : ''}`, onclick: e => { if (e.target === e.currentTarget) closePop(); } }, card);
   }
   function closePop() { if (pop?.kind === 'late') window.RestroBookings?.lateSeen?.(pop.id); pop = null; render(); }
   const xBtn = () => el('button', { type: 'button', class: 'fl-x', 'aria-label': 'Close', onclick: closePop }, icon('x'));
@@ -1076,6 +1114,13 @@
     return false;
   }
   dialog.addEventListener('cancel', e => { if (goBack()) e.preventDefault(); });
+  // (GC1: the number typed on a keyboard too; Enter opens the table)
+  window.addEventListener('keydown', e => {
+    if (!dialog.open || pop?.kind !== 'guests') return;
+    if (/^\d$/.test(e.key)) { e.preventDefault(); guestsKey(e.key); }
+    else if (e.key === 'Backspace') { e.preventDefault(); guestsKey('back'); }
+    else if (e.key === 'Enter') { e.preventDefault(); openWithGuests(); }
+  });
   dialog.addEventListener('close', () => { pick = null; res = null; ev = null; chosen = []; menuOpen = false; pop = null; mm = null; mmPop = null; mode = 'view'; clearInterval(tick); clearTimeout(toastTimer); toastNode = null; });
   // (A1) the top bar, the lock or Recent apps close the menu or a pop-up, and only that
   window.addEventListener('restro:close-popups', () => { if (dialog.open && mode === 'edit') { editor?.closePopups(); return; } if (!dialog.open || (!pop && !menuOpen && !mmPop)) return; if (pop) closePop(); menuOpen = false; mmPop = null; render(); });
@@ -1108,7 +1153,7 @@
         onSave: typeof e.onSave === 'function' ? e.onSave : null, onBack: typeof e.onBack === 'function' ? e.onBack : null, back: e.back === 'Edit event' ? 'Edit event' : 'New event' } : null;
       mm = options.items ? { kind: 'items', back: 'counter', sel: [], from: options.items.from, uid: options.items.uid, to: null, items: options.items }
         : options.mm ? { kind: 'mm', back: 'counter', sel: [] } : null;
-      pick = options.pick ? { current: options.current || null, onPick: typeof options.onPick === 'function' ? options.onPick : null } : null;
+      pick = options.pick ? { current: options.current || null, guests: Math.max(0, Math.round(Number(options.guests) || 0)), onPick: typeof options.onPick === 'function' ? options.onPick : null } : null;
       res = options.reserve ? { ...options.reserve, onPick: typeof options.reserve.onPick === 'function' ? options.reserve.onPick : null } : null;
       chosen = res ? (res.tables || []).filter(id => tableById.has(id)) : [];
       const current = tableById.get(options.current || options.table || options.mm?.table || options.items?.from || chosen[0] || ev?.sel[0] || '') || (res?.area && areaById.get(res.area)?.tables[0]);

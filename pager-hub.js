@@ -304,13 +304,14 @@
       S.pop = { kind: 'pager', n }; render();
     });
   }
-  // the toast (F2): bottom centre, 2 seconds, Undo
+  // the toast (F2): bottom centre, 2 seconds; with Undo 4 seconds (Update Pack 13: every Undo message in every app stays 4
+  // seconds; "Pager 3 is free · Undo" was 2)
   function say(m) {
     clearTimeout(toastTimer);
     toastNode = el('div', { class: 'ph-toast', role: 'status' }, el('span', {}, m.t),
       m.undo ? el('button', { type: 'button', onclick: () => { clearTimeout(toastTimer); toastNode?.remove(); toastNode = null; m.undo(); } }, 'Undo') : null);
     root.querySelector('.ph-toast')?.remove(); root.append(toastNode);
-    toastTimer = setTimeout(() => { toastNode?.remove(); toastNode = null; }, m.ms || 2000);
+    toastTimer = setTimeout(() => { toastNode?.remove(); toastNode = null; }, m.ms || (m.undo ? 4000 : 2000));
   }
 
   // ---------- drawing ----------

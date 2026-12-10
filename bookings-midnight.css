@@ -309,3 +309,8 @@ html[data-app-theme="midnight"] .bookings-app .bl-ps.red,html[data-app-theme="mi
 html[data-app-theme="midnight"] .bookings-app .bl-ps.orange,html[data-app-theme="midnight"] .bookings-app .bl-st.orange{color:#FFA066}
 html[data-app-theme="midnight"] .bookings-app .bl-ps.grey,html[data-app-theme="midnight"] .bookings-app .bl-st.grey{color:#8D97AB}
 html[data-app-theme="midnight"] .bookings-app .bk-toast{color:#0B1220}
+
+/* (Update Pack 13, PM2 and PM3, Midnight: the Counter's message bar, #25324D with #F1F4FA, UNDO #9DBCFF and a faint edge,
+   the Pack 2 master; Bookings' other toasts stay as Pack 10 draws them) */
+html[data-app-theme="midnight"] .bookings-app .bk-toast.cbar{background:#25324D;color:#F1F4FA;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 calc(12 * var(--fu)) calc(30 * var(--fu)) rgba(0,0,0,.55)}
+html[data-app-theme="midnight"] .bookings-app .bk-toast.cbar button{color:#9DBCFF}

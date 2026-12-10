@@ -515,7 +515,8 @@
   function undoPager() { const s = form(); if (!s?.nfc) return; s.pager = s.nfc.was; s.pagerShared = s.nfc.shared === true; s.nfc = null; render(); }
   // (Update Pack 11, D) Assign pager: Pager Hub's pick mode over Bookings. A free pager picked is the guest's at once;
   // one in use asks first: Same customer (both keep it) or Move to this order (Handed back), with "Pager 3 moved to this
-  // order" and Undo. (owner, 8 Dec 2026) With a pager already on the form, its button and Change open it too, that pager
+  // guest" and UNDO (Update Pack 13, PM2 and PM3: the Counter's message bar, bottom-centre, 4 seconds; UNDO gives the
+  // pager back to where it came from: it only moves when the form is saved, so UNDO clears it here). (owner, 8 Dec 2026) With a pager already on the form, its button and Change open it too, that pager
   // ticked; Remove pager takes it off (no toast). Only Pager Hub picks a pager (owner, 9 Dec 2026: the Counter's old
   // Assign pager list, a placeholder, is gone).
   function assignPager() {
@@ -525,7 +526,7 @@
         if (form() !== s || n === s.pager) return;
         const was = { pager: s.pager, shared: s.pagerShared };
         givePager(s, n, Boolean(shared));
-        if (moved) say({ b: `Pager ${n}`, t: ' moved to this order', ms: 2000, undo: () => { if (form() !== s) return; s.pager = was.pager; s.pagerShared = was.shared; render(); } });
+        if (moved) say({ b: `Pager ${n}`, t: ' moved to this guest', bar: true, undo: () => { if (form() !== s) return; s.pager = was.pager; s.pagerShared = was.shared; render(); } });
       },
       onRemove: () => { if (form() === s) givePager(s, 0, false); } });
   }
@@ -1046,12 +1047,13 @@
   function say(m) {
     if (typeof m === 'string') m = { t: m };
     clearTimeout(toastTimer);
-    // (Update Pack 11: with Undo, as the Counter's: "Pager 3 moved to this order · UNDO")
+    // (Update Pack 11: with Undo, as the Counter's; Update Pack 13: an Undo stays 4 seconds, and "Pager 14 moved to this
+    // guest · UNDO" is the Counter's message bar, bar)
     const drop = () => { clearTimeout(toastTimer); toastNode?.remove(); toastNode = null; };
-    toastNode = el('div', { class: `bk-toast${m.undo ? ' undo' : ''}`, role: 'status' }, el('span', {}, m.b ? el('b', {}, m.b) : null, m.t || ''),
+    toastNode = el('div', { class: `bk-toast${m.undo ? ' undo' : ''}${m.bar ? ' cbar' : ''}`, role: 'status' }, el('span', {}, m.b ? el('b', {}, m.b) : null, m.t || ''),
       m.undo ? el('button', { type: 'button', onclick: () => { drop(); m.undo(); } }, 'UNDO') : null);
     root.querySelector('.bk-toast')?.remove(); root.append(toastNode);
-    toastTimer = setTimeout(() => { toastNode?.remove(); toastNode = null; }, m.ms || 2600);
+    toastTimer = setTimeout(() => { toastNode?.remove(); toastNode = null; }, m.ms || (m.undo ? 4000 : 2600));
   }
 
   // ---------- open, back, leave ----------

@@ -965,7 +965,8 @@
     order.pager = n; order.pagerAt = n ? Date.now() : null; order.pagerShared = Boolean(n && shared); // handed out now (even the same number again)
     sheet = null; pagerAsk = null; render();
     const undo = () => { if (order !== target) return; Object.assign(order, was); render(); };
-    if (moved && n) say({ b: `Pager ${n}`, t: ' moved to this order', undo, ms: 2000 });
+    // (Update Pack 13, PM1: "Pager 18 moved to this order" · UNDO, 4 seconds as every Undo)
+    if (moved && n) say({ b: `Pager ${n}`, t: ' moved to this order', undo });
     else if (tapped && n) say({ b: `Pager ${n}`, t: ' assigned', undo });
   }
   // (Update Pack 11, D) Assign pager: Pager Hub's pick mode over the Counter. A free pager picked is the order's at once;
@@ -4628,8 +4629,14 @@
     open() { fromFloor = false; fromOrders = false; fromBookings = null; openCounter(); },
     // Back from an app Counter opened (Orders): Counter as it was, where it came from unchanged.
     resume() { openCounter(); },
-    // From the Floor: Counter opens on that table's order (Dine in, table chosen).
-    openTable(id) { if (typeof id !== 'string' || !id) return; openCounter(); fromFloor = true; fromOrders = false; fromBookings = null; openTable(id); },
+    // From the Floor: Counter opens on that table's order (Dine in, table chosen). guests (Update Pack 13, GC1): the
+    // number asked on the Floor when the table was free, for its new order (an order already there that has a count
+    // keeps it: asked only once per order).
+    openTable(id, { guests = 0 } = {}) {
+      if (typeof id !== 'string' || !id) return; openCounter(); fromFloor = true; fromOrders = false; fromBookings = null; openTable(id);
+      const n = cleanGuests(guests);
+      if (n && order.table === id && !order.guests) { order.guests = n; render(); }
+    },
     // (Update Pack 8: a reservation's Seat now, on the Floor or in Bookings) the Counter with that table (a joined
     // booking's tables as one group), Dine-in, the party's guests and the guest as the order's customer when they gave
     // a phone; the reservation is Seated, and the order keeps which one it seated (booking)
