@@ -148,6 +148,7 @@
   window.addEventListener('restro:close-popups', () => { if (dialog.open) closePrinter(); });
   function goBack() {
     if (!dialog.open) return false;
+    if (ppop?.ask) { ppop.ask = null; paintPop(); return true; } // (the warning goes back to the printer's pop-up)
     if (closePrinter()) return true; // (the printer pop-up first)
     if (parentOf(current)) { show(parentOf(current), { focus: true }); return true; }
     if (!twoPane.matches && isDetailView()) { showList(); return true; }
@@ -631,10 +632,31 @@
     paintPop(true);
   }
   function closePrinter() { if (!ppop) return false; ppop = null; dialog.querySelector('.st-pscrim')?.remove(); return true; }
-  function savePrinter() {
+  // (Update Pack 6, B) The dishes whose KOTs print on a printer: for now the dishes given printers for an event that
+  // hasn't ended (QR Studio, the event's Printers step). The restaurant's own dishes get theirs in the Menu app, not
+  // designed yet; they count here too once they have them.
+  function dishesSetTo(id) {
+    let list = []; try { const v = JSON.parse(localStorage.getItem('restro.events.v1') || '[]'); if (Array.isArray(v)) list = v; } catch {}
+    const now = Date.now(), names = []; let count = 0;
+    const on = x => Boolean(x && typeof x === 'object' && Array.isArray(x.printers) && x.printers.map(String).includes(id));
+    for (const e of list) {
+      if (!e || typeof e !== 'object' || Math.min(Number(e.end) || 0, Number(e.endedAt) || Infinity) <= now) continue;
+      const n = [...(Array.isArray(e.menu?.items) ? e.menu.items : []), ...(Array.isArray(e.menu?.own) ? e.menu.own : [])].filter(on).length;
+      if (n) { count += n; names.push(String(e.name || 'An event').trim() || 'An event'); }
+    }
+    return { count, names };
+  }
+  // (sure: the warning below answered)
+  function savePrinter(sure = false) {
     if (!ppop) return;
     if (!ppop.draft.role) return; // (a new printer: what it prints first)
     const { p, draft: d } = ppop, name = d.name.replace(/\s+/g, ' ').trim().slice(0, 40), backup = d.backup && takesKots(d.role);
+    // (Update Pack 6, B: stopping KOTs on a printer that has dishes set to it asks first, a standard confirm, not drawn;
+    // the dishes stay set to it and print as when a printer is down)
+    if (sure !== true && takesKots(printerSettings(p.id).role) && !takesKots(d.role)) {
+      const set = dishesSetTo(p.id);
+      if (set.count) { ppop.ask = set; paintPop(); return; }
+    }
     Prefs.update('printers', all => {
       const s = { ...printerSettings(p.id), role: d.role, language: d.language, copies: d.copies, billCopies: d.billCopies };
       if (name && name !== p.name) s.name = name; else delete s.name;
@@ -645,6 +667,7 @@
     closePrinter(); paintPrinters();
   }
   function paintPop(first = false) {
+    if (ppop.ask) { paintAsk(); return; }
     const { p, draft: d } = ppop, kots = takesKots(d.role), bills = takesBills(d.role), blue = /bluetooth/i.test(p.connection);
     const again = () => paintPop();
     const where = p.device ? ` · ${blue ? 'paired with' : 'on'} ${p.device}` : '';
@@ -688,12 +711,30 @@
         el('input', { id: 'st-pbackup', class: 'st-pswitch', type: 'checkbox', role: 'switch', checked: d.backup && kots, disabled: !kots, onchange: e => { d.backup = e.target.checked; } }),
         el('span', {}, el('b', {}, 'Use as backup printer'), el('span', {}, 'For the restaurant. Only printers that print KOTs can be the backup. Event printers back up each other by themselves.'))),
       blue ? el('p', { class: 'st-pnote' }, 'Bluetooth works like a cable: the printer belongs to the one device it’s paired with, and that device is its Printer device.') : null,
-      el('div', { class: 'st-pbar' }, el('button', { type: 'button', class: 'st-pcancel', onclick: closePrinter }, 'Cancel'), el('button', { type: 'button', class: 'st-psave', disabled: !d.role, onclick: savePrinter }, 'Save')));
+      el('div', { class: 'st-pbar' }, el('button', { type: 'button', class: 'st-pcancel', onclick: closePrinter }, 'Cancel'), el('button', { type: 'button', class: 'st-psave', disabled: !d.role, onclick: () => savePrinter() }, 'Save')));
     const scrim = el('div', { class: 'st-pscrim', onclick: e => { if (e.target === e.currentTarget) closePrinter(); } }, pop);
     const old = dialog.querySelector('.st-pscrim'), focused = old?.contains(document.activeElement) ? document.activeElement.id : null;
     if (old) old.replaceWith(scrim); else dialog.append(scrim);
     if (first) pop.focus({ preventScroll: true });
     else if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+  }
+  // The warning (Update Pack 6, B): "Stop KOTs on Tandoor?" Cancel (a tap outside it, Back) goes back to the printer's
+  // pop-up as it was; Stop KOTs saves.
+  function paintAsk() {
+    const { p, draft: d, ask: { count, names } } = ppop, pname = d.name.replace(/\s+/g, ' ').trim() || nameOf(p);
+    const where = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]} and ${names.length - 1} more events`;
+    const back = () => { if (!ppop) return; ppop.ask = null; paintPop(); dialog.querySelector('.st-psave')?.focus({ preventScroll: true }); };
+    const ask = el('div', { class: 'st-ppop ask', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'st-pask-title', 'aria-describedby': 'st-pask-text', tabindex: '-1' },
+      el('h3', { id: 'st-pask-title' }, `Stop KOTs on ${pname}?`),
+      el('div', { id: 'st-pask-text' },
+        el('p', {}, `${count === 1 ? '1 dish' : `${count} dishes`} for ${where} ${count === 1 ? 'prints its' : 'print their'} KOTs on ${pname}.`),
+        el('p', {}, `They stay set to it. Until it prints KOTs again, they go to another event printer, or the event pauses by itself if it has none.`)),
+      el('div', { class: 'st-pbar' }, el('button', { type: 'button', class: 'st-pcancel', onclick: back }, 'Cancel'),
+        el('button', { type: 'button', class: 'st-psave', onclick: () => savePrinter(true) }, 'Stop KOTs')));
+    const scrim = el('div', { class: 'st-pscrim', onclick: e => { if (e.target === e.currentTarget) back(); } }, ask);
+    const old = dialog.querySelector('.st-pscrim');
+    if (old) old.replaceWith(scrim); else dialog.append(scrim);
+    ask.focus({ preventScroll: true });
   }
   // A printer connected to this device (the RESTRO Android app's restro:printer-connected, { id }): one not set up yet
   // opens Settings › Printers and its pop-up, to pick what it prints (owner, 16 Nov 2026)

@@ -12,8 +12,8 @@
 // - A table in an event's window (from 1 hour before each session until it ends: events.js) wears the blue Event tag
 //   (Update Pack 9, D4, EVT5); new orders on it are Event orders (counter.js).
 // Other ways it opens (the same Floor): Pick a table for a reservation and Seat now (C3, D: bookings.js), Move / Merge
-// and Move items (E), New event's Event tables (Update Pack 9, D1, EVT2, EVT2b: QR Studio). Light theme only for now
-// (Midnight later). Sizes are the design's pixels on the 1920 x 1080 screen (--fu, launcher.css).
+// and Move items (E), New event's Event tables (Update Pack 9, D1, EVT2, EVT2b: QR Studio). Light here; Midnight in
+// floor-midnight.css (Update Pack 10). Sizes are the design's pixels on the 1920 x 1080 screen (--fu, launcher.css).
 (() => {
   const dialog = document.querySelector('#floor-dialog');
   if (!dialog) return;
