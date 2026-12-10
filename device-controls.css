@@ -44,14 +44,6 @@
 .camera-actions{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:20px;flex-wrap:wrap}
 .camera-actions .primary-button{margin:0;text-decoration:none;display:inline-flex;align-items:center}
 .camera-actions [hidden],.camera-preview [hidden]{display:none}
-.calculator-dialog{width:min(92vw,380px)}
-.calculator-dialog .dialog-heading{margin-bottom:20px}
-.calculator-display{display:block;padding:20px 16px;text-align:right;background:#111b1e;border:1px solid #62747a44;border-radius:12px;margin-bottom:16px;font-size:32px;font-variant-numeric:tabular-nums;overflow-x:auto;white-space:nowrap;min-height:79px}
-.calculator-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.calculator-keys button{height:54px;border:1px solid #64757c44;border-radius:11px;background:#303e42;font-size:21px}
-.calculator-keys button:hover{background:#425459}
-.calculator-keys .calc-operator{color:#f0bd94;background:#73563e33}
-.calculator-keys .calc-equals{background:linear-gradient(140deg,#ebbb96,#dfa16e);color:#242321}
 #screen-dimmer{position:fixed;inset:0;z-index:100;pointer-events:none;background:#000;opacity:0}
 @keyframes quick-drop{from{transform:translateY(-100%);opacity:.3}to{transform:translateY(0);opacity:1}}
 @media(max-width:1050px){.quick-controls-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}
