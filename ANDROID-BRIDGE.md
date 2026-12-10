@@ -52,6 +52,21 @@ Run it after any change to how the page talks to the app.
   backend exists (Phase 2).
 - **Camera** (quick controls › Camera, `getUserMedia`): grant `VIDEO_CAPTURE` in `WebChromeClient.onPermissionRequest`,
   with Android's `CAMERA` permission.
+- **Photos from this tablet** (QR Studio's Add photos › Device camera and Device gallery; an event's photo; Update Pack 5,
+  R1, and Update Pack 6, J): the page uses a file input, so implement `WebChromeClient.onShowFileChooser`.
+  - Device camera: the input asks for `image/*` with `capture` → open the camera (`MediaStore.ACTION_IMAGE_CAPTURE`,
+    to a file in the app's own cache through a `FileProvider`) and return that one photo.
+  - Device gallery: `image/jpeg, image/png, image/webp, image/heic, image/heif`, several at once → the system photo
+    picker (`ACTION_PICK_IMAGES`, or `ACTION_GET_CONTENT` with `EXTRA_ALLOW_MULTIPLE` and only images) and return the
+    `content://` addresses. Never a file manager, never other file types.
+  - Cancelled: call the callback with `null`, every time, or the input won't open again.
+  - The page makes each photo at most 2048 px as a JPEG and sends it to the photo server, which checks and rebuilds it
+    (SYNC.md, Photos). Nothing else on the tablet reads or keeps it; delete the camera's cache file afterwards.
+- **No other way in for files** (Pack 5's photo rules, 1. Ways in): photos come in only through the phone's QR and the
+  device camera or gallery. The POS **must not** allow file downloads (no `DownloadListener`: a download is refused),
+  USB file transfer or Bluetooth file sharing: on managed devices set `DISALLOW_USB_FILE_TRANSFER` and
+  `DISALLOW_BLUETOOTH_SHARING`. USB and Bluetooth stay on for devices: printers, card PIN pad, customer display, scanner,
+  cash drawer.
 - **Printing:** `window.print()` does nothing in a WebView. Provide `printer.printBill` (below); without it the page
   falls back to the browser's printing.
 - `addJavascriptInterface` objects take and return only strings, numbers and booleans. Wrap them in a small script that

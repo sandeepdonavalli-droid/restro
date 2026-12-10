@@ -121,6 +121,10 @@
     // (Update Pack 6, owner 16 Nov 2026: where a dish has no photo, "Add photo")
     addphoto: ['s', '<path d="M13.6 4.6H6.4a2.2 2.2 0 0 0-2.2 2.2v11a2.2 2.2 0 0 0 2.2 2.2h11a2.2 2.2 0 0 0 2.2-2.2v-7.2"/><path d="m4.6 16.4 3.9-3.9 3 3 2.1-2.1 5.4 5.2M18.4 2.8v5.6M15.6 5.6h5.6"/>'],
     grid: ['s', '<rect x="4.2" y="4.2" width="6.4" height="6.4" rx="1.8"/><rect x="13.4" y="4.2" width="6.4" height="6.4" rx="1.8"/><rect x="4.2" y="13.4" width="6.4" height="6.4" rx="1.8"/><path d="M13.6 13.4h1.6v2.2M19.8 13.4v6.4h-6.2"/>'],
+    // (Update Pack 5, QS10: Device camera, Device gallery and an empty photo; the photos' check line)
+    camera: ['s', '<path d="M4 8.4a2 2 0 0 1 2-2h2.2l1.5-2.2h4.6l1.5 2.2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.6" r="3.4"/>'],
+    image: ['s', '<rect x="4" y="4.5" width="16" height="15" rx="2.2"/><circle cx="9.2" cy="9.6" r="1.6"/><path d="m4.6 17 4.5-4.5 3.2 3.2 2.3-2.3 5 4.9"/>'],
+    shield: ['s', '<path d="M12 3.4 5.2 6v5.5c0 4.2 2.8 7.5 6.8 8.9 4-1.4 6.8-4.7 6.8-8.9V6Z"/><path d="m9.1 12 2 2 3.8-3.9"/>'],
     check: ['s', '<path d="m5 12.6 4.6 4.6L19.2 7.6"/>'],
     // (the test scan's big tick, as drawn in QS23: a little larger and finer)
     bigtick: ['s', '<path d="M4.6 12.2 9.2 16.9 19.3 6.9"/>'],
@@ -1139,9 +1143,9 @@
   // a tap on a dish changes its price or its printers for this event only (EV6), and event-only dishes are added inside
   // the category (EV5). On the right the event-only dishes, a note on sold-out dishes and what the menu comes to.
   // The draft: menu { picked (dish ids), changes (id → { price, printers }), own ([{ id, cat, name, price, gst, veg,
-  // printers }]), cat (the category on show) }. Prices in rupees, as the menu. Dishes have no photos or printers of their
-  // own yet (the Menu app): each shows "Add photo", and prints where KOTs print now, every kitchen printer;
-  // adding a photo waits for the photo checks (the cloud), so it says "Coming soon".
+  // printers, photo }]), cat (the category on show) }. Prices in rupees, as the menu. A dish shows its photo (its menu
+  // photo, or one for this event only: changes' photo, "Event photo"), else "Add photo"; dishes have no printers of their
+  // own yet (the Menu app): each prints where KOTs print now, every kitchen printer.
   const menuCats = () => (Array.isArray(window.RestroMenu?.categories) ? window.RestroMenu.categories.filter(c => c && typeof c.id === 'string' && Array.isArray(c.items)) : []);
   const gstOf = () => Math.round((Number(window.RestroMenu?.taxRate) || 0) * 1000) / 10;
   const inr = r => `₹${Number(r || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -1166,9 +1170,11 @@
     const m = form.menu, cats = menuCats(), picked = cats.flatMap(c => c.items.filter(i => m.picked.has(i.id)).map(() => c.id));
     const used = new Set([...picked, ...m.own.map(d => d.cat)]), price = [...m.changes.entries()].filter(([id, c]) => m.picked.has(id) && c.price != null).length;
     const printers = [...m.changes.entries()].filter(([id, c]) => m.picked.has(id) && c.printers).length;
-    const changed = [price ? plural(price, 'price') : '', printers ? plural(printers, 'printer') : ''].filter(Boolean);
+    const photos = [...m.changes.entries()].filter(([id, c]) => m.picked.has(id) && c.photo).length;
+    const changed = [price ? plural(price, 'price') : '', photos ? plural(photos, 'photo') : '', printers ? plural(printers, 'printer') : ''].filter(Boolean);
+    const said = changed.length > 1 ? `${changed.slice(0, -1).join(', ')} and ${changed.at(-1)}` : changed[0];
     return { total: picked.length + m.own.length, line: [`${picked.length} from your menu (${cats.filter(c => used.has(c.id)).length} of ${cats.length} categories)`, `${m.own.length} event-only`,
-      changed.length ? `${changed.join(' and ')} changed` : ''].filter(Boolean).join(' · ') };
+      changed.length ? `${said} changed` : ''].filter(Boolean).join(' · ') };
   }
   const stepLi = (n, label, state) => el('li', { class: `qrs-step${state === 'on' ? ' on' : state === 'done' ? ' done' : ''}`, 'aria-current': state === 'on' ? 'step' : null }, el('span', {}, state === 'done' ? icon('check') : String(n)), el('b', {}, label));
   const stepJoint = () => el('li', { class: 'qrs-step-line', 'aria-hidden': 'true' });
@@ -1254,7 +1260,7 @@
   function createEvent() {
     const f = form; if (!f || formProblem()) return;
     const m = f.menu, items = menuCats().flatMap(c => c.items.filter(i => m.picked.has(i.id)).map(i => { const ch = m.changes.get(i.id) || {};
-      return { id: i.id, ...(ch.price != null ? { price: ch.price } : {}), ...(ch.printers ? { printers: [...ch.printers] } : {}) }; }));
+      return { id: i.id, ...(ch.price != null ? { price: ch.price } : {}), ...(ch.printers ? { printers: [...ch.printers] } : {}), ...(ch.photo ? { photo: ch.photo } : {}) }; }));
     if (!items.length && !m.own.length) return;
     const at = Date.now(), base = formEvent();
     const e = { id: `ev_${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: base.name, start: base.start, end: base.end, daily: base.daily, qrs: f.qrs,
@@ -1289,13 +1295,13 @@
         const sub = out ? 'Sold out in Availability · still on this event while ticked' : `Menu price ${inr(i.price)} · ${gst}${ch.price != null ? ` · event price ${inr(ch.price)}` : ''}`;
         return el('div', { class: `qrs-drow${on ? '' : ' off'}`, role: 'button', tabindex: '0', 'aria-label': `${i.name} for this event`, onclick: () => openPop('dish', { id: i.id }),
           onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openPop('dish', { id: i.id }); } } },
-          tick(on, i.name, () => { on ? m.picked.delete(i.id) : m.picked.add(i.id); render(); }), dishThumb(),
+          tick(on, i.name, () => { on ? m.picked.delete(i.id) : m.picked.add(i.id); render(); }), evThumb(i.id, false),
           el('span', { class: 'qrs-dtext' }, el('span', { class: 'qrs-dname' }, vegMark(i.veg !== false), el('b', {}, i.name), out ? el('em', { class: 'qrs-dtag out' }, 'Sold out today') : null), el('span', { class: 'qrs-dsub' }, sub)),
           el('span', { class: `qrs-dchip${pr ? ' on' : ''}` }, icon('print'), pr || usualPrinters()), el('span', { class: `qrs-dprice${ch.price != null ? ' on' : ''}` }, inr(price)));
       };
       const ownRow = d => el('div', { class: 'qrs-drow', role: 'button', tabindex: '0', 'aria-label': `${d.name}, event-only`, onclick: () => openPop('own', { cat: d.cat, id: d.id }),
         onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openPop('own', { cat: d.cat, id: d.id }); } } },
-        tick(true, d.name, () => openPop('own', { cat: d.cat, id: d.id })), dishThumb(),
+        tick(true, d.name, () => openPop('own', { cat: d.cat, id: d.id })), evThumb(d.id, true),
         el('span', { class: 'qrs-dtext' }, el('span', { class: 'qrs-dname' }, vegMark(d.veg), el('b', {}, d.name), el('em', { class: 'qrs-dtag own' }, 'Event-only')), el('span', { class: 'qrs-dsub' }, `GST ${d.gst}% · added for this event`)),
         el('span', { class: 'qrs-dchip' }, icon('print'), printerWords(d.printers) || usualPrinters()), el('span', { class: 'qrs-dprice' }, inr(d.price)));
       panel = el('section', { class: 'qrs-mpanel', 'aria-label': cat.name },
@@ -1308,7 +1314,7 @@
     const right = el('div', { class: 'qrs-mside' },
       el('section', { class: 'qrs-mcard' }, el('h3', {}, `Event-only dishes · ${own.length}`), el('p', {}, 'Added inside a category. They end with the event and never show in Availability or Inventory.'),
         own.length ? el('div', { class: 'qrs-eolist' }, own.map(d => { const c = cats.find(x => x.id === d.cat);
-          return el('button', { type: 'button', class: 'qrs-eo', onclick: () => { m.cat = d.cat; openPop('own', { cat: d.cat, id: d.id }); } }, dishThumb('sm'),
+          return el('button', { type: 'button', class: 'qrs-eo', onclick: () => { m.cat = d.cat; openPop('own', { cat: d.cat, id: d.id }); } }, evThumb(d.id, true, 'sm'),
             el('span', { class: 'qrs-eo-t' }, el('b', {}, d.name), el('span', {}, [c?.name, d.veg ? 'Veg' : 'Non-veg', `GST ${d.gst}%`, printerWords(d.printers) || usualPrinters()].filter(Boolean).join(' · '))), el('b', { class: 'qrs-eo-p' }, inr(d.price))); })) : null),
       el('section', { class: 'qrs-mcard' }, el('h3', {}, 'Sold out today'), el('p', {}, 'Sold-out dishes can still be ticked, for example stock kept aside for the event. They stay sold out for regular orders.')),
       el('section', { class: 'qrs-msum', role: 'status' }, el('b', {}, `${plural(sum.total, 'dish', 'dishes')} on this menu`), el('span', {}, sum.line)));
@@ -1327,7 +1333,7 @@
   function ownPopBody() {
     const m = form.menu, cat = menuCats().find(c => c.id === pop.cat), d = pop.id ? m.own.find(x => x.id === pop.id) : null;
     if (!cat || (pop.id && !d)) { pop = null; return null; }
-    if (!pop.draft) pop.draft = d ? { name: d.name, price: String(d.price), gst: String(d.gst), veg: d.veg, printers: new Set(d.printers) } : { name: '', price: '', gst: String(gstOf()), veg: true, printers: new Set(kitchen.length === 1 ? [kitchen[0].id] : []) };
+    if (!pop.draft) pop.draft = d ? { name: d.name, price: String(d.price), gst: String(d.gst), veg: d.veg, printers: new Set(d.printers), photo: d.photo || null } : { name: '', price: '', gst: String(gstOf()), veg: true, printers: new Set(kitchen.length === 1 ? [kitchen[0].id] : []), photo: null };
     const x = pop.draft, ready = () => Boolean(x.name.trim() && Number(x.price) > 0 && gstOk(x.gst) && (x.printers.size > 0 || !kitchen.length)), okAll = ready();
     const paint = () => { const b = root?.querySelector('.qrs-pop .qrs-pbar .qrs-btn.teal'); if (b) b.disabled = !ready(); };
     return [popHead(d ? `${d.name} · event-only` : `Add event-only dish to ${cat.name}`, `Only for ${form.name.trim()} · ends with the event`),
@@ -1340,7 +1346,8 @@
       label2('Veg or non-veg'), el('div', { class: 'qrs-seg veg', role: 'radiogroup' }, [[true, 'Veg'], [false, 'Non-veg']].map(([v, t]) =>
         el('button', { type: 'button', role: 'radio', class: `qrs-seg-o${x.veg === v ? ' on' : ''}`, 'aria-checked': String(x.veg === v), onclick: () => { x.veg = v; render(); } }, vegMark(v), el('span', { class: 'qrs-segt' }, t)))),
       kotPick(x.printers, null),
-      el('p', { class: 'qrs-plab2' }, el('b', {}, 'Photos'), ' (optional · also saved to the Gallery)'), photoBtns(),
+      el('p', { class: 'qrs-plab2' }, el('b', {}, 'Photos'), ' (optional · also saved to the Gallery)'),
+      x.photo ? el('div', { class: 'qph-ownph' }, el('span', { class: 'qph-ownimg', style: bgOf(x.photo.sq || x.photo.url), role: 'img', 'aria-label': 'Photo' }), btn('', 'Remove photo', () => { x.photo = null; render(); })) : null, photoBtns(),
       el('div', { class: 'qrs-pbar' }, d ? btn('del', 'Take it off', () => { m.own = m.own.filter(o => o !== d); pop = null; render(); }, 'trash') : btn('', 'Cancel', closePop),
         (() => { const b = btn('teal', d ? 'Save dish' : 'Add dish', () => saveOwn(cat, d)); b.disabled = !okAll; return b; })())];
   }
@@ -1352,11 +1359,18 @@
         onclick: () => { set.has(k.id) ? set.delete(k.id) : set.add(k.id); render(); } }, set.has(k.id) ? icon('kotick') : null, k.name)))
         : el('p', { class: 'qrs-pnote' }, 'No kitchen printers yet. Settings › Printers lists them once the RESTRO Android app finds them.')];
   }
-  // (adding a photo waits for the photo checks in the cloud: Pack 5's photo security spec)
-  const photoBtns = () => el('div', { class: 'qrs-photos' }, [['grid', 'Scan to add'], ['plus', 'Device camera'], ['plus', 'Device gallery']].map(([ic, t]) => btn('', t, () => toast('Coming soon', null, null), ic)));
+  // (Update Pack 6, J: Scan to add, Device camera, Device gallery; each photo is checked on the photo server and kept in
+  // the Gallery too; only the owner or a manager sees them, R2)
+  function photoBtns() {
+    if (!canAddPhotos()) return null;
+    const here = pop, target = { kind: 'event', id: here?.id || null, own: here?.kind === 'own' };
+    return el('div', { class: 'qrs-photos' }, btn('', 'Scan to add', () => { openPhotos(target, here); openAdd(pop); }, 'grid'),
+      btn('', 'Device camera', () => pickDevice(true), 'plus'), btn('', 'Device gallery', () => pickDevice(false), 'plus'));
+  }
   function saveOwn(cat, d) {
     const x = pop.draft, price = Math.round(Number(x.price) * 100) / 100; if (!x.name.trim() || !(price > 0) || !gstOk(x.gst) || (kitchen.length && !x.printers.size)) return;
-    const dish = { id: d?.id || `own_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, cat: cat.id, name: x.name.trim().replace(/\s+/g, ' '), price, gst: Math.round(Number(x.gst) * 100) / 100, veg: x.veg, printers: [...x.printers] };
+    const dish = { id: d?.id || `own_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, cat: cat.id, name: x.name.trim().replace(/\s+/g, ' '), price, gst: Math.round(Number(x.gst) * 100) / 100, veg: x.veg, printers: [...x.printers], ...(x.photo ? { photo: x.photo } : {}) };
+    if (d && !x.photo) delete d.photo;
     if (d) Object.assign(d, dish); else form.menu.own.push(dish);
     pop = null; render();
   }
@@ -1364,13 +1378,19 @@
     const m = form.menu, cat = menuCats().find(c => c.items.some(i => i.id === pop.id)), item = cat?.items.find(i => i.id === pop.id);
     if (!item) { pop = null; return null; }
     const ch = m.changes.get(item.id) || {};
-    if (!pop.draft) pop.draft = { price: String(ch.price ?? item.price), printers: new Set(ch.printers || kitchen.map(k => k.id)) };
+    if (!pop.draft) pop.draft = { price: String(ch.price ?? item.price), printers: new Set(ch.printers || kitchen.map(k => k.id)), photo: ch.photo || null };
     const x = pop.draft, changedPrice = Number(x.price) !== item.price;
     const ready = () => Number(x.price) > 0 && (x.printers.size > 0 || !kitchen.length);
     const paint = () => { const b = root?.querySelector('.qrs-pop .qrs-pbar .qrs-btn.teal'); if (b) b.disabled = !ready(); root?.querySelector('.qrs-money')?.classList.toggle('changed', Number(x.price) !== item.price); };
     return [popHead(`${item.name} · for this event`, `Changes apply to ${form.name.trim()} only. Your regular menu stays the same.`),
-      el('div', { class: 'qrs-dphoto' }, el('button', { type: 'button', class: 'qrs-dphoto-i', onclick: () => toast('Coming soon', null, null) }, dishThumb('lg')),
-        el('div', {}, el('p', { class: 'qrs-plab2' }, el('b', {}, 'Add photo for this event')), photoBtns())),
+      (() => {
+        const menu = dishRef(item.id), shown = x.photo || menu, url = phUrl(shown?.url || shown?.sq);
+        const img = url ? el('span', { class: 'qph-evimg', style: bgOf(url), role: 'img', 'aria-label': x.photo ? 'Event photo' : 'Menu photo' }, x.photo ? el('em', { class: 'qph-evtag big' }, 'Event photo') : null)
+          : el('span', { class: 'qrs-dphoto-i' }, dishThumb('lg'));
+        return el('div', { class: 'qrs-dphoto' }, el('div', { class: 'qph-evcol' }, img,
+            x.photo ? el('p', { class: 'qph-kept' }, menu ? 'Regular menu photo is kept. ' : 'No photo on the regular menu. ', el('button', { type: 'button', class: 'qph-usemenu', onclick: () => { x.photo = null; render(); } }, menu ? 'Use menu photo' : 'Take it off')) : null),
+          canAddPhotos() ? el('div', {}, el('p', { class: 'qrs-plab2' }, el('b', {}, url ? 'Replace photo for this event' : 'Add photo for this event')), photoBtns()) : null);
+      })(),
       el('div', { class: 'qrs-prow' }, el('div', {}, label2('Event price'), el('label', { class: `qrs-money${changedPrice ? ' changed' : ''}` }, el('span', {}, '₹'), el('input', { type: 'text', inputmode: 'decimal', value: x.price, maxlength: '7', 'aria-label': 'Event price', autocomplete: 'off',
           oninput: ev => { ev.target.value = ev.target.value.replace(/[^\d.]/g, ''); x.price = ev.target.value; paint(); } })), el('p', { class: 'qrs-pnote' }, `Menu price ${inr(item.price)}`)),
         el('div', {}, label2('GST'), el('div', { class: 'qrs-ro' }, `${gstOf()}% · from your menu`))),
@@ -1378,7 +1398,7 @@
       el('div', { class: 'qrs-pbar' }, btn('', 'Cancel', closePop), (() => { const b = btn('teal', 'Save for this event', () => {
         const price = Math.round(Number(x.price) * 100) / 100; if (!ready()) return;
         const all = x.printers.size === kitchen.length && kitchen.every(k => x.printers.has(k.id));
-        const next = { ...(price !== item.price ? { price } : {}), ...(x.printers.size && !all ? { printers: [...x.printers] } : {}) };
+        const next = { ...(price !== item.price ? { price } : {}), ...(x.printers.size && !all ? { printers: [...x.printers] } : {}), ...(x.photo ? { photo: x.photo } : {}) };
         if (Object.keys(next).length) m.changes.set(item.id, next); else m.changes.delete(item.id);
         m.picked.add(item.id); pop = null; render();
       }); b.disabled = !ready(); return b; })())];
@@ -1563,8 +1583,7 @@
 
   // ---------- Menu design (Update Pack 7, B4: QS7 all 7 templates, QS8 one full size) ----------
   // The 7 templates are customer-menu.js's, which draws the customers' menu: each phone here is that page, scaled to its
-  // screen. The logo photo and dish photos come from the Gallery, with the cloud (the photo checks: Pack 5's photo
-  // security spec), so Change and Manage say "Coming soon" until then, and the phones show the photos there are.
+  // screen. The logo photo (Change: QS9) and dish photos (Manage: QS12) come from the Gallery, on the photo server.
   let design = { template: null, accent: null, logo: null, at: 0, by: null };
   const TPLS = () => window.RestroCustomerMenu?.templates || [];
   const tplOf = id => TPLS().find(t => t.id === id) || null;
@@ -1574,7 +1593,7 @@
     let v = null; try { v = JSON.parse(localStorage.getItem(DESIGN_KEY) || 'null'); } catch {}
     v = v && typeof v === 'object' ? v : {};
     design = { template: tplOf(v.template) ? v.template : null, accent: /^#[0-9a-f]{6}$/i.test(v.accent || '') ? v.accent.toUpperCase() : null,
-      logo: v.logo && photoUrl(v.logo.url) ? { id: String(v.logo.id || ''), url: v.logo.url } : null, at: Number(v.at) || 0, by: typeof v.by === 'string' ? v.by : null };
+      logo: v.logo && phUrl(v.logo.url) ? { id: String(v.logo.id || ''), url: v.logo.url } : null, at: Number(v.at) || 0, by: typeof v.by === 'string' ? v.by : null };
   }
   function storeDesign(change) {
     Object.assign(design, change, { at: Date.now(), by: who() });
@@ -1593,7 +1612,7 @@
   function previewMenu() {
     let out = {}; try { out = JSON.parse(localStorage.getItem('restro.menu.availability.v1') || 'null')?.soldOut || {}; } catch {}
     return (window.RestroMenu?.categories || []).map(c => ({ id: c.id, name: c.name, items: (c.items || []).map(d => ({ id: d.id, name: d.name, desc: typeof d.desc === 'string' ? d.desc : '',
-      price: d.price, veg: d.veg, photo: photoUrl(d.photo), out: out?.[d.id] === true })) })).filter(c => c.items.length);
+      price: d.price, veg: d.veg, photo: phUrl(d.photo), out: out?.[d.id] === true })) })).filter(c => c.items.length);
   }
   // A template in a phone, as a customer at a table (the first table's name on the pill), at the Takeaway QR or the Menu
   // QR sees it; one dish in the cart, as drawn
@@ -1607,6 +1626,7 @@
   const sendPreview = () => btn('', 'Send me a preview', () => toast('Coming soon', null, null), 'send');
   const useTemplate = id => storeDesign({ template: id });
   function designPage() {
+    if (view.dishPhotos) return dishPhotosPage();
     if (view.tpl && tplOf(view.tpl)) return tplPage();
     const cats = previewMenu(), all = cats.flatMap(c => c.items), missing = all.filter(d => !d.photo).length;
     const card = t => {
@@ -1625,7 +1645,7 @@
   function tplPage() {
     const T = TPLS(), i = T.findIndex(t => t.id === view.tpl), t = T[i], cats = previewMenu(), all = cats.flatMap(c => c.items), have = all.filter(d => d.photo);
     const prev = T[(i + T.length - 1) % T.length], next = T[(i + 1) % T.length], step = d => { view.tpl = (d < 0 ? prev : next).id; render(); };
-    const soon = () => toast('Coming soon', null, null), on = design.template === t.id;
+    const on = design.template === t.id;
     const back = el('button', { type: 'button', class: 'qrs-btn qrs-md-back', onclick: () => { view.tpl = null; render(); } }, icon('chevron', 'qrs-md-back-i'), el('span', {}, 'All templates'));
     const head = el('header', { class: 'qrs-head' }, el('div', { class: 'qrs-h' }, back, el('h1', {}, t.name)),
       el('div', { class: 'qrs-tools' }, sendPreview(), on ? el('span', { class: 'qrs-btn qrs-md-inuse' }, icon('check', 'qrs-btn-i'), el('span', {}, 'In use')) : btn('blue', 'Use this template', () => useTemplate(t.id), 'check')));
@@ -1641,12 +1661,225 @@
       onclick: () => { if (design.accent !== value) storeDesign({ accent: value }); } });
     const side = el('div', { class: 'qrs-md-side' },
       el('section', { class: 'qrs-info qrs-md-mine' }, el('h3', {}, 'Make it yours'), el('p', {}, 'These go into every template, so switching keeps your look.'),
-        el('div', { class: 'qrs-md-row' }, logo, el('div', {}, el('b', {}, 'Logo photo'), el('span', {}, 'Shown across the top, behind your name')), btn('qrs-md-sbtn', 'Change', soon)),
-        el('div', { class: 'qrs-md-row' }, dishes, el('div', {}, el('b', {}, 'Dish photos'), el('span', {}, t.photos ? `${have.length} of ${all.length} dishes have a photo` : 'Not shown in this template')), btn('qrs-md-sbtn', 'Manage', soon))),
+        el('div', { class: 'qrs-md-row' }, logo, el('div', {}, el('b', {}, 'Logo photo'), el('span', {}, 'Shown across the top, behind your name')), btn('qrs-md-sbtn', 'Change', () => openPhotos({ kind: 'logo' }))),
+        el('div', { class: 'qrs-md-row' }, dishes, el('div', {}, el('b', {}, 'Dish photos'), el('span', {}, t.photos ? `${have.length} of ${all.length} dishes have a photo` : 'Not shown in this template')), btn('qrs-md-sbtn', 'Manage', () => { view.dishPhotos = true; view.noPhoto = false; render(); }))),
       el('section', { class: 'qrs-info qrs-md-acc' }, el('h3', {}, 'Accent colour'), el('p', {}, 'Buttons, tabs and the cart bar. First one is the template’s own.'),
         el('div', { class: 'qrs-md-sw', role: 'radiogroup', 'aria-label': 'Accent colour' }, swatch(null, t.accent, `${t.name}’s own`), ACCENTS.map(([hex, name]) => swatch(hex, hex, name)))),
       info('Same in every template', ['Your dishes and prices, live from the POS', 'Sold-out dishes greyed as “Sold out” (Availability app)', 'Search, cart, Help bell and order status in the same place; the payment page is the same for all', 'No reprint: QRs keep working when you switch']));
     return [head, el('div', { class: 'qrs-md-body' }, stage, side)];
+  }
+
+  // ---------- Photos (Update Pack 5, G and its photo security rules; Update Pack 6, F5 and J; Update Pack 7, B4) ----------
+  // The Gallery is on the photo server (photos.js, server/photos), never on the tablet:
+  // - QS9 Choose logo photo (Make it yours › Logo photo › Change) and QS13 Choose photo for a dish (Dish photos, and an
+  //   event's dish: EV6, EV5), with + Add photos; QS11 the same while photos arrive: each one checking, waiting, added
+  //   ("Added just now") or not used, and Done;
+  // - QS10 Add photos to your Gallery: the phone's QR (works once, 10 minutes, closed with the sheet: R3), Device camera,
+  //   Device gallery;
+  // - QS12 Dish photos: every dish of the menu with its photo, Change / + Add photo, No photo (n), + Add photos to Gallery.
+  // Only the owner or a manager signed in with their PIN sees Add photos (R2); everyone sees and picks the Gallery's
+  // photos. Picked photos are the server's rebuilt ones, by their addresses (R8.3).
+  const PH = () => window.RestroPhotos;
+  const canAddPhotos = () => Boolean(PH()?.canAdd());
+  const ADDED_NOW = 15 * MIN, RECENT = 7 * DAY;
+  const phUrl = u => PH()?.photoUrl?.(u) || photoUrl(u);
+  const bgOf = u => (phUrl(u) ? `background-image:url("${phUrl(u)}")` : null);
+  // R10: a photo that wasn't used shows one of four plain reasons (the server's words, written as in the designs); the
+  // tablet's own "couldn't be reached" stays as it is; anything else is the plainest one
+  const PHOTO_REASONS = { 'Not a photo file': 'Not a photo file', 'Too large': 'Too large', "Photo couldn't be read": 'Photo couldn’t be read', "This photo can't be used": 'This photo can’t be used' };
+  const reasonText = r => { const k = String(r || '').replace(/’/g, "'"); return PHOTO_REASONS[k] || (k.startsWith('The photo server') ? String(r) : 'This photo can’t be used'); };
+  // the batch on its way, as the server checks it: { via: 'phone' | 'device', id, files, counts, state, sent, total, hidden, stop }
+  let up = null;
+  const upFiles = () => (up ? up.files : []);
+  function startWatch(via, b, total = 0) {
+    up?.stop?.();
+    up = { via, id: b.id, files: [], counts: { total: 0, checked: 0, added: 0, failed: 0 }, state: 'open', opened: false, sent: 0, total, hidden: false, stop: null };
+    const mine = up;
+    mine.stop = PH().watch(b.id, batch => {
+      if (up !== mine) return;
+      Object.assign(mine, { files: batch.files, counts: batch.counts, state: batch.state, opened: batch.opened });
+      // (watched until its link has ended and every photo has been checked; this tablet's own: until all were sent)
+      if (batch.state !== 'open' && batch.counts.checked === batch.counts.total && (via === 'phone' || mine.sent >= mine.total)) mine.stop?.();
+      if (via === 'device' && mine.sent >= mine.total && batch.counts.checked === batch.counts.total && mine.total) { mine.stop?.(); PH().close(b.id); }
+      onUpload();
+    });
+  }
+  // (the sheet turns into the picker once the phone has opened the QR's link, or photos come)
+  function onUpload() {
+    if (!dialog.open) return;
+    if (pop?.kind === 'addphotos' && up && pop.phone?.id === up.id && (up.opened || up.files.length)) { pop.handed = true; pop = pop.back || { kind: 'photos', target: { kind: 'gallery' }, tab: 'all', picked: null }; }
+    if (pop?.kind === 'photos' || pop?.kind === 'addphotos' || view.dishPhotos) render();
+  }
+  // a dish of the menu, its category, and its photo (the menu's; in an event, the event's own first)
+  function menuDish(id) { for (const c of menuCats()) { const d = c.items.find(i => i.id === id); if (d) return { d, c }; } return null; }
+  const dishRef = id => (PH()?.dishPhoto(id) || null);
+  // Open the Gallery's photos to pick one: target { kind: 'logo' } · { kind: 'dish', id } · { kind: 'event', id, own } · { kind: 'gallery' }
+  function openPhotos(target, back = null) {
+    const cur = target.kind === 'logo' ? design.logo?.id : target.kind === 'dish' ? dishRef(target.id)?.id : target.kind === 'event' ? back?.draft?.photo?.id || (target.own ? null : dishRef(target.id)?.id) : null;
+    pop = { kind: 'photos', target, tab: 'all', picked: cur || null, back, scroll: 0 };
+    loadGallery(); render();
+  }
+  function loadGallery(force = false) {
+    if (!PH()?.ready()) return;
+    PH().gallery(force).then(() => { if (dialog.open && (pop?.kind === 'photos' || view.dishPhotos)) render(); })
+      .catch(e => { if (pop?.kind === 'photos') { pop.err = e.message; render(); } });
+  }
+  // QS10: the sheet; a phone link starts as it opens (R3: works once, 10 minutes)
+  function openAdd(back = null) {
+    if (!canAddPhotos()) return;
+    if (!PH()?.ready()) { toast('Set up the photo server first: Settings › Devices › Photos', null, null); return; }
+    pop = { kind: 'addphotos', back, phone: null, err: null };
+    render();
+    const mine = pop;
+    PH().start('phone').then(b => {
+      if (pop !== mine) { PH().close(b.id); return; }
+      mine.phone = b; startWatch('phone', b); render();
+    }).catch(e => { if (pop === mine) { mine.err = e.message; render(); } });
+  }
+  // (the sheet closed before the phone opened its link: the link ends now, R3.2)
+  function sheetClosed(p) { if (p?.kind === 'addphotos' && p.phone && !p.handed) { PH().close(p.phone.id); if (up?.id === p.phone.id) { up.stop?.(); up = null; } } }
+  // Device camera / Device gallery: this tablet's own photos (the RESTRO Android app's camera and photo picker)
+  function pickDevice(camera) {
+    if (!canAddPhotos()) return;
+    if (!PH()?.ready()) { toast('Set up the photo server first: Settings › Devices › Photos', null, null); return; }
+    const input = el('input', camera ? { type: 'file', accept: 'image/*', capture: 'environment' } : { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/heic,image/heif', multiple: true });
+    input.addEventListener('change', async () => {
+      const files = [...(input.files || [])].slice(0, 50); if (!files.length) return;
+      const from = pop; let back = from?.kind === 'addphotos' ? from.back : from;
+      if (from?.kind === 'addphotos') { sheetClosed(from); from.handed = true; }
+      if (back?.kind !== 'photos') back = back?.kind === 'dish' || back?.kind === 'own' ? { kind: 'photos', target: { kind: 'event', id: back.id || null, own: back.kind === 'own' }, tab: 'all', picked: null, back } : { kind: 'photos', target: { kind: 'gallery' }, tab: 'all', picked: null };
+      try {
+        const b = await PH().start('device');
+        startWatch('device', b, files.length);
+        pop = back; render();
+        const mine = up;
+        await PH().send(b.id, files, () => { if (up === mine) { mine.sent++; onUpload(); } });
+      } catch (e) { toast(e.message, null, null); }
+    });
+    input.click();
+  }
+  const ago = t => Date.now() - (Number(t) || 0);
+  // QS9 / QS11 / QS13: the picker
+  function photosBody() {
+    const t = pop.target, all = PH()?.cached() || [], signed = Boolean(PH()?.ready()), adder = canAddPhotos();
+    const logoId = design.logo?.id, used = new Set(Object.values(PH()?.dishPhotos() || {}).map(p => p.id));
+    const dish = t.kind === 'dish' ? menuDish(t.id) : null;
+    const evDish = t.kind === 'event' ? (t.own ? form?.menu.own.find(d => d.id === t.id) || pop.back?.draft || null : menuDish(t.id)?.d) : null;
+    const name = dish?.d.name || evDish?.name || pop.back?.draft?.name?.trim() || '';
+    const title = t.kind === 'logo' ? 'Choose logo photo' : t.kind === 'gallery' ? 'Your Gallery' : name ? `Choose photo for ${name}` : 'Choose a photo';
+    const sub = `From your Gallery · ${plural(all.length, 'photo')}${adder ? ' · add more from your phone or this device' : ''}`;
+    const going = up && !up.hidden;
+    const head = el('div', { class: 'qph-head' }, el('div', { class: 'qph-ht' }, el('h3', {}, title), el('p', {}, sub)),
+      adder ? btn('tint qph-add', 'Add photos', () => openAdd(pop), 'plus') : null,
+      el('button', { type: 'button', class: 'qph-x', 'aria-label': 'Close', onclick: closePop }, icon('close')));
+    let strip = null;
+    if (going) {
+      const c = up.counts, total = up.via === 'device' ? Math.max(up.total, c.total) : c.total;
+      strip = el('div', { class: 'qph-strip', role: 'status' }, el('b', {}, `Uploading from ${up.via === 'phone' ? 'your phone' : 'this device'} · ${c.checked} of ${total} checked`),
+        el('span', { class: 'qph-bar', 'aria-hidden': 'true' }, el('i', { style: `width:${total ? +(c.added / total * 100).toFixed(2) : 0}%` })),
+        c.failed ? el('span', { class: 'qph-bad' }, `${c.failed} couldn’t be used`) : el('span', {}));
+    }
+    const TABS = [['all', 'All'], ['recent', 'Recent'], ['dishes', 'Dishes'], ['logo', 'Logo']];
+    const tabs = el('div', { class: 'qph-tabs', role: 'tablist' }, TABS.map(([k, label]) => el('button', { type: 'button', role: 'tab', class: `qph-tab${pop.tab === k ? ' on' : ''}`, 'aria-selected': String(pop.tab === k), onclick: () => { pop.tab = k; pop.scroll = 0; render(); } }, label)));
+    const show = all.filter(p => pop.tab === 'recent' ? ago(p.addedAt) < RECENT : pop.tab === 'dishes' ? used.has(p.id) : pop.tab === 'logo' ? p.id === logoId : true);
+    // (QS11: the batch's photos first, as they come: added, checking, waiting, or not used)
+    const mineAdded = new Set(upFiles().filter(f => f.state === 'added').map(f => f.photo));
+    const pending = pop.tab === 'all' && going ? upFiles().filter(f => f.state !== 'added') : [];
+    const tile = p => {
+      const on = pop.picked === p.id, fresh = ago(p.addedAt) < ADDED_NOW || mineAdded.has(p.id);
+      return el('button', { type: 'button', class: `qph-tile${on ? ' on' : ''}`, style: bgOf(p.urls.sq400?.webp || p.urls['400']?.webp), 'aria-pressed': String(on), 'aria-label': `Photo added ${new Date(p.addedAt).toLocaleDateString('en-IN')}`,
+        onclick: () => { if (going || t.kind === 'gallery') return; pop.picked = on ? null : p.id; render(); } },
+        on ? el('span', { class: 'qph-tick' }, icon('check')) : null,
+        p.id === logoId ? el('span', { class: 'qph-tag dark' }, 'Logo') : fresh ? el('span', { class: 'qph-tag' }, 'Added just now') : null);
+    };
+    const waitTile = f => el('div', { class: `qph-tile ${f.state}`, role: 'img', 'aria-label': f.state === 'failed' ? reasonText(f.reason) : f.state === 'checking' ? 'Checking' : 'Waiting' },
+      f.state === 'failed' ? [el('span', { class: 'qph-bang', 'aria-hidden': 'true' }, '!'), el('b', {}, reasonText(f.reason))]
+        : f.state === 'checking' ? [el('i', { class: 'qph-spin', 'aria-hidden': 'true' }), el('b', {}, 'Checking…')] : el('b', {}, 'Waiting…'));
+    const fresh = all.filter(p => mineAdded.has(p.id)), rest = show.filter(p => !mineAdded.has(p.id));
+    const tiles = pop.tab === 'all' && going ? [...fresh.map(tile), ...pending.map(waitTile), ...rest.map(tile)] : show.map(tile);
+    const empty = !signed ? 'Your Gallery is on the photo server. Sign in to it once in Settings › Devices › Photos.'
+      : pop.err ? pop.err : !tiles.length ? (pop.tab === 'all' ? (adder ? 'No photos yet. Add photos from your phone or this device.' : 'No photos yet.') : 'None here yet.') : null;
+    const grid = el('div', { class: 'qph-scroll', onscroll: e => { if (pop) pop.scroll = e.target.scrollTop; } }, empty ? el('p', { class: 'qph-empty' }, empty) : el('div', { class: 'qph-grid' }, tiles));
+    let foot;
+    const picked = all.find(p => p.id === pop.picked) || null;
+    if (going || t.kind === 'gallery') {
+      foot = el('div', { class: 'qph-foot up' }, el('div', { class: 'qph-ft' }, el('b', {}, 'Photos appear here one by one as each passes the check.'), el('span', {}, 'Keep using the POS; you don’t need to wait.')),
+        btn('qph-done', 'Done', () => { if (up) up.hidden = true; if (t.kind === 'gallery') closePop(); else render(); }));
+    } else if (t.kind === 'logo') {
+      const restaurant = window.RestroRestaurantName?.value || '';
+      const banner = picked ? (picked.urls.banner?.webp || picked.urls['800']?.webp) : design.logo?.url;
+      foot = el('div', { class: 'qph-foot' }, el('div', { class: 'qph-lprev', style: bgOf(banner) }, el('b', {}, restaurant), el('span', {}, `${tableLabel(floor().tables[0]?.name ?? '7')}`)),
+        el('div', { class: 'qph-ft' }, el('b', {}, 'Logo photo preview'), el('span', {}, 'A real photo of your logo or name board. It fills the top of your menu, behind your name; a round or square logo sits in the middle.')),
+        btn('qph-cancel', 'Cancel', closePop), (() => { const b = btn('blue qph-use', 'Use as logo photo', () => usePhoto(picked)); b.disabled = !picked; return b; })());
+    } else {
+      const d = dish?.d || evDish || {}, cat = dish?.c || menuCats().find(c => c.id === (evDish?.cat || menuDish(t.id)?.c.id));
+      const price = t.kind === 'event' && pop.back?.draft?.price ? Number(pop.back.draft.price) : d.price;
+      const thumb = picked ? (picked.urls.sq400?.webp || picked.urls['400']?.webp) : null;
+      foot = el('div', { class: 'qph-foot' }, el('div', { class: 'qph-dprev' }, el('span', { class: 'qph-dthumb', style: bgOf(thumb) }),
+          el('span', { class: 'qph-dt' }, el('span', { class: 'qph-dn' }, vegMark(d.veg !== false), el('b', {}, name)), el('span', {}, `${inr(price)}${cat ? ` · ${cat.name}` : ''}`))),
+        el('div', { class: 'qph-ft' }, el('b', {}, t.kind === 'event' ? 'How it shows on the event menu' : 'How it shows on the menu'), el('span', {}, t.kind === 'event' ? 'This dish’s photo for this event only.' : 'This dish’s photo, everywhere it appears.')),
+        btn('qph-cancel', 'Cancel', closePop), (() => { const b = btn('blue qph-use', t.kind === 'event' ? 'Use for this event' : `Use for ${name}`, () => usePhoto(picked)); b.disabled = !picked; return b; })());
+    }
+    return [head, strip, tabs, grid, foot];
+  }
+  function usePhoto(p) {
+    const t = pop?.target; if (!p || !t) return;
+    if ((t.kind === 'logo' && p.id === design.logo?.id) || (t.kind === 'dish' && p.id === dishRef(t.id)?.id)) { pop = pop.back || null; render(); return; }
+    const ref = PH().ref(p);
+    if (t.kind === 'logo') { storeDesign({ logo: { id: p.id, url: ref.banner } }); pop = pop.back || null; render(); toast('Logo photo changed'); return; }
+    if (t.kind === 'dish') { PH().setDishPhoto(t.id, ref); pop = pop.back || null; render(); toast(`Photo set for ${menuDish(t.id)?.d.name || 'the dish'}`); return; }
+    if (t.kind === 'event' && pop.back?.draft) { pop.back.draft.photo = ref; pop = pop.back; render(); }
+  }
+  // QS10
+  function addBody() {
+    const ph = pop.phone, restaurant = window.RestroRestaurantName?.value || '';
+    const left = ph ? Math.max(0, Math.ceil((ph.expiresAt - Date.now()) / 1000)) : 0;
+    const exp = ph ? `Works once · expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · only for ${restaurant}` : '';
+    const qr = ph ? el('div', { class: 'qph-qr' }, qrSvg(ph.link, null, '#111111', 'qph-qrsvg')) : el('div', { class: 'qph-qr wait' }, pop.err ? el('p', {}, pop.err) : el('i', { class: 'qrs-spin' }));
+    const card = (ic, title, sub, fn) => el('button', { type: 'button', class: 'qph-dev', onclick: fn }, el('span', { class: 'qph-devi' }, icon(ic)), el('span', { class: 'qph-devt' }, el('b', {}, title), el('span', {}, sub)));
+    return [el('div', { class: 'qph-head' }, el('div', { class: 'qph-ht' }, el('h3', {}, 'Add photos to your Gallery'), el('p', {}, 'Logo photo and dish photos all come from your Gallery')),
+        el('button', { type: 'button', class: 'qph-x', 'aria-label': 'Close', onclick: closePop }, icon('close'))),
+      el('div', { class: 'qph-ways' },
+        el('section', { class: 'qph-phone' }, qr, el('div', { class: 'qph-pt' }, el('span', { class: 'qph-best' }, 'BEST · MANY AT ONCE'), el('h4', {}, 'From your phone'),
+          el('ol', {}, el('li', {}, 'Scan this code with your phone'), el('li', {}, 'Pick photos from your phone, or take them now'), el('li', {}, 'They appear in your Gallery here')),
+          el('p', { class: 'qph-exp' }, exp))),
+        el('div', { class: 'qph-devs' }, card('camera', 'Device camera', 'Take a photo with this device', () => pickDevice(true)), card('image', 'Device gallery', 'Photos already on this device', () => pickDevice(false)))),
+      el('p', { class: 'qph-own' }, el('b', {}, 'Use photos you took or own.'), ' Photos copied from Google, Zomato or other websites usually belong to someone else. You’re responsible for the photos you upload, so stick to your own.'),
+      el('p', { class: 'qph-safe' }, icon('shield'), 'Every photo is checked before it’s added: real photo files only, scanned, rebuilt clean, and checked for inappropriate content.')];
+  }
+  // (the countdown under the QR, each second, without drawing the sheet again)
+  setInterval(() => {
+    if (!dialog.open || pop?.kind !== 'addphotos' || !pop.phone) return;
+    const node = root?.querySelector('.qph-exp'); if (!node) return;
+    const left = Math.max(0, Math.ceil((pop.phone.expiresAt - Date.now()) / 1000));
+    node.textContent = `Works once · expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · only for ${window.RestroRestaurantName?.value || ''}`;
+    if (!left) { const p = pop; pop = p.back || null; render(); }
+  }, 1000);
+  // QS12: every dish of the menu with its photo
+  function dishPhotosPage() {
+    const cats = menuCats(), all = cats.flatMap(c => c.items), have = all.filter(d => dishRef(d.id)), missing = all.length - have.length, adder = canAddPhotos();
+    const onlyMissing = view.noPhoto && missing > 0;
+    const back = el('button', { type: 'button', class: 'qrs-btn qrs-md-back', onclick: () => { view.dishPhotos = false; view.noPhoto = false; render(); } }, icon('chevron', 'qrs-md-back-i'), el('span', {}, 'Menu design'));
+    const head = el('header', { class: 'qrs-head' }, el('div', { class: 'qrs-h' }, back, el('h1', {}, 'Dish photos')),
+      el('div', { class: 'qrs-tools' }, el('span', { class: 'qph-have' }, el('span', { class: 'qph-bar g', 'aria-hidden': 'true' }, el('i', { style: `width:${all.length ? Math.round(have.length / all.length * 100) : 0}%` })), `${have.length} of ${all.length} have a photo`),
+        el('button', { type: 'button', class: `qph-nophoto${onlyMissing ? ' on' : ''}`, 'aria-pressed': String(onlyMissing), disabled: !missing, onclick: () => { view.noPhoto = !view.noPhoto; render(); } }, `No photo (${missing})`),
+        adder ? btn('tint qph-addg', 'Add photos to Gallery', () => openAdd(null), 'plus') : null));
+    const card = (d, c) => {
+      const r = dishRef(d.id);
+      return el('div', { class: 'qph-dcard', role: 'listitem' },
+        r ? el('span', { class: 'qph-dimg', style: bgOf(r.url), role: 'img', 'aria-label': `${d.name} photo` }) : el('span', { class: 'qph-dimg none', role: 'img', 'aria-label': 'No photo' }, icon('image'), el('small', {}, 'No photo')),
+        el('span', { class: 'qph-dn' }, vegMark(d.veg !== false), el('b', {}, d.name)), el('span', { class: 'qph-dp' }, inr(d.price)),
+        r ? btn('qph-dbtn', 'Change', () => openPhotos({ kind: 'dish', id: d.id })) : btn('tint qph-dbtn add', 'Add photo', () => openPhotos({ kind: 'dish', id: d.id }), 'plus'));
+    };
+    const sections = cats.map(c => { const items = c.items.filter(d => !onlyMissing || !dishRef(d.id)); return items.length ? el('section', { class: 'qph-dsec' }, el('h3', {}, c.name.toUpperCase()), el('div', { class: 'qph-dgrid', role: 'list' }, items.map(d => card(d, c)))) : null; });
+    return [head, el('div', { class: 'qrs-scroll qph-dscroll' }, sections)];
+  }
+  // A dish's thumbnail in New event's menu step: its event photo (tagged), else its menu photo, else Add photo
+  function evThumb(id, own, cls = '') {
+    const m = form?.menu, p = own ? m?.own.find(d => d.id === id)?.photo : m?.changes.get(id)?.photo, menu = own ? null : dishRef(id);
+    const url = phUrl(p?.sq || p?.url) || phUrl(menu?.sq || menu?.url);
+    if (!url) return dishThumb(cls);
+    return el('span', { class: `qrs-dthumb ${cls}`.trim(), style: bgOf(url), role: 'img', 'aria-label': p && !own ? 'Event photo' : 'Photo' }, p && !own ? el('em', { class: 'qph-evtag' }, 'Event photo') : null);
   }
 
   // ---------- pop-ups ----------
@@ -1664,7 +1897,12 @@
     render();
   }
   const backTo = p => (p && p.kind !== 'etable' && p.event && p.table ? { kind: 'etable', event: p.event, table: p.table } : null);
-  function closePop() { if (!pop) return false; pop = backTo(pop); clearInterval(testTimer); render(); return true; }
+  function closePop() {
+    if (!pop) return false;
+    const p = pop; sheetClosed(p);
+    pop = p.kind === 'photos' || p.kind === 'addphotos' ? p.back || null : backTo(p);
+    clearInterval(testTimer); render(); return true;
+  }
   const popHead = (title, sub) => el('div', { class: 'qrs-pop-h' }, el('div', {}, el('h3', {}, title), sub ? el('p', {}, sub) : null), el('button', { type: 'button', class: 'qrs-x', 'aria-label': 'Close', onclick: closePop }, icon('close')));
   const label = text => el('p', { class: 'qrs-plabel' }, text);
   // The card's language (owner, 17 Nov 2026; Update Pack 7, C7): English first (picked to start with), the region's
@@ -1833,6 +2071,8 @@
         el('div', { class: 'qrs-pbar' }, btn('', 'Cancel', closePop), btn('blue', label2, () => pauseFor(pop.choice), 'pause'))];
     } else if (pop.kind === 'devices') { body = devicesBody(); cls = `devices ${body.cls}`; body = body.kids; }
     else if (pop.kind === 'byarea') { body = byAreaBody(areas); if (!body) return null; }
+    else if (pop.kind === 'photos') body = photosBody();
+    else if (pop.kind === 'addphotos') body = addBody();
     return el('div', { class: `qrs-scrim k-${pop.kind}`, onclick: e => { if (e.target === e.currentTarget && pop?.kind !== 'test') closePop(); } },
       el('div', { class: `qrs-pop ${cls}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': pop.kind,
         onclick: e => { if (pop?.langList && !e.target.closest?.('.qrs-more-w')) { pop.langList = false; render(); } } }, body));
@@ -1934,7 +2174,7 @@
   // ---------- doing things ----------
   const pickedRecords = () => (view.picked ? [...view.picked].map(id => records.find(r => r.id === id)).filter(Boolean) : []);
   // (the Event QRs pill opens on its Events tab)
-  function go(page) { view.page = page; view.picked = null; pop = null; form = null; view.evAvail = null; view.tpl = null; view.tplKind = 'table'; if (page === 'event') view.evTab = 'events'; render(); }
+  function go(page) { view.page = page; view.picked = null; pop = null; form = null; view.evAvail = null; view.tpl = null; view.tplKind = 'table'; view.dishPhotos = false; view.noPhoto = false; if (page === 'event') view.evTab = 'events'; render(); }
   function goHome() { document.querySelector('#system-home')?.click(); if (dialog.open) dialog.close(); }
   function tapCard(r) {
     if (view.picked) { view.picked.has(r.id) ? view.picked.delete(r.id) : view.picked.add(r.id); if (!view.picked.size) view.picked = null; }
@@ -2166,12 +2406,13 @@
     const { tables } = floor();
     if (view.page === 'table' && !records.some(r => r.id === view.selected && r.kind === 'table' && tables.some(t => t.id === r.table))) view.selected = tables.map(t => qrOfTable(t.id)).find(Boolean)?.id || null;
     tally = null;
-    const main = el('main', { class: `qrs-main p-${view.page}${view.page === 'event' && form ? ' f-new' : ''}${view.page === 'design' && view.tpl ? ' f-tpl' : ''}` },
+    const main = el('main', { class: `qrs-main p-${view.page}${view.page === 'event' && form ? ' f-new' : ''}${view.page === 'design' && view.tpl && !view.dishPhotos ? ' f-tpl' : ''}${view.page === 'design' && view.dishPhotos ? ' f-dish' : ''}` },
       view.page === 'table' ? tablePage(st) : view.page === 'event' ? eventPage() : view.page === 'design' ? designPage() : onePage(st, view.page));
     const fresh = el('div', { class: `qrs-root${view.page === 'table' ? '' : ' wide'}` }, el('span', { class: 'qrs-unit', 'aria-hidden': 'true' }), sideEl(st), main, view.page === 'table' ? panelEl() : null, popEl(), toastEl);
     if (root) root.replaceWith(fresh); else dialog.append(fresh);
     root = fresh;
     const sc = root.querySelector('.qrs-scroll'); if (sc) sc.scrollTop = scroll;
+    const pg = root.querySelector('.qph-scroll'); if (pg && pop?.scroll) pg.scrollTop = pop.scroll;
     // (the area chips: the one picked in the middle when the page opens or another is picked, as on the Floor; else they
     // keep their place while the screen redraws)
     const cl = root.querySelector('.qrs-chipline'), on = cl?.querySelector('.qrs-chip.on');
@@ -2185,7 +2426,7 @@
     if (ps) { if (key === phoneAt.key) ps.scrollTop = phoneAt.top; phoneAt.key = key; ps.addEventListener('scroll', () => { phoneAt.top = ps.scrollTop; }, { passive: true }); }
     if (!ps) phoneAt.key = null;
     if (typing) { const input = root.querySelector(typing); input?.focus(); input?.setSelectionRange?.(input.value.length, input.value.length); }
-    fitPreview();
+    fitPreview(); fitLogoName();
   }
   // The card in the panel fills the grey box's height (QS1); a taller box above it makes it smaller (QS25, QS35)
   // (the grey box is 563 tall where there's room, smaller where there isn't; the card in it is 288 wide at most, with 14
@@ -2221,6 +2462,29 @@
   }
   // One design pixel on this screen (--fu)
   function unit() { const probe = root?.querySelector('.qrs-unit'); return probe ? probe.getBoundingClientRect().width / 100 : 1; }
+  // QS9's logo preview: the restaurant's name fits beside the table tag as on the menu itself (the owner, 18 Nov 2026;
+  // customer-menu.js, fitNames): its size on one line, or smaller down to 60%; then two lines as large as they fit;
+  // then three, down to 40% (12 at the least); only a name too long even for that is cut, with …
+  function fitLogoName() {
+    const n = root?.querySelector('.qph-lprev b'); if (!n) return;
+    n.classList.remove('wrap', 'clamp'); n.style.fontSize = ''; n.style.marginTop = '';
+    if (!n.clientWidth) return;
+    const text = document.createRange(); text.selectNodeContents(n);
+    const cs = getComputedStyle(n), base = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight) / base || 1.2;
+    const quarter = v => Math.floor(v * 4) / 4, oneLine = quarter(base * 0.6), least = Math.max(12 * unit(), quarter(base * 0.4));
+    const fits = (v, lines) => { n.style.fontSize = `${v}px`; return text.getBoundingClientRect().width <= n.getBoundingClientRect().width * 1.0001 && Math.round(n.clientHeight / (v * lh)) <= lines; };
+    const largest = (lo, hi, lines) => {
+      if (fits(hi, lines)) return hi;
+      if (!fits(lo, lines)) return 0;
+      while (hi - lo > 0.25) { const mid = quarter((lo + hi) / 2); if (mid <= lo) break; if (fits(mid, lines)) lo = mid; else hi = mid; }
+      return lo;
+    };
+    let size = largest(oneLine, base, 1);
+    if (!size) { n.classList.add('wrap'); size = largest(oneLine, base, 2) || largest(least, oneLine, 3); }
+    if (!size) { n.classList.add('clamp'); size = least; }
+    n.style.fontSize = size < base ? `${size}px` : '';
+    if (size < base) n.style.marginTop = `${+((base - size) * 0.6).toFixed(2)}px`;
+  }
   // (The bar's pill says Online or Offline in every app, QR Studio too (owner, 14 Nov 2026): connectivity-status.js. A
   // device reaching the cloud through another one, a handheld on mobile data, is Online. The pack's "No internet" and
   // "No internet · orders via Handheld 1" pills are gone.)
@@ -2249,7 +2513,7 @@
 
   // ---------- opening, closing, Back ----------
   function open(page) {
-    load(); loadScans(); loadEvents(); loadKitchen(); loadDesign(); loadAreaMenu(); view.page = KINDS[page] || page === 'design' ? page : 'table'; view.picked = null; view.search = ''; view.evTab = 'events'; view.evAvail = null; view.tpl = null; view.tplKind = 'table'; pop = null; form = null;
+    load(); loadScans(); loadEvents(); loadKitchen(); loadDesign(); loadAreaMenu(); view.page = KINDS[page] || page === 'design' ? page : 'table'; view.picked = null; view.search = ''; view.evTab = 'events'; view.evAvail = null; view.tpl = null; view.tplKind = 'table'; view.dishPhotos = false; view.noPhoto = false; pop = null; form = null;
     noteOrders();
     if (!dialog.open) dialog.showModal();
     render(); dialog.querySelector('#qr-studio-title')?.focus({ preventScroll: true });
@@ -2262,6 +2526,7 @@
     // (New event: Back closes an open calendar or wheels, then the form, as Cancel)
     if (form) { if (form.pick) { form.pick = null; render(); } else if (form.step > 1) { form.step -= 1; render(); } else closeForm(); return true; }
     // (Menu design: Back from a template full size goes to all 7, as ‹ All templates)
+    if (view.page === 'design' && view.dishPhotos) { view.dishPhotos = false; view.noPhoto = false; render(); return true; }
     if (view.page === 'design' && view.tpl) { view.tpl = null; render(); return true; }
     return false;
   }

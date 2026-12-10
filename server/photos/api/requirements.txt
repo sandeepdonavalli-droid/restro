@@ -1,0 +1,4 @@
+# The photo server's API (pinned; update them at least monthly, and within 72 hours of a security fix: R9.4)
+starlette==1.7.0
+uvicorn==0.54.0
+boto3==1.44.22          # the content check with Amazon Rekognition (RESTRO_CONTENT_SAFETY=rekognition)

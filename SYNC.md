@@ -27,6 +27,7 @@ number (`RestroSync.takeBillNumber()`, Bill numbers below).
 | Bookings (Update Pack 8): the reservations (`restro.bookings.v1`, the collection `bookings`) and the waitlist (`restro.waitlist.v1`, `waitlist`); the messages and buzzes each one had (`msgs`) are all kept from every tablet, merged by kind and time. A party seated with no order yet holds its tables until an order is on them (`orderUid`) or the order is deleted before it was saved (`freedAt`; owner, 27 Nov 2026); a pager kept for the same customer (`pagerShared`). Free tables merged on the Floor before anyone sits there (`restro.floor.joins.v1`, `joins`: `{ id, tables, at, by }`, the bill on the first table; Update Pack 8, E1), until an order is saved on them (the order keeps them, `joined`) or they are unmerged | The Help bell requests from the tables' QRs (`restro.requests.v1`, kept 3 hours): each tablet gets them from the cloud, as they come (ANDROID-BRIDGE.md, Bookings and the Floor) |
 | The floor plan set in Floor › Edit layout (`restro.floorPlan.v1`; Update Pack 9, B): the areas in their order, their pages and their tables, with the earlier names of tables renamed or deleted. A layout being edited is not shared (`restro.floorEdit.draft.v1` stays on its tablet) until Save layout; which tablet is editing it is (`restro.floorEdit.lock.v1`: one at a time, let go after 10 minutes with no touches), and so is the activity log of every layout saved (`restro.floorLog.v1`, the collection `floorLog`: who, when, on which tablet, what changed) | |
 | Pager Hub's pagers (`restro.pagers.v1`, the collection `pagers`; Update Pack 11): one record a pager (`pager-12`), with staff's mark (Missing or Out of use: `status`, when, by whom, and who a missing pager was with: `was`) and what happened to it (`log`: every buzz from any app, Notify sent from Pager Hub, marked missing or broken, back in use, freed, docked), kept from every tablet, merged by kind and time. Who has a pager comes from the orders and the bookings themselves (`pager`, `pagerAt`, `pagerBackAt`); the dock's size and connection come from the main system's Android app (`pager.dock`, ANDROID-BRIDGE.md) and aren't stored | |
+| Each dish's photo, picked from the Gallery (`restro.menuPhotos.v1`; Update Pack 5, G): only its addresses on the photo server (the 800 and square sizes), with who set it and when. The photos themselves are on the photo server: the Gallery is read from there by each tablet, never synced (`photos.js`; Photos below) | The photo server's address and this tablet's sign-in to it (`restro.photos.v1`) |
 | The Orders display and the Counter's look (`restro.ordersLook.shared.v1`, `restro.counterLook.shared.v1`): branch-wide since Update Pack 4, so one for every tablet. A tablet's own value from before (`restro.ordersLook.v1`, `restro.counterLook.v1`, Use on · This tablet only) becomes the restaurant's once, when it is newer, and is then removed | |
 | QR Studio's QRs (`restro.qr.v1`) and QR ordering paused, turned off or kept open late by hand (`restro.qrOrdering.v1`; Update Pack 5); its events with their QRs and menus (`restro.events.v1`, the collection `events`; Update Pack 6; since Update Pack 9, D, an event's tables can be Floor tables: `tablesFrom: 'floor'`, each table's `floor` id, and `own` for one keeping its Table QR), and each event's dishes turned off with Availability (`soldOut`, Update Pack 7: one entry per dish, so two tablets switching different dishes keep both); Menu design's template, accent colour and logo photo (`restro.menuDesign.v1`, Update Pack 7, B); Menu by area, the menu categories each area's table QRs show guests (`restro.menuByArea.v1`, Update Pack 9, C) | The QR scans the cloud reports (`restro.qrScans.v1`): each tablet gets them from the cloud. QR ordering or an event paused by itself: each tablet works it out from the path its Android app sends (ANDROID-BRIDGE.md) |
 
@@ -78,7 +79,7 @@ Every record has an id:
 | Held tickets | `heldId` |
 | Customers and staff | `id` |
 | QR Studio's QRs (`qr`) | `id` |
-| Settings | `restaurantName`, `profile`, `business`, `billing`, `security`, `printers`, `hours`, `billNumber`, `readyMessage`, `prepMinutes`, `kitchenPrep`, `availability`, `qrOrdering`, `menuDesign`, `ordersLook` or `counterLook` |
+| Settings | `restaurantName`, `profile`, `business`, `billing`, `security`, `printers`, `hours`, `billNumber`, `readyMessage`, `prepMinutes`, `kitchenPrep`, `availability`, `qrOrdering`, `menuDesign`, `menuPhotos`, `ordersLook` or `counterLook` |
 
 Every record also has a version `h`, a hybrid-clock stamp `ttttttttt.cccc.<device id>`:
 - the first part is the time in milliseconds, in base 36;
@@ -358,7 +359,7 @@ The cloud must:
 
 A customer's phone has no RESTRO in it, so the QR link's page (`404.html`, `customer-data.js`) needs the restaurant's
 public copy from the cloud: its name, its menu, what is sold out (`restro.menu.availability.v1`), its menu design
-(`restro.menuDesign.v1`), its events' dishes, prices, GST rates and sold out (`restro.events.v1`), which QR codes work
+(`restro.menuDesign.v1`) and its dishes' photo addresses (`restro.menuPhotos.v1`), its events' dishes, prices, photos, GST rates and sold out (`restro.events.v1`), which QR codes work
 (`restro.qr.v1` and the events'), QR ordering (`restro.qrOrdering.v1`), its business hours (`restro.hours.v1`) and
 what its receipts print at the top and bottom (`restro.business.v1`: address, GSTIN, FSSAI, footer). The tablet keeps
 it up to date as these change; the page reads it without a token and watches it live. It holds nothing about
@@ -426,11 +427,34 @@ number gets one at its first payment, a round paid by QR too, as the Counter giv
 then its receipt is "BILL · NOT A TAX INVOICE", as a bill printed before its number. The phone keeps that order
 for a day as the POS keeps one (`rec` in `restro.cp.orders.v1`).
 
+## Photos (Update Pack 5, G; Update Pack 6, J)
+
+The photos are not part of sync. Every photo goes through our photo server first (`server/photos`, its README and the
+rules R1–R11 of Pack 5's `02_PHOTO-UPLOAD-SECURITY-SPEC.md`): checked, rebuilt clean, and kept there in its own Gallery
+for each restaurant. A tablet signs in to it once (Settings › Devices › Photos, with a sign-in code from us), and keeps
+the address and its token on the tablet only (`restro.photos.v1`, separate from the cloud's `restro.cloud.v1`).
+
+What is shared is only where a photo is: a dish's photo address (`restro.menuPhotos.v1`), the logo photo's
+(`restro.menuDesign.v1`, `logo`) and an event's own photos (`restro.events.v1`). Each is an address on the photo
+server's image address, which serves only the rebuilt photos.
+
+The photo server's API, for the tablet (`photos.js`):
+
+- Base `<photo server>/v1/restaurants/<restaurantId>`, with `Authorization: Bearer <token>`, `X-Restro-Device: <device id>`
+  and `X-Restro-Protocol: 1`, as the cloud's.
+- `POST <photo server>/v1/sign-in` `{ code, device }` → `{ restaurantId, token }` (a code works once).
+- `GET /photos` → the Gallery: `{ photos: [{ id, addedAt, by, w, h, urls: { 1600, 800, 400, sq800, sq400, banner: { webp, jpg } } }] }`.
+- `POST /photos/batches` `{ user: { id, name, role }, via: 'phone' | 'device' }` → a batch; owner or manager only (R2);
+  a phone batch also gets its one-time link for the QR (10 minutes, R3).
+- `POST /photos/batches/<id>/files` (this tablet's own photos, one at a time), `GET /photos/batches/<id>` (each
+  photo's state: waiting, checking, added, or failed with one of the four plain reasons, R10), `DELETE` to close it.
+
 ## Security
 
 - Nothing synced is part of the code or the website. It lives on the tablets, and later in the cloud.
 - The pairing code and the cloud token stay on the device (`restro.sync.pair.v1`, `restro.cloud.v1`), never in the
-  repository.
+  repository. So do the photo server's address and token (`restro.photos.v1`); the photo server's own keys stay on that
+  server (`server/photos/.env`, never in the repository).
 - Local messages are sealed with the pairing code's key. The Android side should also use the encrypted connections
   that Nearby Connections provides.
 - A 6-character code stops casual joining. It won't stop someone who records the network traffic and spends days

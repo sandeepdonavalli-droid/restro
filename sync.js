@@ -94,6 +94,8 @@
     qrOrdering: { key: 'restro.qrOrdering.v1' },
     // (Update Pack 7, B: QR Studio's Menu design, the template customers see, its accent colour and the logo photo)
     menuDesign: { key: 'restro.menuDesign.v1' },
+    // (Update Pack 5, G: each dish's photo, picked from the Gallery: its addresses on the photo server; photos.js)
+    menuPhotos: { key: 'restro.menuPhotos.v1' },
     // (Update Pack 9, B: the floor plan saved in Floor › Edit layout, its areas, pages and tables; floor-plan.js)
     floorPlan: { key: 'restro.floorPlan.v1' },
     // (Update Pack 9, B1: one editor at a time: the tablet editing the layout, until it saves or cancels, or 10 minutes
