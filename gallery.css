@@ -174,7 +174,7 @@ html[data-app-theme="midnight"] .ga-round{box-shadow:inset 0 0 0 1px rgba(255,25
 .ga-brand{display:flex;flex-direction:column;align-items:flex-start;padding:calc(26 * var(--fu)) calc(23 * var(--fu)) calc(25 * var(--fu));border-radius:calc(20 * var(--fu));background:var(--ga-panel);box-shadow:inset 0 0 0 1px var(--ga-card-edge),0 calc(5 * var(--fu)) calc(18 * var(--fu)) var(--ga-card-sh)}
 .ga-brand h3{margin:0;font-size:calc(24 * var(--fu));font-weight:800;line-height:calc(28 * var(--fu));color:var(--ga-text)}
 .ga-bsub{margin:calc(4 * var(--fu)) 0 0;font-size:calc(17 * var(--fu));font-weight:500;color:var(--ga-text2)}
-.ga-bimg{width:100%;height:calc(471 * var(--fu));margin-top:calc(35.5 * var(--fu));border-radius:calc(16 * var(--fu))}
+.ga-root .ga-bimg{width:100%;height:calc(471 * var(--fu));margin-top:calc(18 * var(--fu));border-radius:calc(16 * var(--fu))}
 .ga-brand.logo .ga-bimg:not(.ga-slot){background-size:contain!important}
 .ga-bimg.ga-slot .gi{width:calc(94.4 * var(--fu));height:calc(94.4 * var(--fu));stroke-width:2}
 .ga-bimg.ga-slot span{font-size:calc(17 * var(--fu))}
