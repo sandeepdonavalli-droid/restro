@@ -912,23 +912,28 @@
 .qrs-toast-btn{display:inline-flex;align-items:center;gap:calc(8 * var(--fu));height:calc(32 * var(--fu));margin-left:calc(18 * var(--fu))!important;padding:0 calc(14 * var(--fu))!important;border-radius:calc(16 * var(--fu));background:#FFFFFF!important;color:#1C1917!important;font-size:calc(15 * var(--fu))!important;font-weight:700!important}
 .qrs-toast-btn .qi{width:calc(16 * var(--fu));height:calc(16 * var(--fu))}
 
-/* ---------- Print (J): black and white on the receipt printer (in a browser, its print page) ---------- */
+/* ---------- Print (J): on the receipt printer, in colour when the printer can (owner, 9 Dec 2026). In a browser, its
+   print page: the card on screen (.qrs-card), 72 mm wide, in its colour; the QR's squares black so it always scans. A
+   printer that prints black only greys the colours; where the browser says the print is black and white
+   (monochrome), the card is all black ---------- */
 #print-qr{display:none}
 @media print{
   /* (only while the QR cards are the page being printed, html[data-print="qr"] (qr-studio.js): the Counter prints its
      own bill) */
   html[data-print="qr"] body>*:not(#print-qr){display:none!important}
-  #print-qr{width:72mm;margin:0 auto;color:#000;font-family:Inter,Roboto,Arial,sans-serif;text-align:center}
+  #print-qr{width:72mm;margin:0 auto;font-family:Inter,Roboto,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html[data-print="qr"] #print-qr{display:block!important}
-  #print-qr .pq-card{padding:4mm 0 8mm;break-after:page}
-  #print-qr h1{margin:0;font-size:5mm;font-weight:900;letter-spacing:.06em}
-  #print-qr h2{margin:3mm 0 1mm;font-size:8mm;font-weight:900}
-  #print-qr p{margin:0;font-size:3.4mm;line-height:1.4}
-  #print-qr .pq-head{margin-top:1mm;font-size:4mm;font-weight:700}
-  #print-qr .pq-qr{display:block;width:56mm;height:56mm;margin:4mm auto 0}
-  #print-qr .pq-note{margin-top:2mm;font-weight:700}
-  #print-qr .pq-small{margin-top:3mm;font-size:3mm}
-  #print-qr .pq-link{font-size:3.4mm;font-weight:700;overflow-wrap:anywhere}
+  #print-qr .pq-card{--cu:calc(72mm / 426);margin:0 auto;border-radius:0;box-shadow:none;break-after:page;break-inside:avoid}
+  /* (the icons as in QR Studio, .qrs-root: the print page is outside it) */
+  #print-qr .qi{flex:none}
+  #print-qr .qi-line{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  #print-qr .qi-fill{fill:currentColor;stroke:none}
+}
+@media print and (monochrome){
+  #print-qr .pq-card{--accent:#000000!important}
+  #print-qr .qr-tile{fill:#000000}
+  #print-qr .qrs-card-lines,#print-qr .qrs-card-text,#print-qr .qrs-card-type,#print-qr .qrs-card-note{color:#000000}
+  #print-qr .qrs-card-note{background:none;border:calc(1.5 * var(--cu)) solid #000000}
 }
 
 /* ---------- Menu by area (Update Pack 9, C: QM0–QM2) ----------

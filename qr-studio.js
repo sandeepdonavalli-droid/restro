@@ -552,7 +552,7 @@
     if (mark) {
       const t0 = (n - tile) / 2;
       s.insertAdjacentHTML('beforeend', `<rect x="${t0 - 0.35}" y="${t0 - 0.35}" width="${tile + 0.7}" height="${tile + 0.7}" rx="${tile * 0.2}" fill="#FFFFFF"/>`
-        + `<rect x="${t0}" y="${t0}" width="${tile}" height="${tile}" rx="${tile * 0.16}" fill="${accent}"/>`
+        + `<rect class="qr-tile" x="${t0}" y="${t0}" width="${tile}" height="${tile}" rx="${tile * 0.16}" fill="${accent}"/>`
         + `<text x="${n / 2}" y="${n / 2}" dy="0.36em" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-weight="800" font-size="${tile * (String(mark).length > 2 ? 0.5 : String(mark).length > 1 ? 0.62 : 0.74)}" shape-rendering="geometricPrecision">${String(mark).replace(/[<&>]/g, '')}</text>`);
     }
     return s;
@@ -765,7 +765,7 @@
         el('section', { class: 'qrs-info rows' }, el('h3', {}, 'This QR'), el('dl', {}, rows.map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b))))),
         el('section', { class: 'qrs-info' }, el('h3', {}, 'Where to put it'), el('ul', {}, where.map(x => el('li', {}, x)))),
         el('section', { class: 'qrs-info' }, el('h3', {}, 'What the customer gets'), el('ul', {}, gets.map(x => el('li', {}, x)))),
-        el('p', { class: 'qrs-note' }, el('b', {}, 'Reprint'), ' prints the same QR in black and white on the receipt printer; for colour, use ', el('b', {}, 'Send'), '. ', el('b', {}, 'Replace'), ' makes a new QR; the old one stops working.')))];
+        el('p', { class: 'qrs-note' }, el('b', {}, 'Reprint'), ' prints the same QR, in colour when the printer can; ', el('b', {}, 'Send'), ' sends a colour PDF. ', el('b', {}, 'Replace'), ' makes a new QR; the old one stops working.')))];
   }
 
   // Event QRs (Update Pack 6, D: EV1 none yet, EV2 one QR for the whole event picked, EV7 one per event table picked).
@@ -1558,7 +1558,7 @@
         el('h2', { class: 'qrs-ptitle' }, `${n} ${n === 1 ? 'table' : 'tables'} selected`),
         el('p', { class: 'qrs-phist' }, byArea.map(([a, l]) => `${a.name}: ${l.map(r => r.name).join(', ')}`).join(' · ')),
         el('div', { class: `qrs-thumbs${n > 3 ? ' many' : ''}` }, list.map(r => el('div', { class: 'qrs-thumb' }, qrSvg(urlOf(r), r.name, KINDS.table.accent), el('span', {}, tableLabel(r.name))))),
-        el('p', { class: 'qrs-note' }, el('b', {}, 'Print'), n === 1 ? ' prints it in black and white on the receipt printer. ' : ' prints them one after another in black and white on the receipt printer. ',
+        el('p', { class: 'qrs-note' }, el('b', {}, 'Print'), n === 1 ? ' prints it, in colour when the printer can. ' : ' prints them one after another, in colour when the printer can. ',
           el('b', {}, 'Send'), n === 1 ? ' sends a colour PDF of the card to your email or WhatsApp.' : ` sends one colour PDF with all ${n} cards to your email or WhatsApp.`));
     }
     const listed = tables.map(t => qrOfTable(t.id)).filter(Boolean);
@@ -1590,7 +1590,7 @@
       el('div', { class: 'qrs-pbtns' }, btn('tint', 'Reprint', () => printQrs([r]), 'print'), btn('', 'Send', () => openPop('send', { ids: [r.id] }), 'send', { off: !online(), why }),
         btn('', 'Replace QR', () => openPop('replace', { id: r.id }), 'replace'), btn('del', 'Delete', () => openPop('delete', { id: r.id }), 'trash', { off: !online(), why, showWhy: true })),
       // (not under a box with its own buttons: QS25, QS35)
-      renamed || (quiet && !notPrinted(r)) ? null : el('p', { class: 'qrs-note' }, el('b', {}, 'Reprint'), ' prints the same QR in black and white on the receipt printer; for colour, use ', el('b', {}, 'Send'), '. ', el('b', {}, 'Replace'), ' makes a new QR; the old one stops working.'));
+      renamed || (quiet && !notPrinted(r)) ? null : el('p', { class: 'qrs-note' }, el('b', {}, 'Reprint'), ' prints the same QR, in colour when the printer can; ', el('b', {}, 'Send'), ' sends a colour PDF. ', el('b', {}, 'Replace'), ' makes a new QR; the old one stops working.'));
   }
 
   // ---------- Menu by area (Update Pack 9, C: QM0–QM2) ----------
@@ -2053,7 +2053,7 @@
         el('div', { class: 'qrs-pbtns' }, btn('tint', 'Reprint', () => { pop = null; render(); printEvent(e, t); }, 'print'), btn('', 'Send', () => openPop('send', { event: e.id, table: t.id }), 'send', { off: !online(), why }),
           btn('', 'Replace QR', () => openPop('replace-event', { event: e.id, table: t.id }), 'replace'),
           btn('del', 'Delete', () => openPop('delete-etable', { event: e.id, table: t.id }), 'trash', { off: only || !online(), why: only ? 'Only table left' : why, showWhy: true })),
-        el('p', { class: 'qrs-note' }, el('b', {}, 'Reprint'), ' prints the same QR in black and white on the receipt printer; for colour, use ', el('b', {}, 'Send'), '. ', el('b', {}, 'Replace'), ' makes a new QR; the old one stops working.')];
+        el('p', { class: 'qrs-note' }, el('b', {}, 'Reprint'), ' prints the same QR, in colour when the printer can; ', el('b', {}, 'Send'), ' sends a colour PDF. ', el('b', {}, 'Replace'), ' makes a new QR; the old one stops working.')];
       else if (pop.kind === 'delete-etable') body = [popHead(`Delete the ${name} QR?`, hist.replace(' · not printed or sent yet', '')),
         el('div', { class: 'qrs-warnbox' }, `The printed QR and link on ${name} `, el('b', {}, 'stop working'), '. Customers at that table can’t order by QR.'),
         el('p', { class: 'qrs-pnote dark' }, 'Only want a fresh copy? Use ', el('b', {}, 'Reprint'), '. Card damaged or copied? Use ', el('b', {}, 'Replace QR'), '.'),
@@ -2318,8 +2318,10 @@
   }
   function cardFine(r) { r.quietOk = Date.now() + QUIET_HIDE; store(); }
 
-  // Print (J): black and white, on the receipt (bill) printer of this device. The Android app prints each card
-  // (RESTRODevice.printer.printQr); in a browser, its print page.
+  // Print (J): on the receipt (bill) printer of this device, in colour when the printer can print colour (owner, 9 Dec
+  // 2026), as the card on screen: the heading, the title, the number tile and the link in the card's colour, the QR's
+  // squares black so it always scans; a printer that prints black only prints it in black. The Android app prints each
+  // card (RESTRODevice.printer.printQr); in a browser, its print page, in colour (a black-only printer greys it).
   // A card's QR for the app: { size (modules a side), rows ('1' dark, '0' light; the square round the mark already
   // cleared), tile: { x, y, size } (in modules: the mark's rounded square) | null }
   function qrOfCard(url, mark) {
@@ -2409,12 +2411,23 @@
     for (const k of ['events', 'history']) if (view.evPick[k] === e.id) view.evPick[k] = null;
     pop = null; storeEvents(); toast(`${e.name} deleted`);
   }
+  // A card on the print page: the card on screen (cardEl, eventCardEl), from its print data, in its colour
+  function printCardEl(c) {
+    const k = KINDS[c.kind] || KINDS.table, accent = /^#[0-9A-F]{6}$/i.test(c.accent || '') ? c.accent : '#000000', ev = c.kind === 'event';
+    const logo = (Array.from(String(c.restaurant || '').trim())[0] || 'R').toLocaleUpperCase('en-IN');
+    return el('section', { class: `pq-card qrs-card k-${c.kind}${ev && c.mark ? ' k-etable' : ''}`, style: `--accent:${accent}` },
+      el('div', { class: 'qrs-card-brand' }, el('span', { class: 'qrs-card-logo' }, logo), el('span', { class: 'qrs-card-name' }, c.restaurant)),
+      el('div', { class: 'qrs-card-head' }, c.heading), qrSvg(c.url, c.mark, accent, 'qrs-card-qr'),
+      el('div', { class: 'qrs-card-title' }, icon(k.icon, 'qrs-card-ti'), el('span', {}, c.title)),
+      ev ? [el('div', { class: 'qrs-card-date' }, c.lines[0] || ''), el('div', { class: 'qrs-card-text' }, c.lines.slice(1).join(' '))]
+        : el('div', { class: 'qrs-card-lines' }, c.lines.map(l => el('span', {}, l))),
+      c.note ? el('div', { class: 'qrs-card-note' }, el('span', { class: 'qrs-card-bell' }, icon('bell')), el('span', {}, c.note)) : null,
+      el('div', { class: 'qrs-card-rule' }), el('div', { class: 'qrs-card-type' }, c.linkLabel), el('div', { class: 'qrs-card-link' }, icon('link'), linkWords(c.link)));
+  }
   function printPage(cards) {
     let page = document.querySelector('#print-qr');
     if (!page) { page = el('div', { id: 'print-qr', 'aria-hidden': 'true' }); document.body.append(page); }
-    page.replaceChildren(...cards.map(c => el('section', { class: 'pq-card' }, el('h1', {}, c.restaurant), el('p', { class: 'pq-head' }, c.heading),
-      qrSvg(c.url, c.mark, '#000000', 'pq-qr'), el('h2', {}, c.title), c.lines.map(l => el('p', {}, l)), c.note ? el('p', { class: 'pq-note' }, c.note) : null,
-      el('p', { class: 'pq-small' }, c.linkLabel), el('p', { class: 'pq-link' }, linkWords(c.link)))));
+    page.replaceChildren(...cards.map(printCardEl));
     // (the page printed is this one, not the Counter's bill: qr-studio.css and counter.css print the page named here)
     document.documentElement.dataset.print = 'qr';
     try { window.print(); } catch {}

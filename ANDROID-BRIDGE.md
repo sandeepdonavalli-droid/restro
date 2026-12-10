@@ -955,7 +955,7 @@ Orders' Midnight.
     (J); until then our website is RESTRO's GitHub Pages site, `sandeepdonavalli-droid.github.io/restro`, whose page for
     these links shows the customer's menu and pages (below, "Our website for now").
   - `name`: the table's name as on the card printed or sent last.
-  - `printedAt` / `printedBy`: Print, black and white. `sentAt` / `sentBy`: Send, the colour PDF.
+  - `printedAt` / `printedBy`: Print (in colour when the printer can). `sentAt` / `sentBy`: Send, the colour PDF.
   - `createdBy`, `replacedBy`, `printedBy`, `sentBy` (and QR ordering's `by`, below): the staff's full names. QR Studio
     shows "by ‹name›" with the first name only (owner, 17 Nov 2026: everywhere a person is named, Orders, the Counter's
     Change server and the lock screen too, and since the same day the KOTs, the bills' REPRINT box and the Counter's
@@ -1400,12 +1400,15 @@ scan takes its QR's code, or any of its event tables' codes ("Event table 3 QR w
 ### Printing a card: `RESTRODevice.printer.printQr({ cards })`
 
 Print, Print all, Reprint and the toast's Print now print the cards on this device's **receipt printer** (Settings ›
-Printers › This device: its own, its job including bills and receipts), black only, one card after another, cut between
-them. Return `true` (or nothing) once printed; `false`, or throwing, keeps them not printed and says "Table 7 didn’t
-print · check the receipt printer". Without it the browser's printing opens, one 72 mm card a page.
+Printers › This device: its own, its job including bills and receipts), one card after another, cut between them. **In
+colour when the printer can print colour** (owner, 9 Dec 2026), as the card on screen: `heading`, `title`, the number
+tile and `link` in the card's `accent`, the QR's squares always black (so it scans); a printer that prints black only
+(every thermal receipt printer) prints the whole card in black. Return `true` (or nothing) once printed; `false`, or throwing, keeps them not printed and says "Table 7 didn’t
+print · check the receipt printer". Without it the browser's printing opens, one 72 mm card a page, in colour (a
+black-only printer prints it in black and grey; the QR's squares are black either way).
 
 Each card is `{ kind, accent, restaurant, heading, qr, mark, title, lines, note, linkLabel, link, url }`, printed in this
-order (`accent` is the card's colour on screen, for the colour PDF below; the receipt printer prints black only):
+order (`accent` is the card's colour on screen: for a printer that prints colour, and for the colour PDF below):
 - `restaurant`: the restaurant's name, large and bold.
 - `heading`: "Scan · Order · Pay", or "Scan to see our menu".
 - `qr`: `{ size, rows, tile }`.
