@@ -3286,7 +3286,12 @@
       ...(bill.refunds || []).map(x => el('div', { class: 'paid' }, el('b', {}, `REFUND${x.method ? ` · ${x.method}` : ''} ₹${x.amount.toLocaleString('en-IN')}`), el('span', {}, 'Sold out as you paid · back in 3–5 days'))),
       bill.due ? el('div', { class: 'due' }, el('b', {}, `DUE ₹${bill.due.toLocaleString('en-IN')}`), el('span', {}, 'Pay on your phone or at the counter')) : null,
       bill.refunded ? el('div', { class: 'paid' }, el('b', {}, `REFUNDED${bill.refunded.method ? ` · ${bill.refunded.method}` : ''} ₹${bill.refunded.amount.toLocaleString('en-IN')}`), el('span', {}, `${stamp(bill.refunded.at)} · Order cancelled`)) : null,
-      bill.footer.length ? [el('hr'), el('p', { class: 'small' }, ...bill.footer.flatMap((f, i) => (i ? [el('br'), f] : [f])))] : null].flat().filter(Boolean));
+      // (Theros, Update Pack 14) the restaurant's promo box above the footer, and "Powered by THEROS" (and the website)
+      // under it after one blank line, plain and centred; whatever is empty or off is left out with no gap
+      bill.promo?.length || bill.footer.length || bill.theros?.length ? el('hr') : null,
+      bill.promo?.length ? el('p', { class: 'promo' }, ...bill.promo.flatMap((f, i) => (i ? [el('br'), f] : [f]))) : null,
+      bill.footer.length ? el('p', { class: 'small' }, ...bill.footer.flatMap((f, i) => (i ? [el('br'), f] : [f]))) : null,
+      bill.theros?.length ? el('p', { class: `theros${bill.promo?.length || bill.footer.length ? ' gap' : ''}` }, ...bill.theros.flatMap((f, i) => (i ? [el('br'), f] : [f]))) : null].flat().filter(Boolean));
     // (the page printed is this one, not QR Studio's QR cards: counter.css and qr-studio.css print the page named here)
     document.documentElement.dataset.print = 'bill';
     try { window.print(); } catch { toast('Printing isn’t available here'); }

@@ -957,6 +957,11 @@ html[data-nav="bar"] .cx-pu.dish.pick{top:50%;max-height:calc(100% - calc(23.333
   #print-bill .due{display:flex;flex-direction:column;align-items:center;margin:calc(4 * var(--p)) 0 calc(8 * var(--p));padding:calc(6 * var(--p)) calc(10 * var(--p));background:#000;color:#FFF;text-align:center;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   #print-bill .due b{font-size:calc(18 * var(--p));font-weight:900}
   #print-bill .due span{font-size:calc(13.5 * var(--p));font-weight:600}
+  /* Theros (Update Pack 14): the restaurant's promo / offer box over its footer (a dashed box, as the rules), and at the
+     bottom "Powered by THEROS" and the website in the normal text, plain and centred, one blank line under the footer */
+  #print-bill .promo{margin:0 0 calc(8 * var(--p));padding:calc(4 * var(--p)) calc(8 * var(--p));border:calc(2 * var(--p)) dashed #000}
+  #print-bill .theros{font-weight:400}
+  #print-bill .theros.gap{margin-top:calc(16 * 1.35 * var(--p))}
 }
 
 

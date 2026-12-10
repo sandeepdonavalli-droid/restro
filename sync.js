@@ -899,6 +899,8 @@
       }
     }
     async function sync() {
+      // (not before the home screen has opened: the startup screen never waits for the internet, Update Pack 14)
+      if (window.RestroStartup && window.RestroStartup.state !== 'open') await window.RestroStartup.started;
       if (upstream() !== 'cloud') { status = 'not-set-up'; emitStatus(); return; }
       if (!online()) { status = 'offline'; emitStatus(); schedule(); return; }
       if (busy) { again = true; return; }
@@ -1115,7 +1117,10 @@
   document.addEventListener('DOMContentLoaded', () => {
     bindSettings();
     Local.start(); emitStatus();
-    if (upstream() === 'cloud') { Cloud.sync(); Cloud.connectLive(); }
+    // (the cloud only once the home screen has opened, in the background: the startup screen never waits for the
+    // internet, Update Pack 14)
+    const cloud = () => { if (upstream() === 'cloud') { Cloud.sync(); Cloud.connectLive(); } };
+    if (window.RestroStartup) window.RestroStartup.started.then(cloud); else cloud();
     // A safety net for anything a dropped message missed: send what waits and fetch anything new, every 15 seconds
     setInterval(() => { if (upstream() === 'hub' && Local.hubId()) Local.sync(); }, 15000);
   });

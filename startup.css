@@ -1,0 +1,30 @@
+/* The Theros startup screen (Update Pack 14, 03_THEROS-STARTUP-AND-RECEIPT.md; the Theros package's 04-Startup-screen,
+   reference-code/boot-light.html and boot-dark.html): the reference's own sizes on its 1920 × 1080 stage, which
+   startup.js scales to the screen. Light: warm white, Hearth Brown, Pot Orange. Midnight: Night, Cream, Sun Yellow.
+   Fredoka (SIL Open Font License, assets/fonts/OFL-fredoka.txt), only the letters drawn here. */
+@font-face{font-family:'Theros Fredoka';font-style:normal;font-weight:600 700;font-display:block;src:url(assets/fonts/fredoka-theros.woff2) format('woff2')}
+#theros-startup{position:fixed;inset:0;z-index:2147483600;overflow:hidden;background:#FAF8F4;cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  animation:theros-failsafe 0s linear 45s forwards}
+#theros-startup.dark{background:#1A120D}
+/* (it never gets stuck: whatever happens, it gives way after 45 s, even if its script stopped) */
+@keyframes theros-failsafe{to{visibility:hidden;pointer-events:none}}
+#theros-startup .ts-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+#theros-startup .ts-glow{position:absolute;left:0;top:0;width:900px;height:900px;border-radius:50%;opacity:0;will-change:transform,opacity;
+  background:radial-gradient(circle,rgba(245,179,1,.34) 0%,rgba(245,179,1,.12) 38%,rgba(245,179,1,0) 70%)}
+#theros-startup.dark .ts-glow{background:radial-gradient(circle,rgba(245,179,1,.42) 0%,rgba(245,179,1,.16) 38%,rgba(245,179,1,0) 70%)}
+#theros-startup .ts-lock{position:absolute;left:50%;top:50%;transform:translate(-50%,-56%);display:flex;flex-direction:column;align-items:center}
+#theros-startup .ts-word{display:flex;align-items:baseline;font-family:'Theros Fredoka';font-weight:700;font-size:190px;letter-spacing:.04em;color:#3B1D0E;line-height:1}
+#theros-startup .ts-word span{display:inline-block;opacity:0}
+#theros-startup .ts-pot{height:186px;max-width:none;margin:0 6px -6px;display:inline-block;opacity:0;will-change:transform,opacity}
+#theros-startup .ts-tag{margin-top:30px;font-family:'Theros Fredoka';font-weight:600;font-size:32px;font-style:normal;letter-spacing:.03em;color:#3B1D0E;white-space:nowrap;line-height:1.1;opacity:0}
+#theros-startup .ts-tag b{font-weight:700;font-size:1.32em;line-height:1;display:inline-block;transform-origin:50% 85%}
+#theros-startup .ts-tag b:first-child{transform-origin:100% 85%}
+#theros-startup.dark .ts-word,#theros-startup.dark .ts-tag{color:#FFF1D6}
+#theros-startup .ts-bar{position:absolute;left:50%;top:0;transform:translateX(-50%);width:360px;height:5px;border-radius:3px;background:rgba(59,29,14,.12);overflow:hidden;opacity:0}
+#theros-startup.dark .ts-bar{background:rgba(255,241,214,.14)}
+#theros-startup .ts-fill{height:100%;width:0;background:#D9480F;border-radius:3px}
+#theros-startup.dark .ts-fill{background:#F5B301}
+#theros-startup .ts-fade{position:absolute;inset:0;background:#000;pointer-events:none}
+/* (a pop-up in the top layer, so it stays over the lock screen that opens as the app loads) */
+#theros-startup::backdrop{background:transparent}
+html.theros-starting dialog[open]{pointer-events:none!important}

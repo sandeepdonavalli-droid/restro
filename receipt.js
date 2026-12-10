@@ -29,6 +29,9 @@
 (() => {
   const TYPE = { 'dine-in': 'Dine-in', takeaway: 'Takeaway', delivery: 'Delivery', phone: 'Phone call', event: 'Event', online: 'Online' };
   const SERVICE_FOOTER = 'Service charge is optional — ask us to remove it.';
+  // (Theros, Update Pack 14: the last lines of the printed bill and receipt, on unless the restaurant switches "Show
+  // Powered by Theros" off; the website once it's decided, 32 characters at most so it never wraps on a 58 mm roll)
+  const THEROS = 'Powered by THEROS', THEROS_SITE = '';
   // (Update Pack 5: a QR order's own methods; paid by QR and not matched yet, H1: "QR")
   const PAID_AS = { cash: 'Cash', upi: 'UPI', card: 'Card', netbanking: 'Net banking', wallet: 'Wallet', swiggy: 'Swiggy', zomato: 'Zomato' };
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -94,7 +97,13 @@
       taxes: rates.flatMap(x => [{ label: x.labels.cgst, amount: x.cgst / 100 }, { label: x.labels.sgst, amount: x.sgst / 100 }]), tax: t.tax / 100,
       taxLabel: rates.length > 1 ? 'GST' : rates[0]?.labels.gst || ctx.taxLabel,
       roundOff: t.roundOff / 100, total: t.total / 100,
-      footer: [t.servicePct ? SERVICE_FOOTER : '', biz.footer || ''].filter(Boolean)
+      footer: [t.servicePct ? SERVICE_FOOTER : '', biz.footer || ''].filter(Boolean),
+      // (Theros, Update Pack 14: paper only, the e-receipt stays as it is) the restaurant's promo / offer box above the
+      // footer (up to 3 lines, only when it has one), and at the very bottom, after one blank line, "Powered by THEROS"
+      // and the website, in the printer's normal font: plain, centred, never bold; nothing empty or switched off takes
+      // any space
+      promo: String(biz.promo || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 3),
+      theros: biz.poweredBy === false ? [] : [THEROS, THEROS_SITE].filter(Boolean)
     };
   }
 

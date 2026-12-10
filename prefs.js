@@ -15,7 +15,10 @@
       packaging: { on: false, mode: 'flat', flat: 0, types: ['takeaway', 'delivery', 'phone'] },
       delivery: { on: false, flat: 0 }
     },
-    business: { address: '', phone: '', phoneCountry: 'IN', email: '', gstin: '', fssai: '', footer: 'Thank you! Visit again.', deviceState: '' },
+    // (Theros, Update Pack 14: on the printed bill and receipt, the restaurant's logo at the top when it chooses to print
+    // it (printLogo, off), its promo / offer box above the thank-you message (footer) when it has one (promo: up to 3
+    // lines), and "Powered by THEROS" at the bottom (poweredBy, on); Settings / Receipts & bills draws them later)
+    business: { address: '', phone: '', phoneCountry: 'IN', email: '', gstin: '', fssai: '', footer: 'Thank you! Visit again.', deviceState: '', promo: '', printLogo: false, poweredBy: true },
     printers: {},
     security: { autoLock: 5 },
     navigation: { mode: 'swipe', order: 'back-left' },
@@ -116,7 +119,9 @@
         email: text(v?.email, 120, '').toLowerCase(), gstin: text(v?.gstin, 15, '').toUpperCase().replace(/\s/g, ''), fssai: text(v?.fssai, 14, '').replace(/\D/g, ''), footer: typeof v?.footer === 'string' ? text(v.footer, 80, '') : d.footer,
         // (owner, 17 Nov 2026) the state a tablet found from its location (the RESTRO app), for the region's language:
         // the state only, never where the tablet is
-        deviceState: text(v?.deviceState, 40, '') };
+        deviceState: text(v?.deviceState, 40, ''),
+        promo: typeof v?.promo === 'string' ? v.promo.split('\n').map(l => text(l, 48, '')).filter(Boolean).slice(0, 3).join('\n') : '',
+        printLogo: v?.printLogo === true, poweredBy: v?.poweredBy !== false };
     },
     printers(v) {
       const out = {};

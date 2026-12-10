@@ -7,6 +7,7 @@
   <meta name="description" content="RESTRO restaurant POS dashboard with movable apps and swipeable pages.">
   <title>RESTRO · Restaurant POS</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231b2022'/%3E%3Cpath d='M10 8h11a9 9 0 0 1 3 17l7 8h-9l-6-8v8h-6V8zm6 6v5h5a2.5 2.5 0 0 0 0-5z' fill='%23f6ae71'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="startup.css?v=1">
   <link rel="stylesheet" href="fonts.css?v=1">
   <link rel="stylesheet" href="styles.css?v=27">
   <link rel="stylesheet" href="quality-layout.css?v=5">
@@ -15,7 +16,7 @@
   <link rel="stylesheet" href="themes.css?v=4">
   <link rel="stylesheet" href="sync-button.css?v=2">
   <link rel="stylesheet" href="settings.css?v=28">
-  <link rel="stylesheet" href="counter.css?v=144">
+  <link rel="stylesheet" href="counter.css?v=145">
   <link rel="stylesheet" href="counter-midnight.css?v=10">
   <link rel="stylesheet" href="floor.css?v=23">
   <link rel="stylesheet" href="floor-edit.css?v=2">
@@ -43,11 +44,12 @@
   <script src="theme-data.js?v=4"></script>
   <script src="theme-artwork.js?v=8"></script>
   <script src="themes.js?v=12"></script>
+  <script src="startup.js?v=1"></script>
   <script src="app-layout.js?v=4" defer></script>
-  <script src="prefs.js?v=13" defer></script>
+  <script src="prefs.js?v=14" defer></script>
   <script src="bill.js?v=4" defer></script>
-  <script src="receipt.js?v=2" defer></script>
-  <script src="sync.js?v=31" defer></script>
+  <script src="receipt.js?v=3" defer></script>
+  <script src="sync.js?v=32" defer></script>
   <script src="sync-button.js?v=2" defer></script>
   <script src="app.js?v=47" defer></script>
   <script src="home-widgets.js?v=10" defer></script>
@@ -55,11 +57,11 @@
   <script src="wifi.js?v=4" defer></script>
   <script src="bluetooth.js?v=6" defer></script>
   <script src="device-controls.js?v=10" defer></script>
-  <script src="sound.js?v=4" defer></script>
+  <script src="sound.js?v=5" defer></script>
   <script src="menu-data.js?v=6" defer></script>
   <script src="order-type-icons.js?v=2" defer></script>
   <script src="events.js?v=1" defer></script>
-  <script src="counter.js?v=115" defer></script>
+  <script src="counter.js?v=116" defer></script>
   <script src="floor-data.js?v=2" defer></script>
   <script src="floor-plan.js?v=1" defer></script>
   <script src="floor-icons.js?v=2" defer></script>
@@ -240,7 +242,7 @@
           <li><button class="settings-row" type="button" data-page="network" data-keywords="network internet online offline connection mobile data cellular check"><span class="settings-row-icon"><svg class="ms" aria-hidden="true"><use href="#ms-language"/></svg></span><span class="settings-row-copy"><strong>Network &amp; internet</strong><span id="settings-network-summary" hidden>Checking connection…</span></span></button></li>
           <li><button class="settings-row" type="button" data-page="bluetooth" data-keywords="bluetooth connected devices pair scan printer scanner headset"><span class="settings-row-icon"><svg class="ms" aria-hidden="true"><use href="#ms-bluetooth"/></svg></span><span class="settings-row-copy"><strong>Bluetooth</strong><span id="settings-bluetooth-summary" hidden>Not connected</span></span></button></li>
           <li><button class="settings-row" type="button" data-page="printers" data-keywords="printers printer bill bills receipt receipts this device kitchen kot kots what this printer prints job language copies role backup printer bluetooth name"><span class="settings-row-icon"><svg class="ms" aria-hidden="true"><use href="#ms-print"/></svg></span><span class="settings-row-copy"><strong>Printers</strong></span></button></li>
-          <li><button class="settings-row" type="button" data-page="sound" data-keywords="sound volume audio mute speaker touch sounds beep"><span class="settings-row-icon"><svg class="ms" aria-hidden="true"><use href="#ms-volume-up"/></svg></span><span class="settings-row-copy"><strong>Sound</strong><span id="settings-sound-summary" hidden>Volume 70%</span></span></button></li>
+          <li><button class="settings-row" type="button" data-page="sound" data-keywords="sound volume audio mute speaker touch sounds beep startup"><span class="settings-row-icon"><svg class="ms" aria-hidden="true"><use href="#ms-volume-up"/></svg></span><span class="settings-row-copy"><strong>Sound</strong><span id="settings-sound-summary" hidden>Volume 70%</span></span></button></li>
           <li><button class="settings-row" type="button" data-page="display" data-keywords="display brightness screen dim light theme themes appearance style colour color look battery percentage navigation bar swipe gestures buttons back home recent apps go dark sleep screen off"><span class="settings-row-icon"><svg class="ms" aria-hidden="true"><use href="#ms-tune"/></svg></span><span class="settings-row-copy"><strong>Display</strong><span id="settings-display-summary" hidden>Brightness 100%</span></span></button></li>
           <li><button class="settings-row" type="button" data-page="billing" data-keywords="billing charges discount dish discount service charge packaging parcel delivery rounding round off gst cgst sgst tax quick picks"><span class="settings-row-icon"><svg class="ms" aria-hidden="true"><use href="#ms-payments"/></svg></span><span class="settings-row-copy"><strong>Billing &amp; charges</strong><span id="settings-billing-summary" hidden>Packaging off · Delivery off</span></span></button></li>
           <li><button class="settings-row" type="button" data-page="kitchen" data-keywords="kitchen"><span class="settings-row-icon"><svg class="ms" aria-hidden="true"><use href="#ms-soup-kitchen"/></svg></span><span class="settings-row-copy"><strong>Kitchen</strong></span></button></li>
@@ -337,6 +339,8 @@
             <div class="st-card">
               <label class="st-sec-head st-sec-switch" for="settings-touch-sounds"><span><span class="st-lab">Touch sounds</span><span class="st-sub">A soft click when you tap buttons and switches. Tap one to hear it.</span></span><input id="settings-touch-sounds" class="st-switch" type="checkbox" role="switch"></label>
               <div id="settings-touch-styles" class="touch-styles st-opts" role="radiogroup" aria-label="Touch sound"></div></div>
+            <div class="st-card">
+              <label class="st-sec-head st-sec-switch" for="settings-startup-sound"><span><span class="st-lab">Startup sound</span><span class="st-sub">Plays as the app starts, and when it's ready.</span></span><input id="settings-startup-sound" class="st-switch" type="checkbox" role="switch" checked></label></div>
           </section>
         </div>
       </section>

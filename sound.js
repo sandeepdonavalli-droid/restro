@@ -1,15 +1,17 @@
 'use strict';
-// Sound: one volume level for RESTRO (0–100) plus optional touch sounds.
+// Sound: one volume level for RESTRO (0–100) plus optional touch sounds, and the startup sound (Update Pack 14: on or
+// off, on by default; startup.js plays it).
 // In the Android app, window.RESTRODevice.setVolume(level) (optional) also sets the
 // device's media volume. In a browser it controls the sounds RESTRO itself plays.
 (() => {
-  const VOLUME_KEY = 'restro.sound.volume.v1', TOUCH_KEY = 'restro.sound.touch.v2', STYLE_KEY = 'restro.sound.touchStyle.v2';
-  let volume = 70, touchSounds = true, audio = null, lastTap = 0, touchStyle = 'click'; // defaults: touch sounds on, Click
+  const VOLUME_KEY = 'restro.sound.volume.v1', TOUCH_KEY = 'restro.sound.touch.v2', STYLE_KEY = 'restro.sound.touchStyle.v2', STARTUP_KEY = 'restro.sound.startup.v1';
+  let volume = 70, touchSounds = true, audio = null, lastTap = 0, touchStyle = 'click', startupSound = true; // defaults: touch sounds on, Click; startup sound on
   try {
     const saved = Number(localStorage.getItem(VOLUME_KEY));
     if (localStorage.getItem(VOLUME_KEY) !== null && Number.isFinite(saved)) volume = Math.max(0, Math.min(100, Math.round(saved)));
     if (localStorage.getItem(TOUCH_KEY) !== null) touchSounds = localStorage.getItem(TOUCH_KEY) === 'true';
     const style = localStorage.getItem(STYLE_KEY); if (style) touchStyle = style;
+    startupSound = localStorage.getItem(STARTUP_KEY) !== 'false';
   } catch {}
 
   function context() {
@@ -102,6 +104,7 @@
     const touch = document.getElementById('settings-touch-sounds'); if (touch) touch.checked = touchSounds;
     document.querySelectorAll('input[name="touch-style"]').forEach(input => { input.checked = input.value === touchStyle; });
     const list = document.getElementById('settings-touch-styles'); if (list) list.classList.toggle('touch-off', !touchSounds);
+    const start = document.getElementById('settings-startup-sound'); if (start) start.checked = startupSound;
   }
   function setVolume(value) {
     volume = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
@@ -117,6 +120,12 @@
     window.dispatchEvent(new CustomEvent('restro:volume-changed', { detail: { volume } }));
   }
 
+  function setStartupSound(on) {
+    startupSound = Boolean(on);
+    try { localStorage.setItem(STARTUP_KEY, String(startupSound)); } catch {}
+    paint();
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     for (const id of ['quick-volume-range', 'settings-volume-range']) {
       const input = document.getElementById(id); if (!input) continue;
@@ -124,6 +133,7 @@
       input.addEventListener('change', () => play('tick')); // preview when the slider is released
     }
     document.getElementById('settings-touch-sounds')?.addEventListener('change', event => setTouchSounds(event.target.checked));
+    document.getElementById('settings-startup-sound')?.addEventListener('change', event => setStartupSound(event.target.checked));
     renderStyles(); paint();
   });
   // Touch sounds: a soft click on buttons and switches.
@@ -138,8 +148,9 @@
   window.RestroSound = Object.freeze({
     get volume() { return volume; },
     get touchSounds() { return touchSounds; },
+    get startupSound() { return startupSound; },
     get touchStyle() { return STYLES.find(style => style.id === touchStyle); },
     styles: STYLES.map(({ id, name, detail }) => ({ id, name, detail })),
-    label, setVolume, setTouchSounds, setTouchStyle, playTouch, play
+    label, setVolume, setTouchSounds, setTouchStyle, setStartupSound, playTouch, play
   });
 })();

@@ -71,6 +71,20 @@ Run it after any change to how the page talks to the app.
   falls back to the browser's printing.
 - `addJavascriptInterface` objects take and return only strings, numbers and booleans. Wrap them in a small script that
   builds `RESTRODevice` (Promises, callbacks and the stop functions included), run before the page's own scripts.
+- **The startup screen** (Theros, Update Pack 14; `startup.js`): the page shows it itself every time it starts, at
+  least 7 seconds, and opens the home screen when it has loaded (the WebView loads it from the app's own copy, so the
+  internet is never needed to start). For it to look as drawn:
+  - Paint the window and the WebView black until the page shows (`setBackgroundColor(Color.BLACK)`), and on Android 12+
+    give the system splash screen a black background and no icon (a transparent `windowSplashScreenAnimatedIcon`): it
+    fades up from black.
+  - `setMediaPlaybackRequiresUserGesture(false)`, so the startup sound plays with no tap (Settings › Sound › Startup
+    sound, on by default; none when the volume is 0).
+  - It stays over everything, the lock screen too, with the page's top layer (a popover): WebView 114 or later.
+  - **Checking printers and devices:** it calls `printer.list()` once (below) and waits 1.2 s at most. A printer with
+    `connected: false` is not connected; no answer is kept as "printers" not answering. Loading carries on either way,
+    and nothing about it shows on the startup screen: it's for the home screen's notifications ("Printer not
+    connected", with the way to connect it), whose design comes with Home badges / notifications.
+  - Cloud sync starts only once the home screen has opened.
 - **`restro:device-ready`:** if `RESTRODevice` can only be set up after the page has started, dispatch this event (no
   `detail`) once it is there. The battery, connectivity, notifications and paper level then connect to it; Wi-Fi,
   Bluetooth, printing, pagers and messages look `RESTRODevice` up each time they are used. Sync between tablets starts
@@ -1765,6 +1779,20 @@ Print it as `25_printed-bill` (Counter Update 7, the customer's copy, the same f
 - **Footer:** each of `footer` on its own line, centred: the service-charge line when there is a service charge
   (`"Service charge is optional — ask us to remove it."`), then the bill footer
   (`"Thank you! Visit again."`, Settings › Business details).
+- **Theros** (Update Pack 14, `03_THEROS-STARTUP-AND-RECEIPT.md`; the Theros package's `03-Receipt`): the receipt above
+  stays exactly as it is; these only add to it, on the bill, the receipt and the refund slip alike.
+  - `promo`: the restaurant's promo / offer box, `[]` or up to 3 lines (32 characters each fit a 58 mm roll, 48 an 80 mm
+    one): after the totals and the boxes under them, a dashed box with its lines centred, above `footer`. `[]`: no box
+    and no space for it.
+  - `theros`: `["Powered by THEROS"]` (with the Theros website as a second line once it's decided, 32 characters at
+    most), or `[]` when the restaurant has switched **Show Powered by Theros** off. The very last lines, after one blank
+    line under the footer (no blank line when nothing is printed above them since the dashed rule), each centred **as
+    text in the printer's normal font** (the standard 12 × 24-dot Font A): normal size, never bold or double size, never
+    an image, so it prints on every thermal printer.
+  - The restaurant's logo at the very top, over its name, when it chooses to print it, comes with Settings / Receipts &
+    bills (not drawn yet). Until then nothing is printed above the name, and the name is the first thing printed.
+  - Anything empty or switched off is skipped completely: never a blank line or space in its place.
+  - The customer's e-receipt on the QR page doesn't show them: Theros is only on paper (and on the startup screen).
 
 Amounts are in rupees.
 
