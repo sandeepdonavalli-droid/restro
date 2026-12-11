@@ -16,7 +16,8 @@
 //   host: { render() (draws its pop-up layer again), toast(text), root() (its element), arrived() (photos on their way
 //   with no picker to show them in), openGallery() (QR Studio: Device gallery), vegMark, pill() (the cover preview's
 //   pill, "Table 7") }
-//   target: { kind: 'dish', id } · { kind: 'logo' } · { kind: 'cover' } · { kind: 'event', id } (its cover) ·
+//   target: { kind: 'dish', id } · { kind: 'logo' } · { kind: 'logoBw' } (the black & white logo, Update Pack 16) ·
+//   { kind: 'cover' } · { kind: 'event', id } (its cover) ·
 //   { kind: 'event-dish', id, dish } · { kind: 'draft', draft, name, price, cat, event: true } (QR Studio's event dish
 //   being written: sets draft.photo) · { kind: 'gallery' } (to look at what comes in)
 (() => {
@@ -154,9 +155,9 @@
     function photosBody() {
       const p = cur, t = p.target, all = PH()?.cached() || [], signed = Boolean(PH()?.ready());
       const uses = PH()?.uses?.() || new Map(), kinds = id => (uses.get(id) || []).map(u => u.kind);
-      const logoId = PH()?.design?.().logo?.id || null;
+      const logoId = PH()?.design?.().logo?.id || null, bwId = PH()?.design?.().logoBw?.id || null;
       const now = currentOf(t), name = nameOf(t), change = Boolean(now);
-      const title = t.kind === 'logo' ? `${change ? 'Change' : 'Choose'} logo` : t.kind === 'cover' ? `${change ? 'Change' : 'Choose'} cover photo`
+      const title = t.kind === 'logo' ? `${change ? 'Change' : 'Choose'} logo` : t.kind === 'logoBw' ? `${change ? 'Change' : 'Choose'} black & white logo` : t.kind === 'cover' ? `${change ? 'Change' : 'Choose'} cover photo`
         : t.kind === 'event' ? `${change ? 'Change' : 'Choose'} cover for ${name}` : t.kind === 'gallery' ? 'Your Gallery'
           : name ? `${change ? 'Change' : 'Choose'} photo for ${name}` : 'Choose a photo';
       const head = el('div', { class: 'qph-head' }, el('div', { class: 'qph-ht' }, el('h3', {}, title), el('p', {}, `From your Gallery · ${plural(all.length, 'photo')}`)),
@@ -174,7 +175,7 @@
       const show = all.filter(x => {
         const k = kinds(x.id);
         return p.tab === 'recent' ? ago(x.addedAt) < RECENT : p.tab === 'unused' ? !k.length : p.tab === 'dishes' ? k.includes('dish')
-          : p.tab === 'brand' ? k.includes('logo') || k.includes('cover') : p.tab === 'events' ? k.includes('event') || k.includes('event-dish') : true;
+          : p.tab === 'brand' ? k.includes('logo') || k.includes('logoBw') || k.includes('cover') : p.tab === 'events' ? k.includes('event') || k.includes('event-dish') : true;
       });
       // (QS11: the batch's photos first, as they come: added, checking, waiting, or not used)
       const files = up ? up.files : [], mineAdded = new Set(files.filter(f => f.state === 'added').map(f => f.photo));
@@ -184,7 +185,7 @@
         return el('button', { type: 'button', class: `qph-tile${on ? ' on' : ''}`, style: bgOf(x.urls.sq400?.webp || x.urls['400']?.webp), 'aria-pressed': String(on), 'aria-label': `Photo added ${new Date(x.addedAt).toLocaleDateString('en-IN')}`,
           onclick: () => { if (going() || t.kind === 'gallery') return; p.picked = on ? null : x.id; host.render(); } },
           on ? el('span', { class: 'qph-tick' }, icon('check')) : null,
-          x.id === logoId ? el('span', { class: 'qph-tag dark' }, 'Logo') : fresh ? el('span', { class: 'qph-tag' }, 'Added just now') : null);
+          x.id === logoId ? el('span', { class: 'qph-tag dark' }, 'Logo') : x.id === bwId ? el('span', { class: 'qph-tag dark' }, 'B&W logo') : fresh ? el('span', { class: 'qph-tag' }, 'Added just now') : null);
       };
       const waitTile = f => el('div', { class: `qph-tile ${f.state}`, role: 'img', 'aria-label': f.state === 'failed' ? reasonText(f.reason) : f.state === 'checking' ? 'Checking' : 'Waiting' },
         f.state === 'failed' ? [el('span', { class: 'qph-bang', 'aria-hidden': 'true' }, '!'), el('b', {}, reasonText(f.reason))]
@@ -212,10 +213,16 @@
           now && !picked ? 'Ticked: the photo in use now' : t.kind === 'event' ? 'Event cover' : 'Cover photo preview',
           now && !picked ? 'Pick another to replace it.' : t.kind === 'event' ? 'Shown at the top of this event’s QR menu.' : 'Wide photo, across the top of your Table, Takeaway and Menu QR pages.');
       }
+      // (Update Pack 16) the black & white logo, shown on white as it prints
+      if (t.kind === 'logoBw') {
+        const sq = picked ? picked.urls.sq400?.webp || picked.urls['400']?.webp : now?.sq || now?.url;
+        return use('Use as black & white logo', el('div', { class: 'qph-dprev' }, el('span', { class: 'qph-dthumb bw', style: bgOf(sq) }), el('span', { class: 'qph-dt' }, el('span', { class: 'qph-dn' }, el('b', {}, 'B&W logo')), el('span', {}, 'Black on white, for printing'))),
+          now ? 'Ticked: the photo in use now' : 'Your black & white logo', now ? 'Pick another to replace it.' : 'Prints on bills and QR cards from the receipt printer.');
+      }
       if (t.kind === 'logo') {
         const sq = picked ? picked.urls.sq400?.webp || picked.urls['400']?.webp : now?.sq || now?.url;
         return use('Use as logo', el('div', { class: 'qph-dprev' }, el('span', { class: 'qph-dthumb', style: bgOf(sq) }), el('span', { class: 'qph-dt' }, el('span', { class: 'qph-dn' }, el('b', {}, 'Logo')), el('span', {}, 'Square · at least 512 px'))),
-          now ? 'Ticked: the photo in use now' : 'Your logo', now ? 'Pick another to replace it.' : 'Shows on your QR menus, and on bills if you choose.');
+          now ? 'Ticked: the photo in use now' : 'Your logo', now ? 'Pick another to replace it.' : 'Shows on your QR menus, e-receipts and the QR cards you send.');
       }
       const d = t.kind === 'draft' ? { name, price: t.price, catName: t.cat || '', veg: t.veg } : dishOf(t) || {};
       const event = t.kind === 'draft' ? t.event !== false : t.kind === 'event-dish';
@@ -233,7 +240,7 @@
       if (t.kind === 'draft') { t.draft.photo = PH().ref(photo); close(); return; }
       PH().setSpot(spotOf(t), photo);
       const name = nameOf(t);
-      host.toast(t.kind === 'logo' ? 'Logo changed' : t.kind === 'cover' ? 'Cover photo changed' : t.kind === 'event' ? `Cover set for ${name}` : `Photo set for ${name || 'the dish'}`);
+      host.toast(t.kind === 'logo' ? 'Logo changed' : t.kind === 'logoBw' ? 'Black & white logo changed' : t.kind === 'cover' ? 'Cover photo changed' : t.kind === 'event' ? `Cover set for ${name}` : `Photo set for ${name || 'the dish'}`);
       close();
     }
     // Remove photo (GA8): off the dish (or the logo, cover, event); the photo goes to Not used, not to Deleted

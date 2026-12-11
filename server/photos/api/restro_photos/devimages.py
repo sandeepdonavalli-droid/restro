@@ -18,6 +18,8 @@ async def photo(request):
         return Response('Not found', status_code=404, media_type='text/plain')
     return FileResponse(path, media_type='image/webp' if name.endswith('.webp') else 'image/jpeg', headers={
         'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox",
-        'Cache-Control': 'public, max-age=31536000, immutable', 'Cross-Origin-Resource-Policy': 'cross-origin'})
+        'Cache-Control': 'public, max-age=31536000, immutable', 'Cross-Origin-Resource-Policy': 'cross-origin',
+        # (Theros Update Pack 16: a page may draw the photo, the logo on the customer's e-receipt; nothing is sent back)
+        'Access-Control-Allow-Origin': '*'})
 
 app = Starlette(routes=[Route('/{name}', photo)])

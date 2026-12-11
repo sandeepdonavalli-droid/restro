@@ -24,7 +24,7 @@ html[data-app-theme="midnight"] .gallery-app{color-scheme:dark;
   --ga-red:#FFB0B0;--ga-red-tint:#4A1414;--ga-red-edge:#A33A3A;--ga-solid-red:#C42B1C;--ga-amber:#E8B65C;
   --ga-seg:#1B2539;--ga-seg-on:#E9EEF8;--ga-seg-on-text:#0B1220;--ga-seg-off:#C5CEDD;--ga-chip:#1E2A42;--ga-chip-edge:#3D485C;--ga-chip-on:#E9EEF8;--ga-chip-on-text:#0B1220;--ga-chip-on-count:#3A4660;
   --ga-uchip-on:#E9EEF8;--ga-uchip-on-text:#0B1220;--ga-echip-on:#E9EEF8;--ga-echip-on-text:#0B1220;
-  --ga-card-edge:#28344C;--ga-card-sh:rgba(0,0,0,.35);--ga-row-edge:#28344C;--ga-way-edge:#3E5FA2;
+  --ga-card-edge:#28344C;--ga-card-sh:rgba(0,0,0,.35);--ga-row-edge:#28344C;--ga-way-edge:#3E5FA2;--ga-bw-edge:transparent;
   --ga-ended:#162B54;--ga-ended-edge:#86AAED;--ga-ended-text:#C9DBFF;
   --ga-round:#1E2A42;--ga-shadow:0 calc(2 * var(--fu)) calc(6 * var(--fu)) rgba(0,0,0,.35);--ga-card-shadow:0 calc(6 * var(--fu)) calc(16 * var(--fu)) rgba(0,0,0,.35);
   --ga-slot:#121B2D;--ga-slot-edge:#3A4660;--ga-slot-icon:#8FB2FF;--ga-slot-text:#8D97AB;--ga-uthumb-edge:#3A4660;
@@ -170,18 +170,22 @@ html[data-app-theme="midnight"] .ga-round{box-shadow:inset 0 0 0 1px rgba(255,25
 .ga-dish>span{margin:calc(1 * var(--fu)) 0 0 calc(2 * var(--fu));font-size:calc(13.5 * var(--fu));font-weight:500;line-height:calc(18 * var(--fu));color:var(--ga-text2)}
 
 /* ---------- GA9 Logo & cover ---------- */
-.ga-brands{display:grid;grid-template-columns:calc(518 * var(--fu)) 1fr;gap:calc(26 * var(--fu));align-items:start;padding-top:calc(9.5 * var(--fu))}
+/* (Theros Update Pack 16) three cards: the logo in colour, the logo in black & white, the cover photo (437 · 437 · the rest, 27 apart) */
+.ga-brands{display:grid;grid-template-columns:calc(437 * var(--fu)) calc(437 * var(--fu)) minmax(0,1fr);gap:calc(27 * var(--fu));align-items:start;padding-top:calc(9.5 * var(--fu))}
 .ga-brand{display:flex;flex-direction:column;align-items:flex-start;padding:calc(26 * var(--fu)) calc(23 * var(--fu)) calc(25 * var(--fu));border-radius:calc(20 * var(--fu));background:var(--ga-panel);box-shadow:inset 0 0 0 1px var(--ga-card-edge),0 calc(5 * var(--fu)) calc(18 * var(--fu)) var(--ga-card-sh)}
 .ga-brand h3{margin:0;font-size:calc(24 * var(--fu));font-weight:800;line-height:calc(28 * var(--fu));color:var(--ga-text)}
 .ga-bsub{margin:calc(4 * var(--fu)) 0 0;font-size:calc(17 * var(--fu));font-weight:500;color:var(--ga-text2)}
-.ga-root .ga-bimg{width:100%;height:calc(471 * var(--fu));margin-top:calc(18 * var(--fu));border-radius:calc(16 * var(--fu))}
-.ga-brand.logo .ga-bimg:not(.ga-slot){background-size:contain!important}
+.ga-root .ga-bimg{width:100%;height:calc(392 * var(--fu));margin-top:calc(18 * var(--fu));border-radius:calc(16 * var(--fu))}
+.ga-brand:is(.logo,.logoBw) .ga-bimg:not(.ga-slot){background-size:contain!important}
+/* (the black & white logo on white, as it prints, in both themes; a fine edge in Light) */
+.ga-root .ga-brand.logoBw .ga-bimg:not(.ga-slot){background-color:#FFFFFF!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) var(--ga-bw-edge,#D5D9E0)}
 .ga-bimg.ga-slot .gi{width:calc(94.4 * var(--fu));height:calc(94.4 * var(--fu));stroke-width:2}
 .ga-bimg.ga-slot span{font-size:calc(17 * var(--fu))}
 .ga-bbtns{display:flex;gap:calc(12 * var(--fu));margin-top:calc(18 * var(--fu))}
 .ga-bbtns .ga-pill{height:calc(54 * var(--fu));padding:0 calc(24.5 * var(--fu))!important}
 .ga-note{margin:calc(16 * var(--fu)) 0 0;font-size:calc(15.5 * var(--fu));font-weight:500;line-height:calc(22 * var(--fu));color:var(--ga-text2)}
 .ga-note b{font-weight:700;color:var(--ga-text)}
+.ga-note .nw{white-space:nowrap}
 
 /* ---------- GA10 Events ---------- */
 .ga-event{margin-top:calc(9.5 * var(--fu));padding:calc(23 * var(--fu)) calc(23 * var(--fu)) calc(22 * var(--fu));border-radius:calc(20 * var(--fu));background:var(--ga-panel);box-shadow:inset 0 0 0 1px var(--ga-card-edge),0 calc(16 * var(--fu)) calc(20 * var(--fu)) calc(-12 * var(--fu)) var(--ga-card-sh)}

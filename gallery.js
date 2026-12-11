@@ -14,7 +14,8 @@
 //   Deleted; each cover the latest photo large and two more.
 // - Dishes (GA5, GA18): every item of the menu, by category chip, Show: All items / Without photo; a tap gives a dish a
 //   photo (GA7) or changes it (GA8). Long-press does nothing here (dishes, not photos).
-// - Logo & cover (GA9): Change, Remove (the photo goes to Not used). Events (GA10): each event of QR Studio › Event QRs,
+// - Logo & cover (GA9; Theros Update Pack 16: the logo in colour, the logo in black & white for printing, both the
+//   restaurant's own, and the cover photo): Change, Remove (the photo goes to Not used). Events (GA10): each event of QR Studio › Event QRs,
 //   Coming up or Ended, with its cover and its event-only dishes.
 // - A photo (GA11): full screen under the banner (Light: no black, the photo fills it; Back, date and the bar float on it
 //   as white pills); swipe for the next or the one before, no arrows; Edit, Use for a dish (GA11c), Details (GA11b:
@@ -230,7 +231,9 @@
     const u = usesNow(), list = newest(live()), del = deleted(), items = dishes(), have = items.filter(d => dishPhoto(d.id)), without = items.filter(d => !dishPhoto(d.id));
     const of = kinds => list.filter(p => (u.get(p.id) || []).some(x => kinds.includes(x.kind)));
     const unused = list.filter(p => !u.has(p.id)), events = window.RestroEvents?.list() || [], d = PH()?.design?.() || {};
-    const brandText = d.logo && d.cover ? 'Logo · cover photo' : d.logo ? 'Logo' : d.cover ? 'Cover photo' : 'No logo or cover photo yet';
+    // (Update Pack 16: what of the three it has, "Logo · black & white logo · cover photo")
+    const brandParts = [d.logo && 'logo', d.logoBw && 'black & white logo', d.cover && 'cover photo'].filter(Boolean);
+    const brandText = brandParts.length ? brandParts.join(' · ').replace(/^./, c => c.toUpperCase()) : 'No logo or cover photo yet';
     // (the dishes without a photo: as many names as fit on the line, two at most, then "and N more")
     const nophotoText = () => {
       if (!without.length) return 'Every dish has a photo';
@@ -247,7 +250,7 @@
       el('b', {}, title), el('span', { class: 'ga-asub' }, sub));
     return el('div', { class: 'ga-albums' },
       card('dishes', 'Dishes', `${plural(items.length, 'item')} · ${have.length} have a photo`, of(['dish'])),
-      card('brand', 'Logo & cover', brandText, [d.logo, d.cover].filter(Boolean).map(r => list.find(p => p.id === r.id)).filter(Boolean)),
+      card('brand', 'Logo & cover', brandText, [d.logo, d.logoBw, d.cover].filter(Boolean).map(r => list.find(p => p.id === r.id)).filter(Boolean)),
       card('events', 'Events', `${plural(events.length, 'event')} · ${plural(of(['event', 'event-dish']).length, 'photo')}`, of(['event', 'event-dish'])),
       card('unused', 'Not used', `${plural(unused.length, 'photo')} · not on the menu or QR`, unused, 'amber'),
       card('nophoto', 'Dishes without a photo', nophotoText(), []),
@@ -271,17 +274,20 @@
         el('span', { class: 'ga-hint' }, 'Tap a dish to give it a photo')),
       list.length ? el('div', { class: 'ga-dishes' }, list.map(card)) : el('p', { class: 'ga-none' }, view.show === 'without' ? 'Every dish has a photo.' : 'No dishes on the menu yet.')];
   }
+  // (Update Pack 16) three: the logo in colour, the logo in black & white (shown on white, as it prints), the cover photo
+  const BRAND = { logo: ['Add logo', 'Logo removed'], logoBw: ['Add black & white logo', 'Black & white logo removed'], cover: ['Add cover photo', 'Cover photo removed'] };
   function brandPage() {
     const d = PH()?.design?.() || {};
     const box = (kind, title, sub, ref, note) => el('section', { class: `ga-brand ${kind}` }, el('h3', {}, title), el('p', { class: 'ga-bsub' }, sub),
-      ref ? el('button', { type: 'button', class: 'ga-bimg', style: bg(PH()?.photoUrl(kind === 'logo' ? ref.sq || ref.url : ref.url)), 'aria-label': `${title}: change`, onclick: () => picker?.choose({ kind }) })
-        : el('button', { type: 'button', class: 'ga-bimg qph-slot ga-slot', onclick: () => picker?.choose({ kind }) }, icon('image'), el('span', {}, kind === 'logo' ? 'Add logo' : 'Add cover photo')),
+      ref ? el('button', { type: 'button', class: 'ga-bimg', style: bg(PH()?.photoUrl(kind === 'cover' ? ref.url : ref.sq || ref.url)), 'aria-label': `${title}: change`, onclick: () => picker?.choose({ kind }) })
+        : el('button', { type: 'button', class: 'ga-bimg qph-slot ga-slot', onclick: () => picker?.choose({ kind }) }, icon('image'), el('span', {}, BRAND[kind][0])),
       ref ? el('div', { class: 'ga-bbtns' }, el('button', { type: 'button', class: 'ga-pill', onclick: () => picker?.choose({ kind }) }, 'Change'),
-        el('button', { type: 'button', class: 'ga-pill red', onclick: () => { PH().setSpot({ kind }, null); toast(kind === 'logo' ? 'Logo removed' : 'Cover photo removed'); } }, 'Remove')) : null,
+        el('button', { type: 'button', class: 'ga-pill red', onclick: () => { PH().setSpot({ kind }, null); toast(BRAND[kind][1]); } }, 'Remove')) : null,
       el('p', { class: 'ga-note' }, note));
     return el('div', { class: 'ga-brands' },
-      box('logo', 'Logo', 'Square · at least 512 px', d.logo, ['Shows on: ', el('b', {}, 'QR menus'), ' (top of every menu), and on ', el('b', {}, 'bills and receipts'), ' if you choose to print it.']),
-      box('cover', 'Cover photo', 'Wide photo · shown across the top of your QR menu', d.cover, ['Shows on: ', el('b', {}, 'Table, Takeaway and Menu QR'), ' pages. Events can have their own cover (Events album).']));
+      box('logo', 'Logo · colour', 'Square · at least 512 px', d.logo, ['Shows on: ', el('b', {}, 'QR menus'), ', order and bill pages, event pages, ', el('b', { class: 'nw' }, 'e-receipts'), ' and ', el('b', {}, 'QR cards'), ' you send.']),
+      box('logoBw', 'Logo · black & white', 'For printing · black on white', d.logoBw, ['Prints on ', el('b', {}, 'bills'), ' and ', el('b', {}, 'QR cards'), ' from the receipt printer. Receipt printers print black only.']),
+      box('cover', 'Cover photo', 'Wide photo · across the top of your QR pages', d.cover, ['Shows on: ', el('b', {}, 'Table, Takeaway and Menu QR'), ' pages. Events can have their own cover (Events album).']));
   }
   function eventsPage() {
     const now = Date.now(), list = (window.RestroEvents?.list() || []).slice();

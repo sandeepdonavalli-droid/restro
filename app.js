@@ -595,8 +595,15 @@ function alignBannerText(){
 }
 function alignDashboardText(){alignBannerText();}
 // The restaurant's mark at the top left: the first letter of its name on the dark square
-function paintRestaurantMark(){const mark=$('#restaurant-mark');if(mark)mark.textContent=(Array.from($('#restaurant-name').textContent.trim())[0]||'R').toLocaleUpperCase('en-IN');}
-new MutationObserver(paintRestaurantMark).observe($('#restaurant-name'),{childList:true,characterData:true,subtree:true});paintRestaurantMark();
+// (Theros Update Pack 16) the top bar's mark, on every screen: the restaurant's colour logo (Gallery › Logo & cover) in
+// the rounded square where the letter was; no logo: nothing there, the name where the square was. Never a letter.
+function paintRestaurantMark(){
+  const mark=$('#restaurant-mark');if(!mark)return;
+  const d=window.RestroPhotos?.design?.()||{},u=d.logo?(d.logo.sq||d.logo.url):null;
+  if(u){let img=mark.querySelector('img');if(!img){img=document.createElement('img');img.alt='';img.draggable=false;img.decoding='async';mark.replaceChildren(img);}if(img.getAttribute('src')!==u)img.src=u;mark.hidden=false;}
+  else{mark.replaceChildren();mark.hidden=true;}
+}
+window.addEventListener('restro:photos-changed',paintRestaurantMark);document.addEventListener('DOMContentLoaded',paintRestaurantMark);paintRestaurantMark();
 // The top bar's date and time, "Fri, 6 Nov · 8:35 AM"
 function updateClock(){
   const now=new Date();

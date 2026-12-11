@@ -441,14 +441,16 @@ When a device signs in to the restaurant, the cloud gives it its token and regis
 server (`POST <photo server>/v1/internal/devices`, server to server, with the cloud's key; never from a tablet). A
 device signed out of the restaurant is signed out of the photos too (`DELETE` the same).
 
-What is shared is only where a photo is: a dish's photo address (`restro.menuPhotos.v1`), the logo's and the cover
-photo's (`restro.menuDesign.v1`, `logo` and `cover`; Update Pack 14) and an event's own photos (`restro.events.v1`: its
+What is shared is only where a photo is: a dish's photo address (`restro.menuPhotos.v1`), the logo's, the black & white
+logo's and the cover photo's (`restro.menuDesign.v1`, `logo`, `logoBw` and `cover`; Update Packs 14 and 16) and an event's own photos (`restro.events.v1`: its
 `cover`, and each event-only dish's `photo`). Each is an address on the photo server's image address, which serves only
 the rebuilt photos. Where each photo is used is worked out from these on each device (`RestroPhotos.uses()`); the
 Gallery app (`gallery.js`) and QR Studio show and change the same places.
 
-- `logo` `{ id, url, sq }`: the restaurant's one logo, square; it shows in the Gallery and QR Studio (and on bills only
-  if the restaurant chooses to print it: not built yet). `cover` `{ id, url }`: the wide photo across the top of the
+- `logo` `{ id, url, sq }`: the restaurant's logo in colour, square (Theros Update Pack 16: by its name on the QR pages,
+  on the e-receipt, on the QR cards sent and in the top bar of every POS screen). `logoBw` `{ id, url, sq }`: its own
+  black & white logo, square, black on white, for paper: printed bills (only with Print logo on bills on) and printed QR
+  cards; the app never makes it from the colour one. `cover` `{ id, url }`: the wide photo across the top of the
   Table, Takeaway and Menu QR pages; an event's own `cover` takes its place on that event's pages. A design saved before
   Update Pack 14 has no `cover` key: its `logo` is the cover (`customer-data.js`). Removing either sets it to `null`
   (the photo stays in the Gallery, in Not used).

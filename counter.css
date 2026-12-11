@@ -936,6 +936,9 @@ html[data-nav="bar"] .cx-pu.dish.pick{top:50%;max-height:calc(100% - calc(23.333
   #print-bill{--p:calc(72mm / 384);width:72mm;margin:0 auto;color:#000;font:calc(16 * var(--p))/1.35 Inter,Roboto,Arial,sans-serif}
   html[data-print="bill"] #print-bill{display:block!important}
   #print-bill h1{margin:0;font-size:calc(24 * var(--p));font-weight:900;line-height:1.35;text-align:center}
+  /* (Theros Update Pack 16, LG13) the black & white logo, a third of the paper wide, over the name, with the thin black
+     edge round its square that LG13 draws (white on white paper shows no edge) */
+  #print-bill .logo{display:block;box-sizing:border-box;width:calc(128 * var(--p));height:calc(128 * var(--p));margin:0 auto calc(10 * var(--p));border:calc(4 * var(--p)) solid #000;border-radius:calc(18 * var(--p));object-fit:cover}
   #print-bill p{margin:0;text-align:center}
   #print-bill .small{font-size:calc(13.5 * var(--p))}
   #print-bill .b{font-weight:800}

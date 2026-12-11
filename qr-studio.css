@@ -656,7 +656,12 @@
 /* ---------- the printed card: the 426-wide Takeaway card of QS2 in card units (--cu), scaled to its place ---------- */
 .qrs-card{--cu:calc(.676 * var(--fu));position:relative;width:calc(426 * var(--cu));box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:calc(25.5 * var(--cu)) calc(31 * var(--cu)) calc(35 * var(--cu));border-radius:calc(24 * var(--cu));background:#FFFFFF;box-shadow:0 calc(12 * var(--cu)) calc(36 * var(--cu)) rgba(28,25,23,.16);color:#1C1917;text-align:center}
 .qrs-card-brand{display:flex;align-items:center;gap:calc(12 * var(--cu));height:calc(34 * var(--cu))}
-.qrs-card-logo{width:calc(34 * var(--cu));height:calc(34 * var(--cu));display:grid;place-items:center;border-radius:calc(8 * var(--cu));background:#1C1917;color:#FFFFFF;font-size:calc(19 * var(--cu));font-weight:800}
+/* (Theros Update Pack 16, LG15–LG17) the restaurant's logo where the letter box was, left of the name, the two centred
+   together: as drawn, beside the name (3.1 times its capitals' height, its corners a quarter round): 46 square, corners
+   10.8, 14 from the name, the row 46 high (the card 12 taller); none: the name alone, the row as before */
+.qrs-card-brand:not(.bare){gap:calc(14 * var(--cu));height:calc(46 * var(--cu))}
+.qrs-card-logo{flex:none;width:calc(46 * var(--cu));height:calc(46 * var(--cu));border-radius:calc(10.8 * var(--cu));overflow:hidden;background:#FFFFFF}
+.qrs-card-logo img{display:block;width:100%;height:100%;object-fit:cover}
 .qrs-card-name{font-size:calc(20 * var(--cu));font-weight:800;letter-spacing:.06em;white-space:nowrap}
 .qrs-card-head{margin-top:calc(10 * var(--cu));font-size:calc(21.5 * var(--cu));font-weight:700;line-height:calc(30 * var(--cu));color:var(--accent);white-space:nowrap}
 .qrs-card-qr{flex:none;width:calc(276 * var(--cu));height:calc(276 * var(--cu));margin-top:calc(39.5 * var(--cu))}
@@ -927,6 +932,9 @@
   #print-qr{width:72mm;margin:0 auto;font-family:Inter,Roboto,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html[data-print="qr"] #print-qr{display:block!important}
   #print-qr .pq-card{--cu:calc(72mm / 426);margin:0 auto;border-radius:0;box-shadow:none;break-after:page;break-inside:avoid}
+  /* (Update Pack 16, LG16: on paper the black & white logo, with a thin black edge round its square, as drawn: white on
+     white paper shows no edge) */
+  #print-qr .qrs-card-logo{box-sizing:border-box;border:calc(2 * var(--cu)) solid #000000}
   /* (the icons as in QR Studio, .qrs-root: the print page is outside it) */
   #print-qr .qi{flex:none}
   #print-qr .qi-line{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}

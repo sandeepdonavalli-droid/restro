@@ -64,6 +64,8 @@ html[data-app-theme="midnight"] :is(.qr-studio-app,.gallery-app) .qph-x{backgrou
 .qph-ft span{font-size:calc(14.5 * var(--fu));line-height:calc(20 * var(--fu));color:var(--qph-sub)}
 .qph-dprev{flex:none;display:flex;align-items:center;gap:calc(12 * var(--fu));width:calc(235 * var(--fu));height:calc(104 * var(--fu));box-sizing:border-box;margin-right:calc(6.5 * var(--fu));padding:0 calc(10 * var(--fu));border-radius:calc(16 * var(--fu));background:var(--qph-prev)}
 .qph-dthumb{flex:none;width:calc(84 * var(--fu));height:calc(84 * var(--fu));border-radius:calc(13 * var(--fu));background:var(--qph-wait) center/cover no-repeat}
+/* (Update Pack 16) the black & white logo: whole, on white, as it prints, in both themes */
+.qph-dthumb.bw{background-color:#FFFFFF!important;background-size:contain!important;box-shadow:inset 0 0 0 1px #D9DCE1}
 .qph-dt{min-width:0;display:flex;flex-direction:column;gap:calc(6 * var(--fu));padding-bottom:calc(2 * var(--fu));font-size:calc(15 * var(--fu));font-weight:600;color:var(--qph-sub)}
 .qph-dn{display:flex;align-items:center;gap:calc(6 * var(--fu));min-width:0}
 .qph-dn b{font-size:calc(16 * var(--fu));font-weight:700;color:var(--qph-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

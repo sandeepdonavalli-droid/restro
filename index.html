@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="themes.css?v=4">
   <link rel="stylesheet" href="sync-button.css?v=2">
   <link rel="stylesheet" href="settings.css?v=28">
-  <link rel="stylesheet" href="counter.css?v=145">
+  <link rel="stylesheet" href="counter.css?v=146">
   <link rel="stylesheet" href="counter-midnight.css?v=10">
   <link rel="stylesheet" href="floor.css?v=23">
   <link rel="stylesheet" href="floor-edit.css?v=2">
@@ -28,18 +28,18 @@
   <link rel="stylesheet" href="orders.css?v=49">
   <link rel="stylesheet" href="orders-midnight.css?v=10">
   <link rel="stylesheet" href="qr-pending.css?v=2">
-  <link rel="stylesheet" href="customer-menu.css?v=2">
-  <link rel="stylesheet" href="qr-studio.css?v=16">
+  <link rel="stylesheet" href="customer-menu.css?v=3">
+  <link rel="stylesheet" href="qr-studio.css?v=17">
   <link rel="stylesheet" href="qr-studio-midnight.css?v=5">
-  <link rel="stylesheet" href="qr-photos.css?v=2">
-  <link rel="stylesheet" href="gallery.css?v=1">
+  <link rel="stylesheet" href="qr-photos.css?v=3">
+  <link rel="stylesheet" href="gallery.css?v=2">
   <link rel="stylesheet" href="pager-hub.css?v=2">
   <link rel="stylesheet" href="calculator.css?v=1">
   <link rel="stylesheet" href="app-widget-controls.css?v=6">
   <link rel="stylesheet" href="notification-shade.css?v=1">
   <link rel="stylesheet" href="battery-status.css?v=3">
   <link rel="stylesheet" href="connectivity-status.css?v=3">
-  <link rel="stylesheet" href="status-bar.css?v=29">
+  <link rel="stylesheet" href="status-bar.css?v=30">
   <link rel="stylesheet" href="launcher.css?v=13">
   <link rel="stylesheet" href="keyboard.css?v=2">
   <script src="theme-data.js?v=4"></script>
@@ -49,10 +49,10 @@
   <script src="app-layout.js?v=4" defer></script>
   <script src="prefs.js?v=14" defer></script>
   <script src="bill.js?v=4" defer></script>
-  <script src="receipt.js?v=3" defer></script>
+  <script src="receipt.js?v=4" defer></script>
   <script src="sync.js?v=32" defer></script>
   <script src="sync-button.js?v=2" defer></script>
-  <script src="app.js?v=48" defer></script>
+  <script src="app.js?v=49" defer></script>
   <script src="home-widgets.js?v=11" defer></script>
   <script src="connectivity-status.js?v=5" defer></script>
   <script src="wifi.js?v=5" defer></script>
@@ -62,7 +62,7 @@
   <script src="menu-data.js?v=6" defer></script>
   <script src="order-type-icons.js?v=2" defer></script>
   <script src="events.js?v=1" defer></script>
-  <script src="counter.js?v=116" defer></script>
+  <script src="counter.js?v=117" defer></script>
   <script src="floor-data.js?v=2" defer></script>
   <script src="floor-plan.js?v=1" defer></script>
   <script src="floor-icons.js?v=2" defer></script>
@@ -73,11 +73,11 @@
   <script src="customers.js?v=4" defer></script>
   <script src="orders.js?v=42" defer></script>
   <script src="vendor/qrcode-generator.js?v=1" defer></script>
-  <script src="customer-menu.js?v=1" defer></script>
-  <script src="photos.js?v=2" defer></script>
-  <script src="photo-picker.js?v=1" defer></script>
-  <script src="qr-studio.js?v=18" defer></script>
-  <script src="gallery.js?v=1" defer></script>
+  <script src="customer-menu.js?v=2" defer></script>
+  <script src="photos.js?v=3" defer></script>
+  <script src="photo-picker.js?v=2" defer></script>
+  <script src="qr-studio.js?v=19" defer></script>
+  <script src="gallery.js?v=2" defer></script>
   <script src="pager-hub.js?v=2" defer></script>
   <script src="calculator.js?v=1" defer></script>
   <script src="settings.js?v=34" defer></script>
@@ -146,7 +146,7 @@
     <header id="top-banner" class="top-banner" title="Pull down for quick controls">
       <button id="quick-controls-open" class="quick-controls-trigger sr-only" type="button" aria-label="Open quick controls" aria-haspopup="dialog" aria-controls="quick-controls-dialog">Quick controls</button>
       <div class="identity">
-        <span id="restaurant-mark" class="restaurant-mark" aria-hidden="true">R</span>
+        <span id="restaurant-mark" class="restaurant-mark" aria-hidden="true" hidden></span>
         <span id="restaurant-name" class="restaurant-name">RESTAURANT NAME</span>
         <time id="clock" class="header-time"><span id="clock-date" class="clock-date"></span><span class="clock-dot" aria-hidden="true"> · </span><span class="clock-text">5:30 PM</span></time>
       </div>

@@ -16,6 +16,9 @@
 			Content-Security-Policy "default-src 'none'; sandbox"
 			Cache-Control "public, max-age=31536000, immutable"
 			Cross-Origin-Resource-Policy cross-origin
+			# (Theros Update Pack 16: a page may draw a photo, the logo on the customer's e-receipt, and still save it;
+			# public photos only, nothing sent back, no cookies)
+			Access-Control-Allow-Origin *
 			-Server
 		}
 		file_server

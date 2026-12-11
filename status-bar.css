@@ -2,7 +2,7 @@
    48 high, 28.8 in at the sides, 14.4 between its items, a hairline along its bottom edge and a shadow under it, in the
    home theme's colours (the --bar-* values, launcher.css): solid white in White, white glass in Sea breeze, dark glass
    with white text in Aurora; over an open app the same bar in the same sizes (White's, Sea breeze's, or Aurora's dark
-   one, solid #394147). Left: the restaurant's mark (the first letter of its name, 36 square, radius 10.8, 18 bold), its
+   one, solid #394147). Left: the restaurant's mark (its colour logo, 36 square, radius 10.8: Theros Update Pack 16; none: no mark), its
    name (21.6 bold), then the date and time (18.6 bold). Right, 14.4 apart: our status icons as the tablet reports them (Bluetooth, Wi-Fi, signal:
    they work as before), the battery pill (Counter Update 5), the Online pill (38.4 high, grey with a fine edge, a 10.8 dot: green online; "Offline" amber,
    Update Pack 4) and the signed-in server's profile circle (38.4, their initials; a person outline while nobody is signed
@@ -13,7 +13,10 @@
 :root{--top-banner-height:calc(40 * var(--bn-u))}
 #top-banner{position:sticky;top:0;z-index:3;box-sizing:border-box;height:var(--top-banner-height);min-height:var(--top-banner-height);display:flex;align-items:center;gap:calc(12 * var(--bn-u));padding:0 calc(24 * var(--bn-u));border:0;background:var(--bar-bg);-webkit-backdrop-filter:var(--bar-blur);backdrop-filter:var(--bar-blur);box-shadow:var(--bar-shadow);color:var(--bar-text);font-family:Inter,Roboto,"Segoe UI",Arial,sans-serif;line-height:normal}
 #top-banner .identity{flex:1;min-width:0;display:flex;align-items:center;gap:calc(12 * var(--bn-u))}
-#top-banner .restaurant-mark{flex:none;width:calc(30 * var(--bn-u));height:calc(30 * var(--bn-u));border-radius:calc(9 * var(--bn-u));background:var(--bar-mark-bg);color:var(--bar-mark-text);display:flex;align-items:center;justify-content:center;font-size:calc(15 * var(--bn-u));font-weight:700}
+#top-banner .restaurant-mark{flex:none;width:calc(30 * var(--bn-u));height:calc(30 * var(--bn-u));border-radius:calc(9 * var(--bn-u));overflow:hidden;display:flex}
+/* (Theros Update Pack 16) the restaurant's colour logo in it, in both themes; none: no square, the name in its place */
+#top-banner .restaurant-mark[hidden]{display:none}
+#top-banner .restaurant-mark img{display:block;width:100%;height:100%;object-fit:cover}
 #top-banner .restaurant-name{flex:0 1 auto;min-width:0;max-width:none;font-size:calc(18 * var(--bn-u));font-weight:700;line-height:normal;letter-spacing:.01em;color:var(--bar-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #top-banner .header-time{flex:none;display:block;min-width:0;height:auto;font-size:calc(15.5 * var(--bn-u));font-weight:700;line-height:normal;letter-spacing:0;font-variant-numeric:normal;color:var(--bar-muted);text-align:left;white-space:nowrap} /* the design's own (proportional) digits */
 #top-banner .system-status{flex:none;margin-left:auto;display:flex;align-items:center;gap:calc(12 * var(--bn-u))}

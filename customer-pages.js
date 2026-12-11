@@ -341,8 +341,9 @@
     }
 
     // ---------- Order placed (E1, E2) and "Payment didn't go through" (E3) ----------
-    const band = (pill = true) => el('header', { class: 'cp-band', style: o.logo ? `background-image:url("${String(o.logo).replace(/"/g, '%22')}")` : null },
-      el('div', { class: 'cm-hrow' }, el('h1', { class: 'cm-name' }, restaurant), pill ? el('span', { class: 'cm-pill' }, o.place || where()) : null));
+    // (Update Pack 16, LG02–LG04: the menu's header, shorter: the logo by the name, the cover photo or the accent band)
+    const band = (pill = true) => el('header', { class: `cp-band${o.logo ? '' : ' plain'}`, style: o.logo ? `background-image:url("${String(o.logo).replace(/"/g, '%22')}")` : null },
+      el('div', { class: 'cm-hrow' }, CM().mark?.(o.mark) || null, el('h1', { class: 'cm-name' }, restaurant), pill ? el('span', { class: 'cm-pill' }, o.place || where()) : null));
     const bellButton = () => el('button', { type: 'button', class: 'cp-round', 'aria-label': 'Help', onclick: helpSheet }, icon('bell'));
     const nextNumber = () => { const n = (Number(store('restro.cp.lastOrder')) || 1000) + 1; store('restro.cp.lastOrder', n); return n; };
     // (this phone's order as the restaurant keeps an order (restro.counter.orders.v1; receipt.js), for its receipt (H2): the
@@ -490,7 +491,7 @@
     // (one receipt, as the restaurant prints it (receipt.js, owner 18 Nov 2026: "the receipt should have the bill number
     // and all details"): this phone's order, or the table's open order with its payments and what is still due. Never a
     // REPRINT: it's the customer's own copy)
-    const rctx = () => ({ restaurant, business: o.business || {}, taxRate: o.taxRate, copy: true });
+    const rctx = () => ({ restaurant, business: o.business || {}, taxRate: o.taxRate, copy: true, logo: o.mark || null }); // (Update Pack 16: the colour logo at its top)
     const receiptOf = x => window.RestroReceipt.doc(x.rec, 'receipt', { ...rctx(), rec: x.rec });
     function tableReceipts() {
       const out = [], B = o.bill?.order;
@@ -798,7 +799,7 @@
     function build() {
       const old = root, top = old?.querySelector('.cm-scroll')?.scrollTop || 0, off = !canOrder();
       // (captain mode: its bar over the top of every page, no Help bell, the cart's View cart › opens Send to kitchen, J3)
-      root = CM().page({ template: o.template, accent: o.accent, kind: off ? 'menu' : kind, pill: o.place || where(), restaurant, logo: o.logo, categories: cats, cart: off ? {} : cartObj(), full: o.full, status: o.status && !captain,
+      root = CM().page({ template: o.template, accent: o.accent, kind: off ? 'menu' : kind, pill: o.place || where(), restaurant, logo: o.logo, mark: o.mark, categories: cats, cart: off ? {} : cartObj(), full: o.full, status: o.status && !captain,
         bell: !captain, inset: captain ? CAPBAR : 0,
         onDish: id => dishSheet(id), onAdd: id => (s.cart.get(id) ? dishSheet(id) : add(id)), onMenu: menuList, onSearch: search, onCart: captain ? sendPage : cartSheet, onBell: helpSheet });
       root.classList.add('cp-root');

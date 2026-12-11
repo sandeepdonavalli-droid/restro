@@ -189,11 +189,18 @@
 
 /* ---------- Order placed (E1, E2) and "Payment didn't go through" (E3) ---------- */
 /* (the header photo as the designs place it, a little below the middle, so the picture isn't cut: owner, 1 Dec 2026) */
-.cp-band{position:relative;height:150px;margin:0 -18px;background:#2A2522 50% 60%/cover no-repeat}
+/* (Theros Update Pack 16, LG02–LG04: the menu's header, shorter: the logo, the name and the pill as on the menu, the
+   cover photo 182 high; no cover photo: the menu's plain band in the accent colour, 126 high) */
+.cp-band{position:relative;height:182px;margin:0 -18px;background:#2A2522 50% 60%/cover no-repeat}
 .cp-band::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.66),rgba(0,0,0,.3) 70%,rgba(0,0,0,.2))}
 .cp-band .cm-hrow{right:18px}
-.cp-band .cm-name{top:42px}
-.cp-band .cm-pill{top:var(--cp-bp-top,42px);height:var(--cp-bp-h,29px);padding:0 var(--cp-bp-pad,11px);font-size:var(--cp-bp-fs,13px);border-radius:var(--cp-bp-r,14.5px)}
+.cp-band.plain{height:126px;background:var(--acc)}
+.cp-band.plain::after{display:none}
+.cp-band.plain .cm-mark{top:43px;width:52px;height:52px;margin:0 3px 0 0;padding:0;background:transparent;box-shadow:0 2px 8px rgba(0,0,0,.16)}
+.cp-band.plain .cm-name{color:var(--on-acc)!important}
+.cp-band.plain .cm-pill{border-color:var(--on-acc)!important;background:transparent!important;color:var(--on-acc)!important}
+.cm-t-cafe .cp-band.plain .cm-pill{background:#FFD9A8!important;color:#2C2014!important}
+:is(.cm-t-chalkboard,.cm-t-classic-list,.cm-t-minimal) .cp-band.plain .cm-pill{background:var(--on-acc)!important;color:var(--acc)!important}
 .cp-hero{display:flex;align-items:center;gap:14px;margin-top:18px}
 .cp-done .cp-hero + .cp-label{margin-top:17px}
 .cp-okdot.big{flex:none;width:54px;height:54px}
@@ -401,11 +408,7 @@
 .cm-t-editorial .cp-number{padding:12px 14px}
 
 /* ---------- the band on Order placed and the messages: its pill as drawn in each template (E, G) ---------- */
-.cm-t-cafe{--cp-bp-h:27px;--cp-bp-pad:11.5px;--cp-bp-r:13.5px}
-.cm-t-editorial{--cp-bp-top:43px;--cp-bp-pad:11.75px;--cp-bp-fs:12.6px;--cp-bp-r:0}
-.cm-t-chalkboard{--cp-bp-top:46px;--cp-bp-pad:10.75px;--cp-bp-fs:13.4px;--cp-bp-r:7px}
-.cm-t-classic-list{--cp-bp-top:43px;--cp-bp-h:27px;--cp-bp-pad:11.5px;--cp-bp-r:7px}
-.cm-t-minimal{--cp-bp-top:44px;--cp-bp-h:27px;--cp-bp-pad:11.5px;--cp-bp-r:0}
+
 /* (the Menu QR's "To order, please ask our staff." box, C6) */
 .cm-t-fresh-grid{--cp-ask-line:#D4D3CF;--cp-ask-bg:#F6F3EE}
 .cm-t-cafe{--cp-ask-line:#DCD4D1;--cp-ask-bg:#FEF4EB}

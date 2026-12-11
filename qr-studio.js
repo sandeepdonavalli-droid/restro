@@ -563,12 +563,18 @@
   const qrMark = r => (r.kind === 'table' ? r.name : null);
 
   // ---------- the printed card (the screens' preview and the colour PDF's look) ----------
+  // (Theros Update Pack 16, LG15–LG17) the restaurant's logo by its name, where the letter box was: in colour on screen
+  // and on the cards sent, the restaurant's own black & white logo on the cards printed; none: the name alone. Never a
+  // letter badge.
+  const logoUrls = () => { const d = window.RestroPhotos?.design?.() || {}; return { logo: d.logo ? d.logo.sq || d.logo.url : null, logoBw: d.logoBw ? d.logoBw.sq || d.logoBw.url : null }; };
+  const safeImg = u => (typeof u === 'string' && /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/)[^\s"'()\\<>]+$/.test(u) ? u : null);
+  const brandRow = (restaurant, logo) => el('div', { class: `qrs-card-brand${safeImg(logo) ? '' : ' bare'}` },
+    safeImg(logo) ? el('span', { class: 'qrs-card-logo' }, el('img', { src: safeImg(logo), alt: '', draggable: 'false' })) : null, el('span', { class: 'qrs-card-name' }, restaurant));
   // Drawn on the 426-wide Takeaway card of the designs (--cu, card units) and scaled to where it shows
   function cardEl(r, opts = {}) {
     const k = KINDS[r.kind], name = r.kind === 'table' ? tableLabel(r.name) : k.title, restaurant = window.RestroRestaurantName?.value || '';
-    const logo = (Array.from(restaurant.trim())[0] || 'R').toLocaleUpperCase('en-IN');
     return el('div', { class: `qrs-card k-${r.kind}${opts.sample ? ' sample' : ''}`, style: `--accent:${k.accent}`, role: 'img', 'aria-label': `${name} card: ${linkOf(r)}` },
-      el('div', { class: 'qrs-card-brand' }, el('span', { class: 'qrs-card-logo' }, logo), el('span', { class: 'qrs-card-name' }, restaurant)),
+      brandRow(restaurant, logoUrls().logo),
       el('div', { class: 'qrs-card-head' }, k.heading),
       qrSvg(urlOf(r), qrMark(r), k.accent, 'qrs-card-qr'),
       el('div', { class: 'qrs-card-title' }, icon(k.icon, 'qrs-card-ti'), el('span', {}, name)),
@@ -941,8 +947,7 @@
   }
   // (an event table's number on its QR: a Floor table's name as Floor has it now)
   const tableMark = t => String(t.floor ? floor().tables.find(x => x.id === t.floor)?.name ?? t.name : t.name);
-  const brandEl = () => { const restaurant = window.RestroRestaurantName?.value || '', logo = (Array.from(restaurant.trim())[0] || 'R').toLocaleUpperCase('en-IN');
-    return el('div', { class: 'qrs-card-brand' }, el('span', { class: 'qrs-card-logo' }, logo), el('span', { class: 'qrs-card-name' }, restaurant)); };
+  const brandEl = () => brandRow(window.RestroRestaurantName?.value || '', logoUrls().logo);
   // One QR for the whole event: its card (EV2), drawn as the Takeaway card, in teal, with the event's dates and line. An
   // event table's (t): as EV3's card preview, its hours on top, "Event table 3" with its number on the QR, the event and
   // its days, "Scan, order and pay. Your food comes to your table." (printed the same way)
@@ -1690,7 +1695,7 @@
   function phoneEl(id, kind, cats, big = false) {
     const { tables } = floor(), t = tables.find(x => qrOfTable(x.id)) || tables[0], first = cats.flatMap(c => c.items).find(d => !d.out);
     const page = window.RestroCustomerMenu?.page({ template: id, accent: design.accent, kind, pill: kind === 'table' ? tableLabel(t?.name ?? '1') : kind === 'takeaway' ? 'Takeaway' : 'Menu',
-      restaurant: window.RestroRestaurantName?.value || '', logo: design.cover?.url || null, categories: cats, cart: first && kind !== 'menu' ? { [first.id]: 1 } : {}, status: true }) || el('div');
+      restaurant: window.RestroRestaurantName?.value || '', logo: design.cover?.url || null, mark: design.logo?.sq || design.logo?.url || null, categories: cats, cart: first && kind !== 'menu' ? { [first.id]: 1 } : {}, status: true }) || el('div');
     if (!big) page.inert = true;
     return el('div', { class: `qrs-md-phone${big ? ' big' : ''}` }, el('div', { class: 'qrs-md-screen' }, page));
   }
@@ -2197,7 +2202,7 @@
   }
   function printCard(r) {
     const k = KINDS[r.kind], name = freshName(r), title = r.kind === 'table' ? tableLabel(name) : k.title, mark = r.kind === 'table' ? name : null;
-    return { kind: r.kind, accent: k.accent, restaurant: window.RestroRestaurantName?.value || '', heading: k.heading, title, mark, lines: [...k.lines], note: k.note || null,
+    return { kind: r.kind, accent: k.accent, restaurant: window.RestroRestaurantName?.value || '', ...logoUrls(), heading: k.heading, title, mark, lines: [...k.lines], note: k.note || null,
       linkLabel: 'QR not scanning? Type this link', link: linkOf(r), url: urlOf(r), qr: qrOfCard(urlOf(r), mark) };
   }
   function printQrs(list) {
@@ -2217,8 +2222,8 @@
   // (Update Pack 6) An event's cards for printing and sending: one QR for the whole event (its name, dates and line), or
   // each event table's (its number on the QR, the event's name and dates under it); one: only that event table's
   function eventPrintCards(e, one = null) {
-    const restaurant = window.RestroRestaurantName?.value || '', linkLabel = 'QR not scanning? Type this link';
-    const card = (path, title, mark, heading, lines) => ({ kind: 'event', accent: KINDS.event.accent, restaurant, heading, title, mark, lines, note: null, linkLabel, link: `${HOST}/${path}`, url: `https://${HOST}/${path}`, qr: qrOfCard(`https://${HOST}/${path}`, mark) });
+    const restaurant = window.RestroRestaurantName?.value || '', linkLabel = 'QR not scanning? Type this link', logos = logoUrls();
+    const card = (path, title, mark, heading, lines) => ({ kind: 'event', accent: KINDS.event.accent, restaurant, ...logos, heading, title, mark, lines, note: null, linkLabel, link: `${HOST}/${path}`, url: `https://${HOST}/${path}`, qr: qrOfCard(`https://${HOST}/${path}`, mark) });
     if (e.qrs === 'tables') { const w = tableWords(e); return (one ? [one] : eventTables(e)).map(t => card(t.path, eventTableLabel(t), tableMark(t), w.heading, [w.date, w.text])); }
     const mode = MODES[e.mode] || MODES.both;
     return e.path ? [card(e.path, e.name, null, mode.heading, [datesText(e), mode.line])] : [];
@@ -2279,9 +2284,9 @@
   // A card on the print page: the card on screen (cardEl, eventCardEl), from its print data, in its colour
   function printCardEl(c) {
     const k = KINDS[c.kind] || KINDS.table, accent = /^#[0-9A-F]{6}$/i.test(c.accent || '') ? c.accent : '#000000', ev = c.kind === 'event';
-    const logo = (Array.from(String(c.restaurant || '').trim())[0] || 'R').toLocaleUpperCase('en-IN');
+    // (Update Pack 16, LG16: on paper the black & white logo, or none)
     return el('section', { class: `pq-card qrs-card k-${c.kind}${ev && c.mark ? ' k-etable' : ''}`, style: `--accent:${accent}` },
-      el('div', { class: 'qrs-card-brand' }, el('span', { class: 'qrs-card-logo' }, logo), el('span', { class: 'qrs-card-name' }, c.restaurant)),
+      brandRow(c.restaurant, c.logoBw),
       el('div', { class: 'qrs-card-head' }, c.heading), qrSvg(c.url, c.mark, accent, 'qrs-card-qr'),
       el('div', { class: 'qrs-card-title' }, icon(k.icon, 'qrs-card-ti'), el('span', {}, c.title)),
       ev ? [el('div', { class: 'qrs-card-date' }, c.lines[0] || ''), el('div', { class: 'qrs-card-text' }, c.lines.slice(1).join(' '))]

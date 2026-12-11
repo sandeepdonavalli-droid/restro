@@ -17,7 +17,9 @@
 //     delivery, taxes, cgst, sgst, tax, roundOff, total (paise, as bill.js works them out) }; without its sums they are
 //     worked out from its lines (bill.js)
 //   ctx: { restaurant, business (Settings › Business details), taxRate, taxLabel, tableName(id, at: a paid order's time), modLabel(id),
-//     formatPhone(number, country), staff (who is signed in: the server of an order not saved yet) }
+//     formatPhone(number, country), staff (who is signed in: the server of an order not saved yet), logo (Theros Update
+//     Pack 16: the restaurant's logo at the top, the address of its picture: on paper its black & white logo, when
+//     "Print logo on bills" is on; on the customer's e-receipt its colour logo; null: none, the name first) }
 // RestroReceipt.doc(order, kind, opts): the whole document: of(), what it is (kind 'bill' | 'receipt' | 'refund', and
 //   its title), its date and time, the REPRINT box, every payment, what is still due, refunds; opts: ctx and { prints
 //   (this kind's earlier prints of the order), pre (a bill before its number), rec (the order as saved, when `order` is
@@ -104,6 +106,8 @@
       // the very bottom, after one blank line, "Powered by THEROS" and the website, in the printer's normal font: plain,
       // centred, never bold; nothing empty or switched off takes any space
       promo: String(biz.promo || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 3),
+      // (Update Pack 16) the logo at the very top, over the name: the picture's address (https), or null
+      logo: typeof ctx.logo === 'string' && /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/)[^\s"'()\\<>]+$/.test(ctx.logo) ? ctx.logo : null,
       theros: biz.poweredBy === false ? [] : [THEROS, THEROS_SITE].filter(Boolean)
     };
   }
@@ -198,6 +202,10 @@
     try { await Promise.all([400, 700].map(w => document.fonts.load(`${w} 25px ${FAM}`, 'A₹'))); } catch {}
     const W = 808, P = 40, INK = '#111111', F = (w, px) => `${w} ${px}px ${FAM}`;
     const cv = document.createElement('canvas'), c = cv.getContext('2d');
+    // (Update Pack 16, LG11) the restaurant's logo at the top centre, 180 square, corners 30; the name 204.5 lower. Only
+    // when its picture comes in drawable (crossOrigin, so the e-receipt can still be saved); otherwise none, the name first
+    const logo = b.logo ? await new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
+      im.onload = () => ok(im.naturalWidth ? im : null); im.onerror = () => ok(null); setTimeout(() => ok(null), 8000); im.src = b.logo; }) : null;
     const width = (s, font) => { c.font = font; return c.measureText(s).width; };
     // (too wide: a name smaller, anything else cut with "…")
     const fitFont = (s, w, px, max) => { const k = width(s, F(w, px)); return k > max ? F(w, Math.floor(px * max / k * 10) / 10) : F(w, px); };
@@ -236,7 +244,12 @@
       };
       const f25 = F(400, 25), f26 = F(400, 26), f30 = F(400, 30);
       // the restaurant, its address, phone · email, GSTIN · FSSAI
-      y = b.restaurant ? 85 : 43; if (b.restaurant) text(b.restaurant, W / 2, y, fitFont(b.restaurant, 700, 46, W - 2 * P), 'center');
+      if (logo && paint) {
+        const L = 180, x0 = (W - L) / 2, y0 = 54, r = 30, k = Math.max(L / logo.naturalWidth, L / logo.naturalHeight);
+        c.save(); c.beginPath(); c.roundRect(x0, y0, L, L, r); c.clip();
+        c.drawImage(logo, x0 + (L - logo.naturalWidth * k) / 2, y0 + (L - logo.naturalHeight * k) / 2, logo.naturalWidth * k, logo.naturalHeight * k); c.restore();
+      }
+      y = (b.restaurant ? 85 : 43) + (logo ? 204.5 : 0); if (b.restaurant) text(b.restaurant, W / 2, y, fitFont(b.restaurant, 700, 46, W - 2 * P), 'center');
       let g = 42;
       for (const h of [b.address, [b.phone, b.email].filter(Boolean).join(' · '), [b.gstin ? `GSTIN ${b.gstin}` : '', b.fssai ? `FSSAI ${b.fssai}` : ''].filter(Boolean).join(' · ')].filter(Boolean)) {
         wrap(h, f25, W - 2 * P).forEach((s, i) => mid(s, f25, i ? 33.5 : g)); g = 36.5;

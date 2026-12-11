@@ -4,11 +4,13 @@
 // use the same page. Looks are in customer-menu.css; nothing here follows the tablet's theme (B1).
 // - templates: [{ id, name, photos }]: Night, Fresh grid, Café, Editorial (with dish photos) and Chalkboard, Classic
 //   list, Minimal (without). The ids are stored (restro.menuDesign.v1 in qr-studio.js), so they never change.
-// - page({ template, accent, kind, pill, restaurant, logo, categories, cart, status, onDish }):
+// - page({ template, accent, kind, pill, restaurant, logo, mark, categories, cart, status, onDish }):
 //     template: one of the ids; accent: '#RRGGBB' for the buttons, tabs and cart bar, or null for the template's own;
 //     kind: 'table' | 'takeaway' | 'menu' (Menu QR: view only, no add buttons, no cart, no bell: C6; the Help bell is on
 //       Table QRs only: H1); pill: the pill's words (Table 7, Takeaway, Menu); restaurant: its name, always shown in
-//       capitals; logo: the logo photo's address or null (B2); categories: [{ id, name, items: [{ id, name, desc, price
+//       capitals; logo: the cover photo's address or null (B2; Update Pack 14: the cover; none, Update Pack 16: a plain
+//       band in the accent colour); mark: the restaurant's own logo, in colour, or null (Update Pack 16: a rounded
+//       square left of the name; none: the name alone); categories: [{ id, name, items: [{ id, name, desc, price
 //       (rupees), veg, photo, out }] }] (out: sold out, C4); cart: { ‹dish id›: quantity }; status: true draws a phone's
 //       status bar (QR Studio's preview); full: true fills the screen (the customer's phone) instead of a 360 x 760
 //       phone; onDish(id), onAdd(id), onMenu(), onSearch(), onBell(), onCart(): taps, for customer-pages.js;
@@ -62,6 +64,11 @@
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#14120E' : '#FFFFFF';
   }
 
+  // (Update Pack 16) the restaurant's logo by its name: its own picture in a rounded square, or nothing at all
+  const markEl = url => {
+    const u = typeof url === 'string' && /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/)[^\s"'()\\<>]+$/.test(url) ? url : null;
+    return u ? el('span', { class: 'cm-mark' }, el('img', { src: u, alt: '', decoding: 'async', draggable: 'false' })) : null;
+  };
   // (what a page needs to redraw its buttons and cart bar: setCart)
   const pages = new WeakMap();
   function page(o) {
@@ -73,9 +80,12 @@
     if (inset) root.style.setProperty('--cm-inset', `${inset}px`);
     // (a tap the page's owner listens for: onAdd, onDish, onMenu, onSearch, onBell, onCart)
     const tap = (name, ...args) => (o[name] ? e => { e.stopPropagation(); o[name](...args); } : null);
-    const top = el('header', { class: 'cm-top', style: o.logo ? `background-image:url("${String(o.logo).replace(/"/g, '%22')}")` : null },
+    // (Theros Update Pack 16) the cover photo across the top; none: a plain band in the accent colour, shorter. The
+    // restaurant's logo (mark, square, in colour) left of its name, in a small rounded tile (on a photo, a thin white
+    // frame); none: the name alone, in its place. Never a letter badge.
+    const top = el('header', { class: `cm-top${o.logo ? '' : ' plain'}`, style: o.logo ? `background-image:url("${String(o.logo).replace(/"/g, '%22')}")` : null },
       o.status ? el('div', { class: 'cm-status', 'aria-hidden': 'true' }, el('span', {}, '9:41'), el('i', {}, el('b'))) : null,
-      el('div', { class: 'cm-hrow' }, el('h1', { class: 'cm-name' }, String(o.restaurant || '').toLocaleUpperCase('en-IN')), o.pill ? el('span', { class: 'cm-pill' }, o.pill) : null));
+      el('div', { class: 'cm-hrow' }, markEl(o.mark), el('h1', { class: 'cm-name' }, String(o.restaurant || '').toLocaleUpperCase('en-IN')), o.pill ? el('span', { class: 'cm-pill' }, o.pill) : null));
     const tabs = cats.map((c, i) => el('button', { type: 'button', class: `cm-tab${i === 0 ? ' on' : ''}`, 'data-cat': c.id }, c.name));
     const bar = el('nav', { class: 'cm-cats', 'aria-label': 'Categories' }, el('div', { class: 'cm-tabs' }, tabs),
       el('button', { type: 'button', class: 'cm-search', 'aria-label': 'Search', onclick: tap('onSearch') }, icon('search')));
@@ -165,5 +175,5 @@
   }
   const fit = page => fitNames(page);
   document.fonts?.addEventListener?.('loadingdone', () => { for (const p of document.querySelectorAll('.cm')) fitNames(p); });
-  window.RestroCustomerMenu = Object.freeze({ templates: TEMPLATES, page, fit, setCart, goTo, icon, rupees });
+  window.RestroCustomerMenu = Object.freeze({ templates: TEMPLATES, page, fit, setCart, goTo, icon, rupees, mark: markEl });
 })();

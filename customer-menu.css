@@ -27,8 +27,8 @@
 .cm-scroll::-webkit-scrollbar{display:none}
 .cm .ci{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-/* The top (B2): the restaurant's logo photo across it, its name large on top, the pill; until there's a photo, a plain
-   dark band in its place */
+/* The top (B2): the cover photo across it (Update Pack 14), the restaurant's logo and its name large on top, the pill;
+   no cover photo: a plain band in the accent colour (Update Pack 16, below) */
 .cm-top{position:relative;height:300px;background:#2A2522 center/cover no-repeat;overflow:hidden}
 .cm-top::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.72) 0,rgba(0,0,0,.65) 45px,rgba(0,0,0,0) 150px);pointer-events:none}
 .cm-status{position:absolute;z-index:2;left:0;right:0;top:0;height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 25px 0 22.5px;color:#F0E8DA;font-size:14px;font-weight:600;line-height:1}
@@ -41,6 +41,20 @@
 .cm-name.wrap{white-space:normal;text-wrap:balance}
 .cm-name.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:anywhere}
 .cm-pill{position:relative;flex:none;margin-left:auto;top:51px;height:36px;display:flex;align-items:center;padding:0 18px;border-radius:18px;font-size:16.8px;font-weight:700;line-height:1;white-space:nowrap}
+/* (Theros Update Pack 16) the restaurant's logo left of its name, level with the pill: its own picture in a 52 rounded
+   square (corners 12), on a photo in a 2 white frame with a soft shadow; on the plain band no frame. No logo: nothing,
+   the name in its place (never a letter badge, never an empty box) */
+.cm-mark{position:relative;flex:none;top:41px;width:56px;height:56px;box-sizing:border-box;margin:0 3px 0 -2px;padding:2px;border-radius:14px;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.30)}
+.cm-mark img{display:block;width:52px;height:52px;border-radius:12px;object-fit:cover;background:#FFFFFF}
+/* (Update Pack 16) no cover photo: a plain band in the accent colour (the restaurant's, or the template's own), 126
+   high, the name and the status bar in the colour that reads on it, the pill turned so it shows on it */
+.cm .cm-top.plain{height:126px;background:var(--acc)}
+.cm-top.plain::after{display:none}
+.cm-top.plain .cm-mark{top:43px;width:52px;height:52px;margin:0 3px 0 0;padding:0;background:transparent;box-shadow:0 2px 8px rgba(0,0,0,.16)}
+.cm-top.plain .cm-status,.cm-top.plain .cm-name{color:var(--on-acc)!important}
+.cm-top.plain .cm-pill{border-color:var(--on-acc)!important;background:transparent!important;color:var(--on-acc)!important}
+.cm-t-cafe .cm-top.plain .cm-pill{background:#FFD9A8!important;color:#2C2014!important}
+:is(.cm-t-chalkboard,.cm-t-classic-list,.cm-t-minimal) .cm-top.plain .cm-pill{background:var(--on-acc)!important;color:var(--acc)!important}
 
 /* The category bar (C1): sticks to the top, the current one marked; search at its right end, in the same place in every
    template (C2) */

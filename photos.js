@@ -17,8 +17,11 @@
 // - The Gallery app (Update Pack 14; gallery.js draws it): a deleted photo goes to the Deleted album (on the server, with
 //   where it was used, for Restore) for 30 days; Restore, Delete forever and Edit (Crop, Rotate, Brightness: rebuilt
 //   by the server, so Save replaces the photo everywhere it's used). Where each photo is used: uses(), from the dishes'
-//   photos, the logo and the cover photo (QR Studio › Menu design, 'restro.menuDesign.v1') and each event's cover and
-//   dishes ('restro.events.v1'); a photo used nowhere is in Not used.
+//   photos, the logo, the black & white logo and the cover photo (QR Studio › Menu design, 'restro.menuDesign.v1') and
+//   each event's cover and dishes ('restro.events.v1'); a photo used nowhere is in Not used.
+// - (Theros Update Pack 16) Two logos, both the restaurant's own: the colour one (logo: the QR pages, the e-receipt, the
+//   QR cards sent, the top bar) and the black & white one for printing (logoBw: black on white; printed bills and
+//   printed QR cards). The app never makes one from the other.
 // RestroPhotos: the calls, and where photos are used; QR Studio and the Gallery draw the screens (QS9–QS13, EV5, EV6;
 // GA2–GA20).
 (() => {
@@ -169,16 +172,17 @@
   }
 
   // ---------- where photos are used (Update Pack 14) ----------
-  // The menu design's logo (square) and cover photo (wide, across the top of the Table, Takeaway and Menu QR pages). A
-  // design from before Pack 14 had one wide "logo photo" behind the name: that is the cover photo now.
+  // The menu design's logo (square, in colour), its black & white logo (square, for printing: Update Pack 16) and cover
+  // photo (wide, across the top of the Table, Takeaway and Menu QR pages). A design from before Pack 14 had one wide
+  // "logo photo" behind the name: that is the cover photo now.
   function design() {
     const v = load(DESIGN, {}), d = isObj(v) ? v : {};
     const okRef = r => (isObj(r) && photoUrl(r.url) ? { id: String(r.id || ''), url: r.url, ...(photoUrl(r.sq) ? { sq: r.sq } : {}) } : null);
-    return 'cover' in d ? { logo: okRef(d.logo), cover: okRef(d.cover) } : { logo: null, cover: okRef(d.logo) };
+    return 'cover' in d ? { logo: okRef(d.logo), logoBw: okRef(d.logoBw), cover: okRef(d.cover) } : { logo: null, logoBw: okRef(d.logoBw), cover: okRef(d.logo) };
   }
   function storeDesign(change) {
     const v = load(DESIGN, {}), d = isObj(v) ? v : {}, now = design();
-    const next = { ...d, logo: now.logo, cover: now.cover, ...change, at: Date.now(), by: me()?.name || null };
+    const next = { ...d, logo: now.logo, logoBw: now.logoBw, cover: now.cover, ...change, at: Date.now(), by: me()?.name || null };
     try { localStorage.setItem(DESIGN, JSON.stringify(next)); } catch {}
     window.RestroSync?.wrote(DESIGN);
   }
@@ -189,12 +193,13 @@
   }
   const eventDishes = e => [...(Array.isArray(e?.menu?.own) ? e.menu.own : []), ...(Array.isArray(e?.menu?.items) ? e.menu.items : [])].filter(d => isObj(d) && typeof d.id === 'string');
   const dishName = id => { for (const c of window.RestroMenu?.categories || []) { const d = (c.items || []).find(i => i.id === id); if (d) return d.name; } return null; };
-  // Every use: Map(photo id → [{ kind: 'dish' | 'logo' | 'cover' | 'event' | 'event-dish', id, dish, label }])
+  // Every use: Map(photo id → [{ kind: 'dish' | 'logo' | 'logoBw' | 'cover' | 'event' | 'event-dish', id, dish, label }])
   function uses() {
     const out = new Map(), add = (pid, u) => { if (!pid) return; if (!out.has(pid)) out.set(pid, []); out.get(pid).push(u); };
     for (const [id, p] of Object.entries(dishPhotos())) add(p.id, { kind: 'dish', id, label: `${dishName(id) || 'A dish'} · Dish photo` });
     const d = design();
-    if (d.logo) add(d.logo.id, { kind: 'logo', label: 'Logo' });
+    if (d.logo) add(d.logo.id, { kind: 'logo', label: 'Logo · colour' });
+    if (d.logoBw) add(d.logoBw.id, { kind: 'logoBw', label: 'Logo · black & white' });
     if (d.cover) add(d.cover.id, { kind: 'cover', label: 'Cover photo' });
     for (const e of events()) {
       if (!isObj(e) || typeof e.id !== 'string') continue;
@@ -207,7 +212,7 @@
   // The photo at one spot (its ref), or null
   function spotPhoto(u) {
     if (u.kind === 'dish') return dishPhotos()[u.id] || null;
-    if (u.kind === 'logo' || u.kind === 'cover') return design()[u.kind];
+    if (u.kind === 'logo' || u.kind === 'logoBw' || u.kind === 'cover') return design()[u.kind];
     const e = events().find(x => isObj(x) && x.id === u.id);
     if (u.kind === 'event') return isObj(e?.cover) ? e.cover : null;
     if (u.kind === 'event-dish') { const x = eventDishes(e).find(y => y.id === u.dish); return isObj(x?.photo) ? x.photo : null; }
@@ -218,6 +223,7 @@
     const r = p ? ref(p) : null;
     if (u.kind === 'dish') { if (quiet) setDishQuiet(u.id, r); else setDishPhoto(u.id, r); return; }
     if (u.kind === 'logo') storeDesign({ logo: r ? { id: r.id, url: r.url, sq: r.sq } : null });
+    else if (u.kind === 'logoBw') storeDesign({ logoBw: r ? { id: r.id, url: r.url, sq: r.sq } : null });
     else if (u.kind === 'cover') storeDesign({ cover: r ? { id: r.id, url: r.banner || r.url } : null });
     else {
       const list = events(), e = list.find(x => isObj(x) && x.id === u.id);

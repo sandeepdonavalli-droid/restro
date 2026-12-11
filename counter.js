@@ -3164,8 +3164,12 @@
   // price with its add-ons, and the order's sums), the same way it makes the customer's e-receipt on the QR page
   const asKept = o => ({ ...o, lines: o.lines.map(l => ({ id: l.id, name: itemOf(l).name, price: eachOf(l), qty: l.qty, mods: l.mods || [], note: l.note || '',
     ...(l.off ? { off: l.off, ...(l.offReason ? { offReason: l.offReason } : {}) } : {}), ...(l.ev ? { ev: l.ev } : {}) })), ...totalsOf(o) });
+  // (Theros Update Pack 16, LG13) the logo on paper: the restaurant's own black & white logo, only with "Print logo on
+  // bills" on (Settings › Receipts & bills, off by default); none, or no black & white logo: the name first. The colour
+  // logo is never printed.
+  const paperLogo = () => { const bw = window.RestroPhotos?.design?.().logoBw; return window.RestroPrefs?.get('business')?.printLogo === true && bw ? bw.sq || bw.url : null; };
   const billCtx = () => ({ restaurant: localStorage.getItem('restro.restaurantName') || '', business: window.RestroPrefs?.get('business') || {}, taxRate: menu.taxRate, taxLabel: menu.taxLabel,
-    tableName: (id, at) => (at && window.RestroFloor?.tableNameAt?.(id, at)) || window.RestroFloor?.tableName(id), modLabel, formatPhone: (n, c) => window.RestroProfile?.formatPhone?.(n, c) || '', staff: staffName() });
+    tableName: (id, at) => (at && window.RestroFloor?.tableNameAt?.(id, at)) || window.RestroFloor?.tableName(id), modLabel, formatPhone: (n, c) => window.RestroProfile?.formatPhone?.(n, c) || '', staff: staffName(), logo: paperLogo() });
   // Update Pack 3 (04_Printed-slips): the first print of a bill, and of a receipt, is plain; every later print of the
   // same one has a bold black REPRINT box at the top ("Reprinted 7 Nov 2026 12:20 PM · by ‹first name›"), black only. The receipt
   // after payment is a document of its own: TAX INVOICE · RECEIPT, and a boxed "PAID · UPI ₹837" line with the time
@@ -3259,6 +3263,7 @@
     const stamp = t => { const d = new Date(t), h = d.getHours(); return `${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${d.getFullYear()} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
     page.replaceChildren(...[
       bill.reprint ? el('div', { class: 'reprint' }, el('b', {}, 'REPRINT'), el('span', {}, `Reprinted ${stamp(bill.reprint.at)}${bill.reprint.by ? ` · by ${bill.reprint.by}` : ''}`)) : null,
+      bill.logo ? el('img', { class: 'logo', src: bill.logo, alt: '' }) : null, // (Update Pack 16: the black & white logo, when chosen)
       bill.restaurant ? el('h1', {}, bill.restaurant) : null,
       ...(() => { const ls = [bill.address, [bill.phone, bill.email].filter(Boolean).join(' · '), [bill.gstin ? `GSTIN ${bill.gstin}` : '', bill.fssai ? `FSSAI ${bill.fssai}` : ''].filter(Boolean).join(' · ')].filter(Boolean);
         return ls.length ? [el('p', { class: 'small' }, ...ls.flatMap((t, i) => (i ? [el('br'), t] : [t])))] : []; })(),

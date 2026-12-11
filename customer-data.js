@@ -174,10 +174,11 @@
     const name = get('restro.restaurantName');
     if (!name || slugOf(name) !== link.slug) return null;
     const design = json('restro.menuDesign.v1') || {}, soldOut = json('restro.menu.availability.v1')?.soldOut;
-    // (the photo across the top, `logo` here: the cover photo, Update Pack 14; a design from before it has it as logo)
-    const cover = 'cover' in design ? design.cover : design.logo;
+    // (the photo across the top, `logo` here: the cover photo, Update Pack 14; a design from before it has it as logo;
+    // `mark`: the restaurant's own logo in colour, Update Pack 16, by its name on every page and on the e-receipt)
+    const cover = 'cover' in design ? design.cover : design.logo, mark = 'cover' in design ? design.logo : null;
     const base = { restaurant: name.toLocaleUpperCase('en-IN'), template: typeof design.template === 'string' ? design.template : null,
-      accent: /^#[0-9A-F]{6}$/i.test(design.accent || '') ? design.accent : null, logo: https(cover?.url), taxRate: Number(window.RestroMenu?.taxRate) || 0.05, kds: false,
+      accent: /^#[0-9A-F]{6}$/i.test(design.accent || '') ? design.accent : null, logo: https(cover?.url), mark: https(mark?.sq) || https(mark?.url), taxRate: Number(window.RestroMenu?.taxRate) || 0.05, kds: false,
       key: `${link.slug}/${link.kind === 'takeaway' ? 'TK' : link.kind === 'menu' ? 'MN' : link.eventTable ? `E${link.eventTable}` : link.kind === 'event' ? 'EV' : `T${link.table}`}-${link.code}`, code: link.code, business: business(), bill: null };
     const dead = { page: 'dead' };
     if (link.kind === 'event' || link.eventTable) {
