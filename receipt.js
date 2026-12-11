@@ -30,8 +30,9 @@
   const TYPE = { 'dine-in': 'Dine-in', takeaway: 'Takeaway', delivery: 'Delivery', phone: 'Phone call', event: 'Event', online: 'Online' };
   const SERVICE_FOOTER = 'Service charge is optional — ask us to remove it.';
   // (Theros, Update Pack 14: the last lines of the printed bill and receipt, on unless the restaurant switches "Show
-  // Powered by Theros" off; the website once it's decided, 32 characters at most so it never wraps on a 58 mm roll)
-  const THEROS = 'Powered by THEROS', THEROS_SITE = '';
+  // Powered by Theros" off; the website under it (owner, 10 Dec 2026), 32 characters at most so it never wraps on a
+  // 58 mm roll)
+  const THEROS = 'Powered by THEROS', THEROS_SITE = 'www.theros.com';
   // (Update Pack 5: a QR order's own methods; paid by QR and not matched yet, H1: "QR")
   const PAID_AS = { cash: 'Cash', upi: 'UPI', card: 'Card', netbanking: 'Net banking', wallet: 'Wallet', swiggy: 'Swiggy', zomato: 'Zomato' };
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
