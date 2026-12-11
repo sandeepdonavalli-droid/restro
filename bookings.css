@@ -21,8 +21,22 @@
 .bk-top h2{position:absolute;left:calc(233.5 * var(--fu));top:calc(35.1 * var(--fu));margin:0;font-size:calc(30 * var(--fu));font-weight:800;line-height:1;color:#1C1917}
 
 /* ---------- the cards ---------- */
-.bk-form{position:absolute;left:calc(28 * var(--fu));right:calc(28 * var(--fu));top:calc(96 * var(--fu));bottom:calc(98 * var(--fu));display:grid;grid-template-columns:minmax(0,1fr) calc(600 * var(--fu));column-gap:calc(16 * var(--fu))}
+.bk-form{position:absolute;left:calc(28 * var(--fu));right:calc(28 * var(--fu));top:calc(96 * var(--fu));bottom:calc(98 * var(--fu));display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:calc(16 * var(--fu))}
 html[data-nav="bar"] .bk-form{bottom:calc(24 * var(--fu))}
+/* The form fits the screen's height (owner, 11 Dec 2026). The drawings are 1920 × 1080; a screen less high than that (the
+   app's own is 1920 × 1000) made the last card (Reservation, Buzzer) shorter than its contents, so Assign pager ran into
+   the summary row. Now everything in the form (both sides) keeps the drawing's layout, only a little smaller, so the
+   form's height is the drawing's: 838 (New reservation), 836 (Add to waitlist), 856 with the navigation bar, from the
+   top bar (48), the title row (96), the space under it (98, 100, or 24 above the bar's 56) and the screen's height.
+   A screen as high as the drawings, or higher: the drawing's sizes exactly, as before. */
+.bk-form{--bk-fu0:var(--fu)}
+.bk-form>*{--fu:min(var(--bk-fu0),calc((100dvh - 242 * var(--bk-fu0)) / 838))}
+.bk-form.bw>*{--fu:min(var(--bk-fu0),calc((100dvh - 244 * var(--bk-fu0)) / 836))}
+html[data-nav="bar"] .bk-form>*{--fu:min(var(--bk-fu0),calc((100dvh - 224 * var(--bk-fu0)) / 856))}
+.bk-form>.bk-panel{width:calc(600 * var(--fu))}
+/* (so a screen wider than the drawings', where the form is a little smaller, the left side's cards a little wider: the
+   Phone, First name and Last name fields still fill their card, in the drawing's proportions) */
+@media (min-aspect-ratio:1921/1080){.bk-form .bk-fields{grid-template-columns:minmax(0,432fr) minmax(0,360fr) minmax(0,360fr)}}
 .bk-left{min-height:0;display:grid;grid-template-rows:calc(209 * var(--fu)) calc(235 * var(--fu)) calc(127 * var(--fu)) minmax(0,1fr);row-gap:calc(16 * var(--fu))}
 .bk-row2{display:grid;grid-template-columns:calc(330 * var(--fu)) minmax(0,1fr);column-gap:calc(16 * var(--fu))}
 .bk-card{position:relative;box-sizing:border-box;min-height:0;border:1px solid #ECEDEE;border-radius:calc(22 * var(--fu));background:#FFFFFF;
