@@ -733,6 +733,8 @@ dialog.counter-app{top:var(--top-banner-height);bottom:0;background:#F3F4F7;colo
    16, 26 at each end and 30 before UNDO, so there's no empty space; one look for "Pager 18 moved to this order" and every
    other message) */
 .cx-msg{position:absolute;left:calc(552 * var(--u));bottom:calc(21.333 * var(--u));z-index:39;width:max-content;max-width:calc(100% - calc(576 * var(--u)));height:calc(64 * var(--fu));box-sizing:border-box;display:flex;align-items:center;gap:calc(30 * var(--fu));padding:0 calc(26 * var(--fu));border-radius:calc(16 * var(--fu));background:#1F2937;color:#FFFFFF;font-family:Inter,Roboto,"Segoe UI",Arial,sans-serif;font-size:calc(19.3 * var(--fu));line-height:normal;box-shadow:0 calc(10 * var(--u)) calc(30 * var(--u)) rgba(15,23,42,.35);animation:cx-fade .14s ease-out}
+/* (with the navigation bar every message sits just above it, 22 over it: owner, 10 Dec 2026) */
+html[data-nav="bar"] .cx-msg{bottom:calc(22 * var(--fu))}
 /* (Update Pack 4, A4: as wide as what it says; a red "!" on an error; owner, 27 Nov 2026: no green tick any more) */
 .cx-msg-i{flex:none;width:calc(19 * var(--u));height:calc(19 * var(--u));border-radius:999px;display:grid;place-items:center;background:#4ADE80;color:#1F2937;font-style:normal}
 .cx-msg-i svg{width:calc(14 * var(--u));height:calc(14 * var(--u))}

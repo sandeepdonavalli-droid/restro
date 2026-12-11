@@ -216,7 +216,9 @@ function deleteAppPage(index){
   pages=RestroLayout.deletePage(pages,index);if(index<currentPage)currentPage--;currentPage=Math.min(currentPage,pages.length-1);
   saveLayout();renderPages();$('#page-announcement').textContent=`Empty page ${index+1} deleted`;return {pages:pages.length};
 }
-function toast(message){$('#toast').textContent=message;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),2400);}
+// (the message shows in the window on top, beside the navigation bar, so the apps that use it (Customers, Staff, Settings)
+// show theirs over their own window: owner, 10 Dec 2026, every message just above the navigation bar)
+function toast(message){const host=$('#system-navigation')?.parentElement||document.body;if($('#toast').parentElement!==host)host.append($('#toast'));$('#toast').textContent=message;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),2400);}
 function openDialog(id){const dialog=$(`#${id}`);if(!dialog.open)dialog.showModal();}
 function requestAppDeletion(id){
   if(!arranging||!isInstalledApp(id)||deletingApp)return;

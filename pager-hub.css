@@ -273,9 +273,11 @@ html[data-nav="bar"] .ph-ins{bottom:calc(28 * var(--fu))}
 .ph-need.all .ph-b.sm,.ph-miss.all .ph-b.sm{height:calc(54 * var(--fu));font-size:calc(18 * var(--fu))!important}
 .ph-pop.list .ph-pnote{margin-top:auto}
 
-/* ---------- the toast (F2): bottom centre, 40 above the bottom (the navigation bar), 2 seconds, Undo ---------- */
+/* ---------- the toast (F2): bottom centre, 40 above the bottom, 2 seconds, Undo; with the navigation bar just above it, 22
+   over it, as every message (owner, 10 Dec 2026) ---------- */
 .ph-toast{position:absolute;left:50%;bottom:calc(40 * var(--fu));z-index:40;height:calc(64 * var(--fu));box-sizing:border-box;display:flex;align-items:center;gap:calc(23 * var(--fu));padding:0 calc(10 * var(--fu)) 0 calc(26 * var(--fu));border-radius:calc(18 * var(--fu));
   background:var(--ph-toast);color:var(--ph-toast-text);box-shadow:0 calc(10 * var(--fu)) calc(30 * var(--fu)) rgba(15,23,42,.35);transform:translateX(-50%);font-size:calc(19 * var(--fu));font-weight:600;white-space:nowrap}
+html[data-nav="bar"] .ph-toast{bottom:calc(22 * var(--fu))}
 .ph-toast button{height:calc(48 * var(--fu));padding:0 calc(20 * var(--fu))!important;border-radius:calc(12 * var(--fu));background:var(--ph-undo-bg)!important;font-weight:800!important;color:var(--ph-undo)!important}
 
 /* (owner, 8-9 Dec 2026) Pick mode with a pager already on the source: that pager ticked (as Move / Merge's picked table),

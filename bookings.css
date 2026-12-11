@@ -497,7 +497,8 @@ html[data-nav="bar"] .bk-form.bw{bottom:calc(24 * var(--fu))}
 /* ---------- the toast (A5: the Counter's toast; as the Floor's) ---------- */
 .bk-toast{position:absolute;left:50%;bottom:calc(112 * var(--fu));z-index:40;height:calc(56 * var(--fu));box-sizing:border-box;display:flex;align-items:center;padding:0 calc(24 * var(--fu));border-radius:calc(16 * var(--fu));background:#1F2937;color:#FFFFFF;
   box-shadow:0 calc(10 * var(--fu)) calc(30 * var(--fu)) rgba(15,23,42,.35);transform:translateX(-50%);font-size:calc(18 * var(--fu));font-weight:400;white-space:nowrap;pointer-events:none}
-html[data-nav="bar"] .bk-toast{bottom:calc(38 * var(--fu))}
+/* (with the navigation bar every message sits just above it, 22 over it, as the Pager moved bar: owner, 10 Dec 2026) */
+html[data-nav="bar"] .bk-toast{bottom:calc(22 * var(--fu))}
 .bk-toast span{white-space:pre}
 .bk-toast b{font-weight:700}
 /* (Update Pack 11: with Undo, as the Counter's toast: "Pager 3 moved to this order · UNDO") */

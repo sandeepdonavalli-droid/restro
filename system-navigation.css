@@ -73,6 +73,8 @@ html[data-locked] .home-bar{display:none}
 /* Home: its dock clear of the handle in swipe mode, above the bar with it */
 #home .workspace{padding-bottom:var(--nav-h)!important}
 .toast{bottom:calc(var(--nav-h) + 24 * var(--fu))}
+/* (with the navigation bar the message sits just above it, 22 over it, as every app's: owner, 10 Dec 2026) */
+html[data-nav="bar"] .toast{bottom:calc(var(--nav-h) + 22 * var(--fu))}
 
 /* ---------- Swiping an app away, iPhone style (system-navigation.js) ----------
    The open app's windows move as one card: rounded, with a shadow, the handle fading. The home screen shows behind it,
