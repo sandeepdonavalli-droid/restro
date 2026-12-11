@@ -127,8 +127,8 @@
 
   // ---------- sound ----------
   const soundOn = (() => { try { return localStorage.getItem('restro.sound.startup.v1') !== 'false' && localStorage.getItem('restro.sound.volume.v1') !== '0'; } catch { return true; } })();
-  const ext = (() => { try { return new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3'; } catch { return 'mp3'; } })();
-  const clip = name => { try { const a = new Audio(); a.preload = 'auto'; a.src = `assets/theros/startup-${name}.${ext}`; return a; } catch { return null; } };
+  // (MP3, which every browser and the Android app play: one file each, the package's sounds converted)
+  const clip = name => { try { const a = new Audio(); a.preload = 'auto'; a.src = `assets/theros/startup-${name}.mp3`; return a; } catch { return null; } };
   const fire = soundOn ? clip('fire') : null, ready = soundOn ? clip('ready') : null;
   const play = a => { try { a?.play()?.catch(() => {}); } catch {} };   // (a browser may refuse sound before a tap)
 
