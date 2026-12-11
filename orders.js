@@ -29,6 +29,11 @@
 //   bars). A device keeps 4 business days (RestroSync.keepOrders); older days come from the cloud in batches as the
 //   list's end comes into view (offline: "Older orders need internet"). Yesterday, a date or a range shows only that.
 // - Long-press starts picking orders to delete: only Due orders that aren't a delivery app's.
+// - (Theros Update Pack 15) ☰ opens and closes the panel, in place, in every view: Classic's sidebar (closed: a thin
+//   strip with Home and the Orders icon, the table wider), Split's tabs and filter rows (closed: Home alone on the rail,
+//   the list higher). Closed by default; coming back from an order keeps it as it was. A blue dot on ☰ while
+//   something in the panel narrows the list (a filter, Due, a tab other than All, a day other than Today), so staff
+//   see the list is filtered with the panel closed; Clear filters clears it.
 // Delivery apps (Swiggy, Zomato…) show what their integration sends with the order: platform, platformNo, platformType
 // ('delivery' or 'pickup'), pickupAt / readyBy, callCode, handover, riderAt, platformLogo; and when the app cancels it,
 // cancelledBy ('Swiggy'), payout ('awaiting', 'paid' or 'unpaid') and payoutAmount. Orders from the restaurant's own
@@ -321,11 +326,14 @@
   let pop = null;                        // a pop-up: { kind, id, … }
   let flash = new Map();                 // id → 'buzzing' | 'buzzed' (the Buzz button while the dock answers)
   let returning = false;                 // an order was opened from here: coming back keeps the filters
+  let panel = false;                     // (Update Pack 15) the panel ☰ opens: closed by default
   let scrollTop = 0, scrolledAt = 0;
   const period = () => range || { from: todayKey(), to: todayKey() };
   const isToday = () => !range || (range.from === todayKey() && range.to === todayKey());
   const pastNow = () => { const p = period(); return p.from !== p.to || p.to < todayKey(); };
   const changed = () => Boolean(query.trim()) || payF.size > 0 || Boolean(dv) || typesF.size > 0 || Boolean(staffF) || dueOnly || tab !== 'all' || sort !== SORT0 || !isToday();
+  // (Update Pack 15) the blue dot on ☰: something in the panel narrows the list ("Today" is the default: not a filter)
+  const filtered = () => payF.size > 0 || Boolean(dv) || typesF.size > 0 || Boolean(staffF) || dueOnly || tab !== 'all' || !isToday();
   function resetFilters() { tab = 'all'; query = ''; payF = new Set(); dv = null; typesF = new Set(); staffF = null; dueOnly = false; sort = SORT0; range = null; menu = null; picking = null; pop = null; scrollTop = 0; }
   // The view and the row style (Settings › Orders display, branch-wide; lookOverride: a preview's)
   let lookOverride = null, sampleRows = null;
@@ -708,7 +716,20 @@
         el('span', {}, `Due · ${t.dueN} order${t.dueN === 1 ? '' : 's'}`), el('b', {}, rupees(t.due)), el('span', { class: 'or-tapc' }, icon('chevron'))));
   }
 
+  // (Update Pack 15) ☰: a round 56 button with three lines, Home's look; a tap opens the panel, another closes it (☰
+  // stays where it is), in place: no pop-up, nothing dims. A dropdown menu of the panel goes with it.
+  const MENU_LINES = '<path d="M1.5 1.5H20M1.5 8.5H20M1.5 15.5H20"/>';
+  function menuBtn() {
+    const dot = filtered(), s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 21.5 17'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'or-burger-i'); s.innerHTML = MENU_LINES;
+    return el('button', { type: 'button', class: `or-burger${dot ? ' dot' : ''}`, 'aria-expanded': String(panel), 'aria-label': dot ? 'Menu, filters on' : 'Menu',
+      onclick: () => { panel = !panel; menu = null; render(); root.querySelector('.or-burger')?.focus({ preventScroll: true }); } }, s);
+  }
+
   // ---------- Classic: the sidebar and the order table ----------
+  // (Update Pack 15) the panel closed: a thin strip with Home (or ‹ Counter, as an icon) and the Orders icon (the title
+  // kept for screen readers and the focus on opening, unseen)
+  const stripEl = () => el('aside', { class: 'or-side or-strip' }, homeBtn(true), appIcon(), el('h2', { id: 'orders-title', class: 'sr-only', tabindex: '-1' }, 'Orders'));
   function sideEl(v) {
     return el('aside', { class: 'or-side' },
       el('div', { class: 'or-sh' }, homeBtn(), titleEl()),
@@ -861,6 +882,7 @@
     const block = (key, label, ic, count, extra = {}) => el('button', { type: 'button', role: key ? 'tab' : null, class: `or-rtb${key && tab === key ? ' on' : ''}${extra.cls ? ` ${extra.cls}` : ''}`,
       'aria-selected': key ? String(tab === key) : null, 'aria-label': `${label}, ${count}`, onclick: extra.onclick || (() => pickTab(key)) },
     el('span', { class: 'or-ri' }, icon(ic), el('em', {}, String(count))), el('span', { class: 'or-rtb-t' }, label));
+    if (!panel && viewKind() === 'split') return el('nav', { class: 'or-rail', 'aria-label': 'Orders' }, homeBtn(true)); // (Update Pack 15: closed)
     return el('nav', { class: 'or-rail', 'aria-label': 'Orders' }, homeBtn(true), ...TABS.map(([key, label, ic]) => block(key, label, ic, v.counts[key])),
       el('i', { class: 'or-rsep', 'aria-hidden': 'true' }), block(null, 'Held', 'pauseCircle', heldCount(), { cls: 'or-held', onclick: openHeld }));
   }
@@ -986,11 +1008,11 @@
     if (!picking && !v.list.some(r => r.id === chosen)) chosen = v.list[0]?.id || null;
     const r = v.list.find(x => x.id === chosen);
     listEl = el('div', { class: 'or-ls', onscroll: e => { scrollTop = e.currentTarget.scrollTop; scrolledAt = Date.now(); } }, ...listItems(v, liEl));
-    const r1 = el('div', { class: 'or-r1' }, titleEl(), datePill('or-dd2'), syncBtn('s48'));
+    const r1 = el('div', { class: 'or-r1' }, menuBtn(), titleEl(), datePill('or-dd2'), syncBtn('s48'));
     const head = picking
       ? [slot(r1, 'r1'), slot(el('div', { class: 'or-r2 pick' }, pickedPill(), selectAllBtn(v)), 'pick'), slot(el('p', { class: 'or-phint' }, pickHint()), 'hint')]
-      : [slot(r1, 'r1'), el('div', { class: 'or-r2' }, search, slot(clearBtn('or-clr2'), 'clear')), slot(el('div', { class: 'or-r3' }, ...filterPills('or-dd2')), 'filters'), offlineNote()];
-    return el('div', { class: `or-split ${rowStyle()}${picking ? ' picking' : ''}`, 'data-kind': 'split' }, slot(railEl(v), 'rail'),
+      : [slot(r1, 'r1'), el('div', { class: 'or-r2' }, search, slot(clearBtn('or-clr2'), 'clear')), panel ? slot(el('div', { class: 'or-r3' }, ...filterPills('or-dd2')), 'filters') : null, offlineNote()];
+    return el('div', { class: `or-split ${rowStyle()}${picking ? ' picking' : ''}${panel ? '' : ' shut'}`, 'data-kind': 'split' }, slot(railEl(v), 'rail'),
       el('div', { class: 'or-pane' }, el('div', { class: 'or-ph' }, ...head),
         slot(el('div', { class: 'or-mh-slot' }, matchHint()), 'mhint'),
         slot(el('div', { class: 'or-sorth' }, el('span', {}, `${v.shown.length} order${v.shown.length === 1 ? '' : 's'}`),
@@ -1646,8 +1668,8 @@
     const kind = viewKind();
     if (kind === 'split') return splitLayout(v, search);
     if (kind === 'cards') return cardsLayout(v, search);
-    const top = picking ? [slot(pickBar(v), 'pick')] : [search, slot(el('div', { class: 'or-tools' }, clearBtn(), syncBtn()), 'tools')];
-    return el('div', { class: `or-classic ${rowStyle()}${picking ? ' picking' : ''}`, 'data-kind': 'classic' }, slot(sideEl(v), 'side'),
+    const top = picking ? [slot(pickBar(v), 'pick')] : [slot(menuBtn(), 'menu'), search, slot(el('div', { class: 'or-tools' }, clearBtn(), syncBtn()), 'tools')];
+    return el('div', { class: `or-classic ${rowStyle()}${picking ? ' picking' : ''}${panel ? '' : ' shut'}`, 'data-kind': 'classic' }, slot(panel ? sideEl(v) : stripEl(), 'side'),
       el('div', { class: 'or-main' }, el('div', { class: `or-srow${picking ? ' picking' : ''}` }, ...top), offlineNote(), slot(sheetEl(v), 'sheet')));
   }
   function render() {
@@ -1760,8 +1782,8 @@
     if (!returning) { resetFilters(); fromCounter = false; }
     menu = null; pop = null; picking = null; if (msg) { clearTimeout(msg.timer); msg = null; paintMsg(); }
   });
-  window.addEventListener('restro:screen-locked', () => { returning = false; resetFilters(); if (dialog.open) render(); });
-  window.addEventListener('restro:staff-signed-in', () => { returning = false; resetFilters(); if (dialog.open) render(); });
+  window.addEventListener('restro:screen-locked', () => { returning = false; resetFilters(); panel = false; if (dialog.open) render(); });
+  window.addEventListener('restro:staff-signed-in', () => { returning = false; resetFilters(); panel = false; if (dialog.open) render(); });
   // Back: closes a menu, a pop-up or the receipt first; picking stops; then to Counter when Orders was opened from there
   // (the tablet's Back comes here through RestroSystem.back; Escape on a keyboard through the dialog's cancel)
   function goBack() {
@@ -1809,8 +1831,9 @@
       O(3, 96, 'dine-in', 1210, { table: 'T2', guests: 2, kitchenDoneAt: m(66), method: 'upi', paidAt: new Date(m(58)).toISOString() })];
   }
   function preview({ view: vk = 'classic', rows = 'classic' } = {}) {
-    const keep = { tab, query, payF, dv, typesF, staffF, dueOnly, sort, range, menu, picking, pop, chosen, listEl, scrollTop, flash };
+    const keep = { tab, query, payF, dv, typesF, staffF, dueOnly, sort, range, menu, picking, pop, chosen, listEl, scrollTop, flash, panel };
     tab = 'all'; query = ''; payF = new Set(); dv = null; typesF = new Set(); staffF = null; dueOnly = false; sort = SORT0; range = null; menu = null; picking = null; pop = null; flash = new Map(); scrollTop = 0;
+    panel = false; // (Update Pack 15: the panel's default, closed)
     lookOverride = { view: vk, rows };
     try {
       let vv = view(); const sample = !vv.all.length;
@@ -1820,7 +1843,7 @@
       return { node, sample };
     } finally {
       lookOverride = null; sampleRows = null;
-      ({ tab, query, payF, dv, typesF, staffF, dueOnly, sort, range, menu, picking, pop, chosen, listEl, scrollTop, flash } = keep);
+      ({ tab, query, payF, dv, typesF, staffF, dueOnly, sort, range, menu, picking, pop, chosen, listEl, scrollTop, flash, panel } = keep);
     }
   }
 
@@ -1835,7 +1858,7 @@
       const back = returning && !options.from && !options.find;
       returning = false;
       document.querySelectorAll('dialog[open]').forEach(d => { if (d !== dialog) d.close(); });
-      if (!back) { resetFilters(); fromCounter = options.from === 'counter'; older.days.clear(); older.orders.clear(); older.more = true; }
+      if (!back) { resetFilters(); panel = false; fromCounter = options.from === 'counter'; older.days.clear(); older.orders.clear(); older.more = true; }
       const found = options.find ? (window.RestroCounter?.orders?.() || []).find(o => (o.uid || `n${o.number}`) === options.find) : null;
       if (found) { query = String(found.number); const d = dayOfOrder(found); range = d === todayKey() ? null : { from: d, to: d }; }
       // (H1: a Pending QR order tapped on the home screen's Orders widget: its Customer paid? pop-up over the day's list)

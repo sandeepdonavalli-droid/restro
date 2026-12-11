@@ -14,8 +14,17 @@
 .or-classic{flex:1;min-height:0;display:flex}
 .or-side{position:relative;z-index:1;flex:none;width:calc(240 * var(--fu));box-sizing:border-box;display:flex;flex-direction:column;gap:calc(16 * var(--fu));padding:calc(22 * var(--fu)) calc(16 * var(--fu));background:#EFEDE9;border-right:1px solid #E2DFDA;overflow:visible}
 .or-sh{flex:none;display:flex;align-items:center;gap:calc(14 * var(--fu))}
+/* (Update Pack 15) the panel closed: a strip 88 wide (its line included), Home at 11, the Orders icon under it */
+.or-side.or-strip{width:calc(88 * var(--fu));gap:0;padding:calc(22 * var(--fu)) 0 0 calc(11 * var(--fu));align-items:flex-start}
+.or-strip .or-title-icon{margin:calc(32 * var(--fu)) 0 0 calc(17.5 * var(--fu))}
 /* Home: a raised white circle with the outline house; "‹ Counter" when Orders was opened from there */
 .or-home{flex:none;width:calc(60 * var(--fu));height:calc(60 * var(--fu));border-radius:999px;display:grid;place-items:center;color:#1C1917!important;background:#FFFFFF!important;box-shadow:inset 0 0 0 1px rgba(17,24,39,.10),0 calc(2 * var(--fu)) calc(4 * var(--fu)) rgba(15,23,42,.10),0 calc(6 * var(--fu)) calc(16 * var(--fu)) rgba(15,23,42,.12)}
+/* (Theros Update Pack 15) ☰: a white 56 disc with a soft shadow (no ring, unlike Home), three 21.5-wide lines 7 apart
+   (#111827); the blue dot (#2F6FDE, 12, in a 2.5 white ring) on its top right while something in the panel narrows the list */
+.orders-app .or-burger{position:relative;flex:none;width:calc(56 * var(--fu));height:calc(56 * var(--fu));margin:0;padding:0;border:0;border-radius:999px;display:grid;place-items:center;color:#111827!important;background:#FFFFFF!important;box-shadow:0 calc(2 * var(--fu)) calc(4 * var(--fu)) rgba(28,25,23,.08),0 calc(4 * var(--fu)) calc(12 * var(--fu)) rgba(28,25,23,.10);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.or-burger-i{width:calc(21.5 * var(--fu));height:calc(17 * var(--fu));fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.or-burger.dot::after{content:'';position:absolute;left:calc(42.25 * var(--fu));top:calc(2.25 * var(--fu));width:calc(12 * var(--fu));height:calc(12 * var(--fu));border-radius:50%;background:#2F6FDE;box-shadow:0 0 0 calc(2.5 * var(--fu)) var(--or-dot-ring,#FFFFFF);pointer-events:none}
+.or-burger:focus-visible{outline:calc(3 * var(--fu)) solid #2F6FDE;outline-offset:calc(3 * var(--fu))}
 .or-house{width:calc(34 * var(--fu));height:calc(34 * var(--fu));fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* (P09) opened from Counter: "‹ Counter" in a 52-high pill, and the title smaller beside it */
 .or-home.back{width:auto;height:calc(52 * var(--fu));padding:0 calc(12 * var(--fu)) 0 calc(8 * var(--fu))!important;display:flex;align-items:center;gap:calc(2 * var(--fu));font-size:calc(17 * var(--fu))!important;font-weight:700!important;white-space:nowrap}
@@ -110,6 +119,9 @@
 .or-hd,.or-r{display:grid;grid-template-columns:calc(108 * var(--fu)) calc(76 * var(--fu)) calc(300 * var(--fu)) minmax(0,1fr) calc(166 * var(--fu)) calc(168 * var(--fu)) calc(360 * var(--fu));align-items:center;padding:0 calc(22 * var(--fu)) 0 calc(26 * var(--fu))}
 .or-sheet.picking :is(.or-hd,.or-r){grid-template-columns:calc(58 * var(--fu)) calc(120 * var(--fu)) calc(76 * var(--fu)) calc(300 * var(--fu)) minmax(0,1fr) calc(168 * var(--fu)) calc(190 * var(--fu)) calc(250 * var(--fu))}
 .or-hd{flex:none;height:calc(50 * var(--fu));box-sizing:border-box;background:#FAFAF9;border-bottom:1px solid #E7E5E4}
+/* (Update Pack 15) the panel closed: the table takes the room, its columns a little wider, as SB1 and SB2 draw them */
+.or-classic.shut .or-sheet:not(.picking) :is(.or-hd,.or-r){grid-template-columns:calc(108 * var(--fu)) calc(76 * var(--fu)) calc(350 * var(--fu)) minmax(0,1fr) calc(201 * var(--fu)) calc(190 * var(--fu)) calc(360 * var(--fu))}
+.or-classic.pills.shut .or-sheet:not(.picking) :is(.or-hd,.or-r){grid-template-columns:calc(108 * var(--fu)) calc(76 * var(--fu)) calc(360 * var(--fu)) minmax(0,1fr) calc(203 * var(--fu)) calc(168 * var(--fu)) calc(360 * var(--fu))}
 .or-h{display:flex!important;align-items:center;gap:calc(4 * var(--fu));text-align:left;font-size:calc(15.5 * var(--fu))!important;font-weight:500!important;color:#625C57!important;white-space:nowrap;line-height:normal}
 .or-h.on{color:#1C1917!important;font-weight:600!important}
 .orders-app .or-h .or-i{width:calc(18 * var(--fu));height:calc(18 * var(--fu));fill:#B8B3AE}
@@ -250,6 +262,9 @@
 .or-ph{flex:none;display:flex;flex-direction:column;gap:calc(10 * var(--fu));padding:calc(16 * var(--fu)) calc(18 * var(--fu)) calc(10 * var(--fu));background:#FAFAF9;border-bottom:1px solid #EEECE9}
 .or-r1{display:flex;align-items:center;gap:calc(10 * var(--fu));height:calc(48 * var(--fu))}
 .or-r1 .or-title{margin-right:auto}
+.or-r1 .or-burger{margin:0 calc(5 * var(--fu)) 0 calc(-3 * var(--fu))!important} /* (SB3, SB4: 3 left of the search box, 15 before the title) */
+/* (Update Pack 15) Split with the panel closed: no filter rows, the list right under the search row */
+.or-split.shut .or-ph{padding-bottom:0}
 .or-r2{display:flex;gap:calc(8 * var(--fu))}
 .or-r2.pick{align-items:center;gap:calc(16 * var(--fu));height:calc(54 * var(--fu))}
 .or-r3{display:grid;grid-template-columns:1fr 1fr;gap:calc(8 * var(--fu))}

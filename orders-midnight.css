@@ -332,6 +332,8 @@ html[data-app-theme="midnight"] .orders-app .or-msg.error .or-msg-a{color:#F8A9A
 /* ----- the pack's tokens: exact colours that win over the turned ones ----- */
 html[data-app-theme="midnight"] .orders-app .or-root{background-color:#0B1220!important}
 html[data-app-theme="midnight"] .orders-app .or-home{background-color:#1E2A42!important;background-image:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 2px 4px rgba(0,0,0,.35),0 6px 16px rgba(0,0,0,.45)!important;color:#F1F4FA!important}
+/* (Theros Update Pack 15) ☰ as Home: #1E2A42, its light lines #F1F4FA; the blue dot in a #0B1220 ring */
+html[data-app-theme="midnight"] .orders-app .or-burger{background-color:#1E2A42!important;background-image:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 2px 4px rgba(0,0,0,.35),0 6px 16px rgba(0,0,0,.45)!important;color:#F1F4FA!important;--or-dot-ring:#0B1220}
 html[data-app-theme="midnight"] .orders-app .or-title h2{color:#F1F4FA!important}
 html[data-app-theme="midnight"] .orders-app .or-c.st.open .l1 b,html[data-app-theme="midnight"] .orders-app .or-lm .lst.open b{color:#F1F4FA!important}
 html[data-app-theme="midnight"] .orders-app .or-c.st.late .l1 b,html[data-app-theme="midnight"] .orders-app .or-lm .lst.late b,html[data-app-theme="midnight"] .orders-app .or-c.st .l2.late,html[data-app-theme="midnight"] .orders-app .or-lm .lst .ss.late,html[data-app-theme="midnight"] .orders-app .or-chd .late{color:#FFA066!important}
