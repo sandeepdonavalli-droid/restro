@@ -497,7 +497,7 @@ html[data-nav="bar"] .bk-form.bw{bottom:calc(24 * var(--fu))}
 .bw-ph.nfc{display:flex;align-items:center;gap:calc(14 * var(--fu))}
 .bw-ph.nfc b{font-weight:700;color:#5B21B6}
 .bw-ph.nfc button{font-weight:700!important;color:#1E4FB8}
-.bw-change{flex:none;margin-left:auto;height:calc(56 * var(--fu));padding:0 calc(22.5 * var(--fu))!important;border-radius:999px;background:#FFFFFF!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #CADCFB;font-size:calc(17 * var(--fu))!important;font-weight:700!important;color:#1E4FB8!important}
+.bw-change{flex:none;margin-left:auto!important;height:calc(56 * var(--fu));padding:0 calc(22.5 * var(--fu))!important;border-radius:999px;background:#FFFFFF!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #CADCFB;font-size:calc(17 * var(--fu))!important;font-weight:700!important;color:#1E4FB8!important}
 .bk-sumrow.bw{grid-template-columns:1.85fr 2fr 1fr 1.43fr 1.43fr}
 .bk-sc.off b{color:#A8A29E}
 .bk-panel.bw .bk-hint{font-size:calc(15.9 * var(--fu));color:#1C1917}

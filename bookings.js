@@ -16,7 +16,7 @@
 //   wheels (inside business hours, as the Counter's Schedule), and what it comes to: "Today, 9:45 PM · in 1 h 33 min ·
 //   table shows Reserved from 8:45 PM".
 // - Note (optional). The Reservation card: the table (its shape, blue ring and tick), Assign pager (A6: the Counter's
-//   pop-up; or a pager tapped on the NFC spot, at once, with Undo; no words beside it: owner, 11 Dec 2026), and the
+//   pop-up; or a pager tapped on the NFC spot, at once; nothing written beside it: owner, 11 Dec 2026), and the
 //   summary row.
 // - Table (right): the areas with what is free for this party at that time (C2: within the next 2 hours "N free" and
 //   "N maybe"; further out, what isn't booked then; "join N tables" when no single table seats them), the best free
@@ -379,9 +379,9 @@
     const pagerBtn = f.pager
       ? el('button', { type: 'button', class: 'bk-pager on', onclick: assignPager }, icon('vibration'), `Pager ${f.pager}`)
       : el('button', { type: 'button', class: 'bk-pager', onclick: assignPager }, icon('vibration'), 'Assign pager');
-    // (owner, 11 Dec 2026: no words beside Assign pager; staff know a pager tapped on the NFC spot is assigned. Only
-    // right after such a tap: "Assigned by NFC tap" and Undo)
-    const pagerHint = f.nfc ? el('div', { class: 'bk-ph nfc' }, el('b', {}, 'Assigned by NFC tap'), el('button', { type: 'button', onclick: undoPager }, 'Undo')) : null;
+    // (owner, 11 Dec 2026: nothing beside the pager button, not even after a pager is tapped on the NFC spot; staff know
+    // a tapped pager is assigned. A wrong one: the button opens Pager Hub's pick mode, to pick another or remove it)
+    const pagerHint = null;
     const cell = (label, value, cls = '') => el('div', { class: `bk-sc ${cls}`.trim() }, el('small', {}, label), el('b', {}, value));
     const phone = f.phone ? `+${country().code} ${pretty(f.phone)}` : '—';
     return el('section', { class: 'bk-card bk-res', 'aria-labelledby': 'bk-res-h' }, el('h3', { id: 'bk-res-h' }, 'Reservation'), el('small', { class: 'bk-hint' }, ts.length ? hint : ''),
@@ -495,7 +495,7 @@
   // as the Counter does: "Pager 7 is still with #1012" · Same customer (they keep it too) / Handed back (it moves here).
   // pagerOpen: { ask: n, tapped } (the question; picking is Pager Hub's pick mode: assignPager)
   const askOf = (s, n) => window.RestroCounter?.pagerAsk?.({ n, except: s.id, here: view === 'wait' ? 'this guest' : 'this booking',
-    onPick: shared => givePager(s, n, shared, pagerOpen?.tapped), onClose: () => { pagerOpen = false; render(); } }) || null;
+    onPick: shared => givePager(s, n, shared), onClose: () => { pagerOpen = false; render(); } }) || null;
   function pagerLayer() {
     const host = el('div', { class: 'bk-pagerhost' }), s = form();
     const built = s && pagerOpen?.ask ? askOf(s, pagerOpen.ask) : null;
@@ -507,14 +507,12 @@
     const off = n && n !== s.pager ? window.RestroPagers?.offText?.(n) : '';
     if (off) { pagerOpen = false; say({ t: off }); render(); return; }
     if (n && n !== s.pager && askOf(s, n)) { pagerOpen = { ask: n, tapped }; render(); return; }
-    givePager(s, n, n === s.pager && s.pagerShared, tapped);
+    givePager(s, n, n === s.pager && s.pagerShared);
   }
-  // (an NFC tap: at once, with Undo)
-  function givePager(s, n, shared, tapped = false) {
-    s.nfc = tapped ? { was: s.pager, shared: s.pagerShared } : null;
+  // (an NFC tap: at once; owner, 11 Dec 2026: nothing written beside it, no Undo there: the pager button changes it)
+  function givePager(s, n, shared) {
     s.pager = n; s.pagerShared = Boolean(n && shared); pagerOpen = false; render();
   }
-  function undoPager() { const s = form(); if (!s?.nfc) return; s.pager = s.nfc.was; s.pagerShared = s.nfc.shared === true; s.nfc = null; render(); }
   // (Update Pack 11, D) Assign pager: Pager Hub's pick mode over Bookings. A free pager picked is the guest's at once;
   // one in use asks first: Same customer (both keep it) or Move to this order (Handed back), with "Pager 3 moved to this
   // guest" and UNDO (Update Pack 13, PM2 and PM3: the Counter's message bar, bottom-centre, 4 seconds; UNDO gives the
@@ -1012,9 +1010,8 @@
   // and the summary row
   function buzzerCard() {
     const open = assignPager;   // (owner, 8 Dec 2026: Pager Hub's pick mode, with or without a pager)
-    // (owner, 11 Dec 2026: no words beside the pager button; only right after a pager is tapped on the NFC spot,
-    // "Assigned by NFC tap" and Undo)
-    const hint = wf.nfc ? el('div', { class: 'bw-ph nfc' }, el('b', {}, 'Assigned by NFC tap'), el('button', { type: 'button', onclick: undoPager }, 'Undo')) : null;
+    // (owner, 11 Dec 2026: nothing beside the pager button, not even after a pager is tapped on the NFC spot)
+    const hint = null;
     const cell = (label, value, cls = '') => el('div', { class: `bk-sc ${cls}`.trim() }, el('small', {}, label), el('b', {}, value));
     return el('section', { class: 'bk-card bw-buzz', 'aria-labelledby': 'bw-buzz-h' }, el('h3', { id: 'bw-buzz-h' }, 'Buzzer'), el('small', { class: 'bk-hint' }, 'optional'),
       el('div', { class: 'bw-pg' }, el('button', { type: 'button', class: `bk-pager${wf.pager ? ' on' : ''}`, onclick: wf.pager ? open : assignPager }, icon('vibration'), wf.pager ? `Pager ${wf.pager}` : 'Assign pager'), hint,
