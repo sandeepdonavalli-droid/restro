@@ -98,10 +98,10 @@
       taxLabel: rates.length > 1 ? 'GST' : rates[0]?.labels.gst || ctx.taxLabel,
       roundOff: t.roundOff / 100, total: t.total / 100,
       footer: [t.servicePct ? SERVICE_FOOTER : '', biz.footer || ''].filter(Boolean),
-      // (Theros, Update Pack 14: paper only, the e-receipt stays as it is) the restaurant's promo / offer box above the
-      // footer (up to 3 lines, only when it has one), and at the very bottom, after one blank line, "Powered by THEROS"
-      // and the website, in the printer's normal font: plain, centred, never bold; nothing empty or switched off takes
-      // any space
+      // (Theros, Update Pack 14; on paper and on the e-receipt alike, owner 10 Dec 2026: "an e-receipt is the copy of the
+      // actual receipt") the restaurant's promo / offer box above the footer (up to 3 lines, only when it has one), and at
+      // the very bottom, after one blank line, "Powered by THEROS" and the website, in the printer's normal font: plain,
+      // centred, never bold; nothing empty or switched off takes any space
       promo: String(biz.promo || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 3),
       theros: biz.poweredBy === false ? [] : [THEROS, THEROS_SITE].filter(Boolean)
     };
@@ -190,7 +190,8 @@
   // restaurant, its address, phone · email and GSTIN · FSSAI; the title; "Bill #B-45 · Order #07" and the date; the order
   // type, table, guests or the customer and their phone, with "Server: ‹first name›" or "QR order"; the dishes with
   // their choices and dish discounts under them; the sums; GRAND TOTAL; a box for each payment, each refund, the DUE box;
-  // the footer. A REPRINT box is for paper only: the customer's copy is never one.
+  // the promo box, the footer and Powered by THEROS, as the paper ends (Theros, Update Pack 14). A REPRINT box is for
+  // paper only: the customer's copy is never one.
   async function draw(b, opts = {}) {
     const FAM = opts.font || '"CP Receipt", Inter, "DM Sans", sans-serif';
     try { await Promise.all([400, 700].map(w => document.fonts.load(`${w} 25px ${FAM}`, 'A₹'))); } catch {}
@@ -270,8 +271,19 @@
       for (const r of b.refunds || []) { box(`REFUND${r.method ? ` · ${r.method}` : ''} ${rupees(r.amount)}`, 'Sold out as you paid · back in 3–5 days', false, next); next = 20; }
       if (b.refunded) { box(`REFUNDED${b.refunded.method ? ` · ${b.refunded.method}` : ''} ${rupees(b.refunded.amount)}`, `${stamp(b.refunded.at)} · Order cancelled`, false, next); next = 20; }
       if (b.due) box(`DUE ${rupees(b.due)}`, 'Pay on your phone or at the counter', true, next === 28 ? 28 : 16);
+      // (Theros, Update Pack 14) the restaurant's promo / offer box: its lines centred in a dashed box, as the paper's
+      let after = false;
+      if (b.promo?.length) {
+        y += 40; const top = y; y += 8.5;
+        for (const s of b.promo.flatMap(l => wrap(l, f25, W - 2 * P - 48))) mid(s, f25, 33.5);
+        y += 30;
+        if (paint) { c.save(); c.lineWidth = 4; c.setLineDash([12, 8]); c.strokeStyle = INK; c.strokeRect(P + 2, top + 2, W - 2 * P - 4, y - top - 4); c.restore(); }
+        after = true;
+      }
       // the footer: "Service charge is optional — ask us to remove it." (with one), then the bill footer
-      g = 43; for (const f of b.footer || []) { wrap(f, f25, W - 2 * P).forEach((s, i) => mid(s, f25, i ? 33.5 : g)); g = 36.5; }
+      g = 43; for (const f of b.footer || []) { wrap(f, f25, W - 2 * P).forEach((s, i) => mid(s, f25, i ? 33.5 : g)); g = 36.5; after = true; }
+      // "Powered by THEROS" (and the website), plain and centred, after one blank line under what's above it
+      g = after ? 73 : 43; for (const f of b.theros || []) { mid(f, f25, g); g = 36.5; }
       return Math.ceil(y + 50);
     };
     cv.width = W; cv.height = run(false); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, cv.height); run(true);

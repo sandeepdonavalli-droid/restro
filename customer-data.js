@@ -23,7 +23,7 @@
 //   order: the order as its receipt needs it (receipt.js, copy(): numbers, dishes and choices, sums, payments, prints),
 //   so the phone's receipt is the one the POS prints
 //   business: what a receipt prints at the top and bottom (Settings › Business details: address, phone, email, GSTIN,
-//   FSSAI, the footer)
+//   FSSAI, the footer; the promo box and Show Powered by Theros, Update Pack 14)
 //   table, eventTable: a table QR's table and an event table QR's table, by name ('7', '3', '51', 'W3'); seats: a table QR's
 //   table's seats on the floor plan (captain mode's Guests to start with, J3); code: the QR's own code (a captain's round
 //   names its QR by it, RestroCounter.captainRound)
@@ -159,7 +159,9 @@
   // (Settings › Business details, as the POS prints them: prefs.js, with its defaults)
   const business = () => {
     const b = window.RestroPrefs?.get('business') || json('restro.business.v1') || {};
-    return { address: String(b.address || ''), phone: String(b.phone || ''), phoneCountry: String(b.phoneCountry || 'IN'), email: String(b.email || ''), gstin: String(b.gstin || ''), fssai: String(b.fssai || ''), footer: String(b.footer ?? 'Thank you! Visit again.') };
+    return { address: String(b.address || ''), phone: String(b.phone || ''), phoneCountry: String(b.phoneCountry || 'IN'), email: String(b.email || ''), gstin: String(b.gstin || ''), fssai: String(b.fssai || ''), footer: String(b.footer ?? 'Thank you! Visit again.'),
+      // (Theros, Update Pack 14: the e-receipt ends as the paper does, owner 10 Dec 2026)
+      promo: String(b.promo || ''), poweredBy: b.poweredBy !== false };
   };
 
   // (a regular open order on a Floor table: a Dine-in one, or split, Update Pack 9, D3)

@@ -1800,7 +1800,8 @@ Print it as `25_printed-bill` (Counter Update 7, the customer's copy, the same f
   (`"Service charge is optional — ask us to remove it."`), then the bill footer
   (`"Thank you! Visit again."`, Settings › Business details).
 - **Theros** (Update Pack 14, `03_THEROS-STARTUP-AND-RECEIPT.md`; the Theros package's `03-Receipt`): the receipt above
-  stays exactly as it is; these only add to it, on the bill, the receipt and the refund slip alike.
+  stays exactly as it is; these only add to it, on the bill, the receipt and the refund slip alike, and on the
+  customer's e-receipt from the QR page, which ends the same way (owner, 10 Dec 2026: it is the copy of the receipt).
   - `promo`: the restaurant's promo / offer box, `[]` or up to 3 lines (32 characters each fit a 58 mm roll, 48 an 80 mm
     one): after the totals and the boxes under them, a dashed box with its lines centred, above `footer`. `[]`: no box
     and no space for it.
