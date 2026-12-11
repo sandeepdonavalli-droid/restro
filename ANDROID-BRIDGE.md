@@ -1819,7 +1819,7 @@ Print it as `25_printed-bill` (Counter Update 7, the customer's copy, the same f
   - `promo`: the restaurant's promo / offer box, `[]` or up to 3 lines (32 characters each fit a 58 mm roll, 48 an 80 mm
     one): after the totals and the boxes under them, a dashed box with its lines centred, above `footer`. `[]`: no box
     and no space for it.
-  - `theros`: `["Powered by THEROS", "www.theros.com"]` (the Theros website, owner 10 Dec 2026: 32 characters at most, so
+  - `theros`: `["Powered by THEROS", "www.theros.in"]` (the Theros website, owner 11 Dec 2026: 32 characters at most, so
     it never wraps on a 58 mm roll), or `[]` when the restaurant has switched **Show Powered by Theros** off. The very last lines, after one blank
     line under the footer (no blank line when nothing is printed above them since the dashed rule), each centred **as
     text in the printer's normal font** (the standard 12 × 24-dot Font A): normal size, never bold or double size, never
