@@ -16,7 +16,8 @@
 //   wheels (inside business hours, as the Counter's Schedule), and what it comes to: "Today, 9:45 PM · in 1 h 33 min ·
 //   table shows Reserved from 8:45 PM".
 // - Note (optional). The Reservation card: the table (its shape, blue ring and tick), Assign pager (A6: the Counter's
-//   pop-up; or a pager tapped on the NFC spot, at once, with Undo), and the summary row.
+//   pop-up; or a pager tapped on the NFC spot, at once, with Undo; no words beside it: owner, 11 Dec 2026), and the
+//   summary row.
 // - Table (right): the areas with what is free for this party at that time (C2: within the next 2 hours "N free" and
 //   "N maybe"; further out, what isn't booked then; "join N tables" when no single table seats them), the best free
 //   table auto-picked in the area tapped; Pick a table on the Floor; Prepay & save (the Pay screen: later) and Save.
@@ -378,8 +379,9 @@
     const pagerBtn = f.pager
       ? el('button', { type: 'button', class: 'bk-pager on', onclick: assignPager }, icon('vibration'), `Pager ${f.pager}`)
       : el('button', { type: 'button', class: 'bk-pager', onclick: assignPager }, icon('vibration'), 'Assign pager');
-    const pagerHint = f.nfc ? el('div', { class: 'bk-ph nfc' }, el('b', {}, 'Assigned by NFC tap'), el('button', { type: 'button', onclick: undoPager }, 'Undo'))
-      : el('div', { class: 'bk-ph' }, el('small', {}, 'optional'), el('span', {}, 'or tap a pager on the NFC spot'));
+    // (owner, 11 Dec 2026: no words beside Assign pager; staff know a pager tapped on the NFC spot is assigned. Only
+    // right after such a tap: "Assigned by NFC tap" and Undo)
+    const pagerHint = f.nfc ? el('div', { class: 'bk-ph nfc' }, el('b', {}, 'Assigned by NFC tap'), el('button', { type: 'button', onclick: undoPager }, 'Undo')) : null;
     const cell = (label, value, cls = '') => el('div', { class: `bk-sc ${cls}`.trim() }, el('small', {}, label), el('b', {}, value));
     const phone = f.phone ? `+${country().code} ${pretty(f.phone)}` : '—';
     return el('section', { class: 'bk-card bk-res', 'aria-labelledby': 'bk-res-h' }, el('h3', { id: 'bk-res-h' }, 'Reservation'), el('small', { class: 'bk-hint' }, ts.length ? hint : ''),
@@ -1010,8 +1012,9 @@
   // and the summary row
   function buzzerCard() {
     const open = assignPager;   // (owner, 8 Dec 2026: Pager Hub's pick mode, with or without a pager)
-    const hint = wf.nfc ? el('div', { class: 'bw-ph nfc' }, el('b', {}, 'Assigned by NFC tap'), el('button', { type: 'button', onclick: undoPager }, 'Undo'))
-      : el('p', { class: 'bw-ph' }, wf.pager ? 'Same pagers as the Counter · or tap a pager on the NFC spot to change it' : 'No pager yet · tap a pager on the NFC spot, or call out the name');
+    // (owner, 11 Dec 2026: no words beside the pager button; only right after a pager is tapped on the NFC spot,
+    // "Assigned by NFC tap" and Undo)
+    const hint = wf.nfc ? el('div', { class: 'bw-ph nfc' }, el('b', {}, 'Assigned by NFC tap'), el('button', { type: 'button', onclick: undoPager }, 'Undo')) : null;
     const cell = (label, value, cls = '') => el('div', { class: `bk-sc ${cls}`.trim() }, el('small', {}, label), el('b', {}, value));
     return el('section', { class: 'bk-card bw-buzz', 'aria-labelledby': 'bw-buzz-h' }, el('h3', { id: 'bw-buzz-h' }, 'Buzzer'), el('small', { class: 'bk-hint' }, 'optional'),
       el('div', { class: 'bw-pg' }, el('button', { type: 'button', class: `bk-pager${wf.pager ? ' on' : ''}`, onclick: wf.pager ? open : assignPager }, icon('vibration'), wf.pager ? `Pager ${wf.pager}` : 'Assign pager'), hint,
