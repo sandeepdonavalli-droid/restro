@@ -34,6 +34,17 @@ html[data-nav="bar"] .bk-form{bottom:calc(24 * var(--fu))}
 .bk-form.bw>*{--fu:min(var(--bk-fu0),calc((100dvh - 244 * var(--bk-fu0)) / 836))}
 html[data-nav="bar"] .bk-form>*{--fu:min(var(--bk-fu0),calc((100dvh - 224 * var(--bk-fu0)) / 856))}
 .bk-form>.bk-panel{width:calc(600 * var(--fu))}
+/* New reservation: room between the table and pager row and the summary row, as the waitlist's Buzzer card has
+   (owner, 11 Dec 2026). The Reservation card takes 44 more (the summary row 44 under the row, the waitlist's 55): Customer
+   details 12 less (its fields 6 and the green line 8 higher), Number of guests and When 12 less (the wheels 4 and the
+   line under them 8 higher, the steppers 6), Note 8 less (its line 4 higher), and the cards 12 apart instead of 16 */
+.bk-form:not(.bw) .bk-left{grid-template-rows:calc(197 * var(--fu)) calc(223 * var(--fu)) calc(119 * var(--fu)) minmax(0,1fr);row-gap:calc(12 * var(--fu))}
+.bk-form:not(.bw) .bk-fields{top:calc(79.45 * var(--fu))}
+.bk-form:not(.bw) .bk-guest{top:calc(166 * var(--fu))}
+.bk-form:not(.bw) .bk-wheels{top:calc(79 * var(--fu))}
+.bk-form:not(.bw) .bk-sum{top:calc(190.6 * var(--fu))}
+.bk-form:not(.bw) .bk-step{top:calc(105.75 * var(--fu))}
+.bk-form:not(.bw) .bk-nf{top:calc(52 * var(--fu))}
 /* (so a screen wider than the drawings', where the form is a little smaller, the left side's cards a little wider: the
    Phone, First name and Last name fields still fill their card, in the drawing's proportions) */
 @media (min-aspect-ratio:1921/1080){.bk-form .bk-fields{grid-template-columns:minmax(0,432fr) minmax(0,360fr) minmax(0,360fr)}}
