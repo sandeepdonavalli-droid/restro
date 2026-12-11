@@ -932,9 +932,6 @@
   #print-qr{width:72mm;margin:0 auto;font-family:Inter,Roboto,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html[data-print="qr"] #print-qr{display:block!important}
   #print-qr .pq-card{--cu:calc(72mm / 426);margin:0 auto;border-radius:0;box-shadow:none;break-after:page;break-inside:avoid}
-  /* (Update Pack 16, LG16: on paper the black & white logo, with a thin black edge round its square, as drawn: white on
-     white paper shows no edge) */
-  #print-qr .qrs-card-logo{box-sizing:border-box;border:calc(2 * var(--cu)) solid #000000}
   /* (the icons as in QR Studio, .qrs-root: the print page is outside it) */
   #print-qr .qi{flex:none}
   #print-qr .qi-line{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}

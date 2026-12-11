@@ -1437,8 +1437,8 @@ below):
 - `logoBw` (Theros Update Pack 16, LG16): the restaurant's own black & white logo, the address of its picture (square,
   black on white), printed as it is (nothing made black or grey by the app) in a rounded square left of the name, the
   two centred together on one line: the square 46 of the card's 426 wide (about 7.8 mm on a 72 mm card, 2.3 times the
-  name's letter size), its corners rounded by a quarter of it, a thin black edge round it (2 of the 426; white on white
-  paper shows no edge), 14 from the name; the card 12 of the 426 taller for it. `null`: no logo, the name alone,
+  name's letter size), its corners rounded by a quarter of it, no border or line round it (owner, 11 Dec 2026), 14 from
+  the name; the card 12 of the 426 taller for it. `null`: no logo, the name alone,
   centred, the card as before (LG17). The colour `logo` is never printed (it is the sent PDF's, below), and no letter or
   made-up badge is ever printed in its place.
 - `restaurant`: the restaurant's name, large and bold.
@@ -1657,7 +1657,7 @@ PDF and sends it with the backend's own email and WhatsApp service: no keys on t
 - `cards`: as for printing, above. The PDF draws them in colour, as the screens' preview does: each card in its
   `accent` (Table QRs `#9A6B1F`, Takeaway `#2E7D4F`, Menu `#8E1E3C`, events `#0F766E`), the QR's dark squares and its
   number tile in that colour on white. Beside the name, the restaurant's colour `logo` (Update Pack 16, LG15), in the
-  same rounded square left of it as on paper but with no edge, the two centred together; `null`: the name alone (LG17).
+  same rounded square left of it as on paper, the two centred together; `null`: the name alone (LG17).
   `logoBw` is for paper only.
 - **HD, print-ready:** the QR is drawn from `qr.rows` as vector squares and every word as text (never a picture of the
   screen), so it stays sharp at any size; at the exact print sizes (A6 card 105 × 148 mm, sticker 100 × 100 mm, A4 with
@@ -1826,15 +1826,17 @@ Print it as `25_printed-bill` (Counter Update 7, the customer's copy, the same f
     an image, so it prints on every thermal printer.
   - `logo` (Theros Update Pack 16, LG13): the restaurant's own black & white logo, the address of its picture (square,
     black on white), at the very top, centred over the name (under the REPRINT box of a reprint), about a third of the
-    paper wide (192 dots on an 80 mm roll, 128 on 58 mm), printed as it is: black on white, no shading added; its
-    corners rounded (27 dots on 80 mm, 18 on 58 mm) with a thin black edge round its square (6 dots, 4 on 58 mm), as
-    LG13 draws it: white on white paper shows no edge. It is
+    paper wide (192 dots on an 80 mm roll, 128 on 58 mm), printed as it is: black on white, no shading added, its
+    corners rounded a little (27 dots on 80 mm, 18 on 58 mm), **no border or line round it** (owner, 11 Dec 2026). It is
     there only when the restaurant has switched **Print logo on bills** on (Settings › Receipts & bills, off by default,
     greyed until it has a black & white logo; to be drawn with that page) and has a black & white logo; otherwise
     `null`, nothing above the name, the name first (LG14). The colour logo is never printed: the app never makes a
     black & white one from it. (The customer's e-receipt from the same document has the colour logo there, LG11.)
   - Anything empty or switched off is skipped completely: never a blank line or space in its place.
   - The customer's e-receipt on the QR page ends the same way, promo box and Theros lines included (owner, 10 Dec 2026).
+- **Top and bottom:** a little blank paper above the first line (the REPRINT box, the logo or the name) and after the
+  last, as receipts leave (owner, 11 Dec 2026): about 5 mm each (40 dots on a 203 dpi printer, either roll), then the printer's own
+  feed to its cutter. No line, bar or border at the top or the bottom.
 
 Amounts are in rupees.
 
