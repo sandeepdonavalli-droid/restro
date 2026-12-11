@@ -231,7 +231,6 @@ html[data-app-theme="midnight"] .bookings-app .bw-why b{color:#F1F4FA}
 html[data-app-theme="midnight"] .bookings-app .bw-ph{color:#8D97AB}
 html[data-app-theme="midnight"] .bookings-app .bw-ph.nfc b{color:#C9B8FF}
 html[data-app-theme="midnight"] .bookings-app .bw-ph.nfc button{color:#8FB2FF}
-html[data-app-theme="midnight"] .bookings-app .bw-change{background:#121B2D!important;box-shadow:inset 0 0 0 calc(1.5 * var(--fu)) #285FBD;color:#8FB2FF!important}
 html[data-app-theme="midnight"] .bookings-app .bk-sc.off b{color:#7A869C}
 html[data-app-theme="midnight"] .bookings-app .bk-panel.bw .bk-hint{color:#F1F4FA}
 html[data-app-theme="midnight"] .bookings-app .bk-panel.bw .bk-area>span{color:#C5CEDD}

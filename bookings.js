@@ -1009,13 +1009,12 @@
   // Buzzer (optional): the pager button (Pager Hub's pick mode; or a pager tapped on the NFC spot, at once, with Undo)
   // and the summary row
   function buzzerCard() {
-    const open = assignPager;   // (owner, 8 Dec 2026: Pager Hub's pick mode, with or without a pager)
-    // (owner, 11 Dec 2026: nothing beside the pager button, not even after a pager is tapped on the NFC spot)
-    const hint = null;
+    // (owner, 8 Dec 2026: the pager button opens Pager Hub's pick mode, with or without a pager. Owner, 11 Dec 2026:
+    // nothing beside it, not even after a pager is tapped on the NFC spot, and no Change button: the pager button
+    // itself changes it, as everywhere)
     const cell = (label, value, cls = '') => el('div', { class: `bk-sc ${cls}`.trim() }, el('small', {}, label), el('b', {}, value));
     return el('section', { class: 'bk-card bw-buzz', 'aria-labelledby': 'bw-buzz-h' }, el('h3', { id: 'bw-buzz-h' }, 'Buzzer'), el('small', { class: 'bk-hint' }, 'optional'),
-      el('div', { class: 'bw-pg' }, el('button', { type: 'button', class: `bk-pager${wf.pager ? ' on' : ''}`, onclick: wf.pager ? open : assignPager }, icon('vibration'), wf.pager ? `Pager ${wf.pager}` : 'Assign pager'), hint,
-        wf.pager ? el('button', { type: 'button', class: 'bw-change', onclick: open }, 'Change') : null),
+      el('div', { class: 'bw-pg' }, el('button', { type: 'button', class: `bk-pager${wf.pager ? ' on' : ''}`, onclick: assignPager }, icon('vibration'), wf.pager ? `Pager ${wf.pager}` : 'Assign pager')),
       el('div', { class: 'bk-sumrow bw' }, cell('Customer', [wf.first, wf.last].map(s => s.trim()).filter(Boolean).join(' ') || '—'), cell('Phone', wf.phone ? `+${country().code} ${pretty(wf.phone)}` : '—', wf.phone ? '' : 'off'),
         cell('Guests', String(wf.guests)), cell('Quoted wait', `${wf.quote} min`), cell('Buzzer', wf.pager ? `Pager ${wf.pager}` : '—', wf.pager ? 'violet' : 'off')));
   }
