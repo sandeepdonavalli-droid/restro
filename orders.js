@@ -1082,7 +1082,7 @@
   // (auto: the kitchen marked the order done; no "Buzzing…", and the result goes where it can be seen: notice)
   function buzzPager(r, auto = false) {
     const pager = window.RESTRODevice?.pager, n = r.buzz.no, show = auto ? notice : say;
-    if (typeof pager?.buzz !== 'function') { if (!auto) say('Pagers start with the RESTRO Android app'); return; }
+    if (typeof pager?.buzz !== 'function') { if (!auto) say('Pagers start with the Android app'); return; }
     if (flash.get(r.id) === 'buzzing') return;
     const who = [r.name || (r.dine ? r.who.l1.split(' · ')[0] : ''), `Order ${ticket(r.o.number)}`].filter(Boolean).join(', ');
     flash.set(r.id, 'buzzing'); if (!auto) say({ kind: 'busy', lead: 'Buzzing ', bold: `pager ${n}…`, text: ` · ${who}` });
@@ -1244,7 +1244,7 @@
     text: ` · Order ${ticket(r.o.number)} · ${used === 'whatsapp' ? 'WhatsApp' : 'the SMS service'} didn’t answer`, retry });
   async function sendNotify(r, channel, template = 'ready') {
     const dev = window.RESTRODevice;
-    if (typeof dev?.sms?.send !== 'function' && typeof dev?.whatsapp?.send !== 'function') { say('Messages go through the RESTRO Android app'); return; }
+    if (typeof dev?.sms?.send !== 'function' && typeof dev?.whatsapp?.send !== 'function') { say('Messages go through the Android app'); return; }
     await deliver(r, channel, template);
     renderRest();
   }

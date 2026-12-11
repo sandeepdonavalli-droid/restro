@@ -865,12 +865,12 @@
   // ---------- Notify, Buzz (A3: at once, no pop-up; the short bar shows how it went) ----------
   async function notify(x) {
     const r = await B()?.message?.('notify', x.id);
-    if (r?.none) say('Messages go through the RESTRO Android app');
+    if (r?.none) say('Messages go through the Android app');
     render();
   }
   async function buzz(w) {
     const r = await B()?.buzz?.(w.id);
-    if (r?.none) say('Pagers start with the RESTRO Android app');
+    if (r?.none) say('Pagers start with the Android app');
     render();
   }
   // (A6) an NFC tap on the lists: the guest or the booking holding that pager

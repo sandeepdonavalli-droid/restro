@@ -12,6 +12,10 @@ only in their own picker, and have no printers, pagers or texting, so the app fi
 `python3 tools/check_bridge_doc.py` lists everything the page's code asks of the app and checks this file covers it.
 Run it after any change to how the page talks to the app.
 
+On screen the app has no name: texts say "the Android app" (owner, 10 Dec 2026). The software's name, Theros, shows only on
+the startup screen and at the bottom of the receipt (03_THEROS-STARTUP-AND-RECEIPT.md); `RESTRODevice` and the other names
+here are code names only, never shown.
+
 ## Contents
 
 | What | Kind | Section |
@@ -217,7 +221,7 @@ Opens one of Android's (or a hardware maker's) settings screens over RESTRO:
 | `"wifi"` | **Open Android Wi-Fi settings**, under the networks (Settings › Wi-Fi, quick controls › Wi-Fi) |
 
 Return `false` (or throw) when it couldn't open: the screen then shows "Device settings could not be opened. Please
-try again." (or the `Error`'s message). Without it, the screen says to open these controls on the RESTRO Android device.
+try again." (or the `Error`'s message). Without it, the screen says to open these controls in the Android app.
 
 ## Notifications: `RESTRODevice.getNotifications()` and `subscribeNotifications(callback)`
 
@@ -278,7 +282,7 @@ Permissions: `NEARBY_WIFI_DEVICES` (Android 13+); `BLUETOOTH_ADVERTISE`, `BLUETO
 Optional. Orders has a **Notify** button and a **Buzz** button on every order, whatever the payment status (a delivery
 app's order has **Ready** in Notify's place): Notify texts the customer, on WhatsApp or SMS, when the order has their
 phone number; Buzz buzzes the order's pager while it is out. Without these, the buttons say that messages or pagers
-start with the RESTRO Android app.
+start with the Android app.
 
 **Notify sends at once** (Update Pack 8, A3: no pop-up anywhere, in Orders, Bookings or on the Floor): the "Order
 ready" text (below), or "Order scheduled" while a scheduled order's KOT waits, on the restaurant's channel. The channel
@@ -1103,7 +1107,7 @@ Orders' Midnight.
       event-only dish shows its own printers, never teal). A selected row is tinted blue.
     - Right: **Send the N selected dishes to** · "Tick one or more printers.": each kitchen printer with a blue tick and
       "12 dishes print here now"; **Apply to N dishes** (greyed until a dish and a printer are ticked; with none:
-      "No kitchen printers yet. Settings › Printers lists them once the RESTRO Android app finds them." and the event
+      "No kitchen printers yet. Settings › Printers lists them once the Android app finds them." and the event
       can still be created) · "Only for this event. Dishes you didn't select keep their printer." Apply sets the
       selected dishes' printers ("3 dishes now go to Tandoor"; every kitchen printer is the same as no change) and
       clears the ticks for the next group. Then the **Tip** card.
@@ -1275,7 +1279,7 @@ The sidebar's card and the banner (QS37, QS48, QS53 and the like):
   working it shows them all green: "QR ordering is on · every step works", "Nothing to do."; on a handheld's mobile
   data or with a kitchen printer down, how the orders get through (QS45, QS47). Not while closed, paused or turned off
   by hand. In a web browser, with no path from the Android app, it shows the internet only and adds "The printer device
-  and the kitchen printers show here in the RESTRO Android app."
+  and the kitchen printers show here in the Android app."
 - **Menu design**: its pill reads "Menu design" with the chosen template's name under it, and "Pick a template" until
   one is chosen (Update Pack 7, B3: no template is ever chosen for a restaurant; "Night" in the designs is only the
   sample restaurant's). Its page is below ("Menu design: the 7 templates").
@@ -1669,7 +1673,7 @@ The link opens the restaurant's menu page in that design as that QR shows it, wi
 prices, photos and sold-out dishes as they are now (synced, SYNC.md). It is only a preview: nothing can be ordered or
 paid from it, and nothing changes for customers, who keep the design in use. Return values as for the colour PDF: the
 page says "Café preview sent to email ‹masked›", or "Café preview not sent · try again"; without the method, "Sending
-starts with the RESTRO Android app".
+starts with the Android app".
 
 ## The Gallery app (Update Pack 14): nothing new on the bridge
 
@@ -2040,7 +2044,7 @@ The page has two sections, with no line at the top (owner, 16 Nov 2026):
 - **This device:** this device's own printers whose job includes bills and receipts (its receipt printers), on this
   device only, and its printers not set up yet ("Choose what it prints · USB"). A row reads "Bills and receipts only · 1
   copy · USB" (the copies of each bill). None: "No receipt printer", with "This device hasn’t found a printer yet." when
-  it has no printer at all ("Printers connect through the RESTRO Android app." in a web browser).
+  it has no printer at all ("Printers connect through the Android app." in a web browser).
 - **Kitchen printers:** every printer whose job includes KOTs, from any device, the same list on every device. A row
   reads "KOTs only · Backup printer · KOT in Telugu · 1 copy · Wi-Fi". None: "No kitchen printers".
 

@@ -614,7 +614,7 @@
     const none = (title, text) => el('div', { class: 'st-row' }, el('span', { class: 'settings-row-icon' }, ms('ms-print')), el('span', { class: 'st-row-copy' }, el('strong', {}, title), text ? el('span', {}, text) : null));
     const mine = printers.filter(p => p.own && (takesBills(printerSettings(p.id).role) || !printerSettings(p.id).role)), kitchen = printers.filter(p => takesKots(printerSettings(p.id).role));
     // (no receipt printer: a line only when this device has no printer at all)
-    const noneHere = printers.some(p => p.own) ? '' : bridged ? 'This device hasn’t found a printer yet.' : 'Printers connect through the RESTRO Android app.';
+    const noneHere = printers.some(p => p.own) ? '' : bridged ? 'This device hasn’t found a printer yet.' : 'Printers connect through the Android app.';
     rebuild(printersHost, () => [
       card('st-rowcard', lab('This device'), el('div', { class: 'st-rows' }, ...(mine.length ? mine.map(p => { const s = printerSettings(p.id); return row(p, s.role ? `${jobName(s.role)} · ${copiesOf(s.billCopies)}${via(p)}` : `Choose what it prints${via(p)}`); })
         : [none('No receipt printer', noneHere)]))),
@@ -752,7 +752,7 @@
     const line = document.querySelector('#sync-printer-status');
     if (!line) return;
     const bridged = await loadPrinters(), own = printers.filter(p => p.own);
-    line.textContent = !bridged ? 'Printers connect through the RESTRO Android app.' : own.length ? `Yes · ${own.map(p => `${nameOf(p)}${p.connection ? ` (${p.connection})` : ''}`).join(', ')}` : 'No · no printer is connected to it';
+    line.textContent = !bridged ? 'Printers connect through the Android app.' : own.length ? `Yes · ${own.map(p => `${nameOf(p)}${p.connection ? ` (${p.connection})` : ''}`).join(', ')}` : 'No · no printer is connected to it';
   }
   builders.sync = () => { paintPrinterDevice(); };
   document.querySelector('#sync-printer-row')?.addEventListener('click', () => show('printers', { focus: true }));

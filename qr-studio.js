@@ -1272,7 +1272,7 @@
     const right = el('div', { class: 'qrs-mside' },
       el('section', { class: 'qrs-mcard pk' }, el('h3', {}, n ? `Send the ${n} selected ${n === 1 ? 'dish' : 'dishes'} to` : 'Send the selected dishes to'),
         el('p', {}, 'Tick one or more printers.'),
-        kitchen.length ? el('div', { class: 'qrs-pks' }, kitchen.map(pr)) : el('p', { class: 'qrs-pnote' }, 'No kitchen printers yet. Settings › Printers lists them once the RESTRO Android app finds them.'),
+        kitchen.length ? el('div', { class: 'qrs-pks' }, kitchen.map(pr)) : el('p', { class: 'qrs-pnote' }, 'No kitchen printers yet. Settings › Printers lists them once the Android app finds them.'),
         apply, el('p', { class: 'qrs-pknote' }, 'Only for this event. Dishes you didn’t select keep their printer.')),
       el('section', { class: 'qrs-mcard tip' }, el('h3', {}, 'Tip'), el('ul', {}, el('li', {}, 'Select all dishes once to send everything to one printer'), el('li', {}, 'Or do it in groups: e.g. 30 dishes to Tandoor, then 10 to Desserts'))));
     return [headEl(`${name} · printers`, null, [btn('', 'Back', () => { f.step = 2; render(); }), create]),
@@ -1430,7 +1430,7 @@
     return [el('p', { class: 'qrs-plab2' }, el('b', {}, 'KOT goes to'), usual ? ` · usually ${usual}` : '', ' · pick one or more'),
       kitchen.length ? el('div', { class: 'qrs-kots' }, kitchen.map(k => el('button', { type: 'button', class: `qrs-kot${set.has(k.id) ? ' on' : ''}`, 'aria-pressed': String(set.has(k.id)),
         onclick: () => { set.has(k.id) ? set.delete(k.id) : set.add(k.id); render(); } }, set.has(k.id) ? icon('kotick') : null, k.name)))
-        : el('p', { class: 'qrs-pnote' }, 'No kitchen printers yet. Settings › Printers lists them once the RESTRO Android app finds them.')];
+        : el('p', { class: 'qrs-pnote' }, 'No kitchen printers yet. Settings › Printers lists them once the Android app finds them.')];
   }
   function saveOwn(cat, d) {
     const x = pop.draft, price = Math.round(Number(x.price) * 100) / 100; if (!x.name.trim() || !(price > 0) || !gstOk(x.gst) || (kitchen.length && !x.printers.size)) return;
@@ -1703,7 +1703,7 @@
   const PREVIEW_AS = [['table', 'Table QR'], ['takeaway', 'Takeaway QR'], ['menu', 'Menu QR']];
   function sendPreviewTo(t, to, masked) {
     const send = window.RESTRODevice?.qr?.send;
-    if (typeof send !== 'function') { toast('Sending starts with the RESTRO Android app'); return; }
+    if (typeof send !== 'function') { toast('Sending starts with the Android app'); return; }
     const job = { to, preview: { template: t.id, accent: design.accent || null, as: pop?.as || 'table' } };
     pop = null; render();
     const fail = () => toast(`${t.name} preview not sent · try again`);
@@ -2068,7 +2068,7 @@
       text = el('p', { class: 'qrs-pnote dark backup' }, `${backup.name} is ${backup.backup ? 'your backup printer' : 'the first kitchen printer that works'}, so it prints ${down.map(k => `${k.name}’s`).join(' and ')} dishes along with its own until ${down.length === 1 ? `printer ${down[0].name.replace(/^Kitchen printer\s*/i, '') || down[0].name}` : 'they'} ${down.length === 1 ? 'is' : 'are'} back. Bill and receipt printers don’t count.`); }
     else if (p.mobileVia && p.wifiInternet === false) text = el('p', { class: 'qrs-pnote dark' }, `${p.mobileVia} takes in QR orders and sends them over the Wi-Fi to the printer device. Nothing to do.`);
     // (a web browser can't see the printers: only the RESTRO Android app reports them, ANDROID-BRIDGE.md)
-    else text = el('p', { class: 'qrs-pnote dark' }, path ? 'Nothing to do.' : 'Nothing to do. The printer device and the kitchen printers show here in the RESTRO Android app.');
+    else text = el('p', { class: 'qrs-pnote dark' }, path ? 'Nothing to do.' : 'Nothing to do. The printer device and the kitchen printers show here in the Android app.');
     let flow, cls = 'one';
     if (!kitchen.length) flow = el('div', { class: 'qrs-flow' }, internet);
     else if (!many) { const k = kitchen[0]; flow = el('div', { class: 'qrs-flow' }, internet, arrow(), cable(k) ? [deviceBox(k), arrow()] : null, printerBox(k)); cls = cable(k) ? 'three' : 'two'; }
@@ -2110,7 +2110,7 @@
     const short = k => (/^event printer\s+\S/i.test(k.name) ? k.name.replace(/^event printer\s+/i, 'printer ') : k.name);
     const text = broken ? el('p', { class: 'qrs-pnote dark' }, el('b', {}, 'Only this event is paused.'), ' Your restaurant’s QRs keep working. ', el('b', {}, 'Try:'), ` ${tries[broken]} The event turns back on by itself.`)
       : backup ? el('p', { class: 'qrs-pnote dark' }, `${down.map(k => `${k.name}’s`).join(' and ')} dishes print on ${backup.name} along with its own until ${down.length === 1 ? short(down[0]) : 'they'} ${down.length === 1 ? 'is' : 'are'} back. An event’s printers only back up each other: event KOTs never print at the restaurant, and restaurant KOTs never print at the event.`)
-      : el('p', { class: 'qrs-pnote dark' }, ep ? 'Nothing to do.' : 'Nothing to do. The event’s printer devices and printers show here in the RESTRO Android app.');
+      : el('p', { class: 'qrs-pnote dark' }, ep ? 'Nothing to do.' : 'Nothing to do. The event’s printer devices and printers show here in the Android app.');
     let flow, cls = 'one';
     if (!ks.length) flow = el('div', { class: 'qrs-flow' }, internet);
     else if (!many) { const k = ks[0]; flow = el('div', { class: 'qrs-flow' }, internet, devArrow(), cable(k) ? [deviceBox(k), devArrow()] : null, printerBox(k)); cls = cable(k) ? 'three' : 'two'; }
@@ -2241,7 +2241,7 @@
   }
   function sendEvent(e, to, masked, one = null) {
     const send = window.RESTRODevice?.qr?.send, cards = eventPrintCards(e, one), words = eventWords(e, cards.length, one);
-    if (typeof send !== 'function') { toast('Sending starts with the RESTRO Android app'); return; }
+    if (typeof send !== 'function') { toast('Sending starts with the Android app'); return; }
     const job = { to, size: pop?.size || 'a6', language: pop?.language || 'en', cards };
     pop = null; render();
     Promise.resolve(send(job)).then(res => {
@@ -2302,7 +2302,7 @@
   // (the Android app passes it on: RESTRODevice.qr.send)
   function sendQrs(list, to, masked) {
     const send = window.RESTRODevice?.qr?.send;
-    if (typeof send !== 'function') { toast('Sending starts with the RESTRO Android app'); return; }
+    if (typeof send !== 'function') { toast('Sending starts with the Android app'); return; }
     const job = { to, size: pop?.size || 'a6', language: pop?.language || 'en', cards: list.map(printCard) };
     pop = null; render();
     Promise.resolve(send(job)).then(res => {

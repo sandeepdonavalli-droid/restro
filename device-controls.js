@@ -67,7 +67,7 @@
   }
   async function hostSettings(kind,feedback){
     try{
-      if(typeof deviceHost()?.openSettings!=='function')throw new Error('Open these controls on your RESTRO Android device.');
+      if(typeof deviceHost()?.openSettings!=='function')throw new Error('Open these controls in the Android app.');
       const result=await deviceHost().openSettings(kind);
       if(result===false)throw new Error('Device settings could not be opened. Please try again.');
       feedback.textContent='Device settings opened.';
@@ -112,7 +112,7 @@
   async function startCamera(){
     message.hidden=false;message.textContent='Opening camera…';resetPhoto();stopCamera();
     try{
-      if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera is not available in this preview. Open RESTRO on a supported device to take photos.');
+      if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera is not available in this preview. Open the Android app to take photos.');
       cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
       if(!camera.open){stopCamera();return;}
       video.srcObject=cameraStream;await video.play();video.hidden=false;message.hidden=true;

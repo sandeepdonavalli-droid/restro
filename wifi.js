@@ -167,7 +167,7 @@
     const note = document.createElement('p'); note.className = 'bt-message'; note.setAttribute('role', 'status');
     note.textContent = message || (hasHost() ? (networks.length ? 'Tap a network to connect.' : '')
       : preview() ? 'Sample networks for testing the screens and status bar icon. Your device’s real Wi-Fi is unchanged.'
-      : 'Web browsers can’t switch, search for or join Wi-Fi networks, on any website, so this device’s own settings manage its Wi-Fi. In the RESTRO Android app, this switch turns Wi-Fi on and off and nearby networks are listed here. Turn on Wi-Fi above to preview these screens with sample networks.');
+      : 'Web browsers can’t switch, search for or join Wi-Fi networks, on any website, so this device’s own settings manage its Wi-Fi. In the Android app, this switch turns Wi-Fi on and off and nearby networks are listed here. Turn on Wi-Fi above to preview these screens with sample networks.');
     if (note.textContent) (inSettings() ? head.querySelector('.bt-head-copy') : body).append(note);
 
     if (hasHost() || preview()) {

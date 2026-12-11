@@ -99,7 +99,7 @@
     const out = [...newest.values()].sort((a, b) => since(a) - since(b));
     const buzz = n => {
       const pager = window.RESTRODevice?.pager;
-      if (typeof pager?.buzz !== 'function') { toast('Pagers start with the RESTRO Android app'); return; }
+      if (typeof pager?.buzz !== 'function') { toast('Pagers start with the Android app'); return; }
       const done = ok => { window.RestroPagers?.buzzed?.(n, ok); toast(ok ? `Pager ${n} buzzed` : `Pager ${n} didn’t buzz`); }; // (Update Pack 11: kept in Pager Hub)
       Promise.resolve(pager.buzz(n)).then(ok => done(ok !== false), () => done(false));
     };

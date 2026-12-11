@@ -40,24 +40,24 @@
   // Why Bluetooth cannot be used here, or '' when it can.
   async function blocker() {
     if (hasHost()) return '';
-    if (!web()) return 'This browser can’t use Bluetooth. Open RESTRO in Chrome or Edge on Android, Windows, macOS or ChromeOS. Safari, iPhone, iPad and Firefox don’t support it.';
+    if (!web()) return 'This browser can’t use Bluetooth. Open this page in Chrome or Edge on Android, Windows, macOS or ChromeOS. Safari, iPhone, iPad and Firefox don’t support it.';
     if (!window.isSecureContext) return 'Bluetooth needs a secure (https) page.';
     const policy = document.permissionsPolicy || document.featurePolicy;
     const knowsBluetooth = typeof policy?.features === 'function' && policy.features().includes('bluetooth');
-    if (knowsBluetooth && !policy.allowsFeature('bluetooth')) return 'Bluetooth is blocked inside this preview. Open your RESTRO website directly in Chrome or Edge to connect devices.';
+    if (knowsBluetooth && !policy.allowsFeature('bluetooth')) return 'Bluetooth is blocked inside this preview. Open this website directly in Chrome or Edge to connect devices.';
     try { if (typeof web().getAvailability === 'function' && !(await web().getAvailability())) return 'Bluetooth is off, or this device has no Bluetooth. Turn it on and try again.'; } catch {}
     return '';
   }
 
   function webError(error) {
     if (error?.name === 'NotFoundError') return /adapter|unavailable/i.test(error.message || '') ? 'Bluetooth is off, or this device has no Bluetooth. Turn it on and try again.' : 'No device selected.';
-    if (error?.name === 'SecurityError' || error?.name === 'NotAllowedError') return 'Bluetooth is blocked on this page. Open your RESTRO website directly in Chrome or Edge.';
+    if (error?.name === 'SecurityError' || error?.name === 'NotAllowedError') return 'Bluetooth is blocked on this page. Open this website directly in Chrome or Edge.';
     if (error?.name === 'NetworkError') return 'Couldn’t connect. Make sure the device is on, nearby and not connected to another phone.';
     return error?.message || 'Couldn’t connect. Try again.';
   }
 
   async function connectWebDevice(device) {
-    if (!device.gatt) throw new Error('This device can’t be connected from a browser. Pair it from the RESTRO Android device instead.');
+    if (!device.gatt) throw new Error('This device can’t be connected from a browser. Pair it from the Android app instead.');
     await device.gatt.connect();
     const entry = { id: device.id, name: device.name || 'Bluetooth device', device };
     connected.set(device.id, entry); available.delete(device.id); remember(device.id, entry.name);
@@ -189,7 +189,7 @@
     if (!on) {
       if (scanning) finishScan();
       for (const entry of connected.values()) { try { entry.device?.gatt?.disconnect(); } catch {} }
-      connected.clear(); available.clear(); message = 'Bluetooth is off. RESTRO won’t connect to devices.';
+      connected.clear(); available.clear(); message = 'Bluetooth is off. Devices won’t connect.';
     } else message = '';
     changed();
   }
@@ -215,7 +215,7 @@
     top.append(masterSwitch()); root.append(top);
     if (!isOn()) {
       const off = document.createElement('p'); off.className = 'bt-message'; off.setAttribute('role', 'status');
-      off.textContent = reason || message || (hasHost() ? 'Bluetooth is off.' : 'Bluetooth is off. RESTRO won’t connect to devices.');
+      off.textContent = reason || message || (hasHost() ? 'Bluetooth is off.' : 'Bluetooth is off. Devices won’t connect.');
       top.append(off); panel.replaceChildren(root); return;
     }
 

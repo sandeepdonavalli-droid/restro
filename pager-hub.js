@@ -483,12 +483,12 @@
   const lastBackAt = n => Math.max(0, ...spells().filter(s => s.n === n && s.back).map(s => s.back), ...(rec(n)?.log || []).filter(e => e.kind === 'docked' || e.kind === 'free').map(e => e.at));
   async function doBuzz(p) {
     const ok = await buzz(p);
-    if (ok == null) { say({ t: 'Pagers start with the RESTRO Android app' }); return; }
+    if (ok == null) { say({ t: 'Pagers start with the Android app' }); return; }
     sent.set(`${p.n}:buzz`, ok); render();
   }
   async function doNotify(p) {
     const ok = await notify(p);
-    if (ok == null) { say({ t: 'Texting starts with the RESTRO Android app' }); return; }
+    if (ok == null) { say({ t: 'Texting starts with the Android app' }); return; }
     sent.set(`${p.n}:notify`, ok); render();
   }
 

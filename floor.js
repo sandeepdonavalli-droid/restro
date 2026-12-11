@@ -1010,7 +1010,7 @@
   }
   async function notifyRes(id) {
     const r = await window.RestroBookings?.message('notify', id);
-    if (r?.none) say('Messages go through the RESTRO Android app');
+    if (r?.none) say('Messages go through the Android app');
     render();
   }
   function seatRes(r) {

@@ -1075,7 +1075,7 @@
   function localText(st) {
     const l = st.local;
     if (l.otherMains) return 'Another tablet is also set as the main system. Keep only one.';
-    if (l.state === 'unavailable') return 'Starts in the RESTRO Android app, over Wi-Fi or Bluetooth';
+    if (l.state === 'unavailable') return 'Starts in the Android app, over Wi-Fi or Bluetooth';
     if (l.state === 'unpaired') return 'Not paired yet: enter the main system’s pairing code';
     if (l.state === 'searching') return 'Looking for the main system…';
     if (l.state === 'connected') return `Connected to ${l.hub || 'the main system'}`;
@@ -1098,7 +1098,7 @@
     $('#sync-pair-row')?.addEventListener('submit', e => {
       e.preventDefault();
       const ok = window.RestroSync.pairWith($('#sync-pair-code').value);
-      $('#sync-pair-note').textContent = ok ? 'Paired. This tablet finds the main system through the RESTRO Android app.' : 'Enter the 6 letters and numbers shown on the main system.';
+      $('#sync-pair-note').textContent = ok ? 'Paired. This tablet finds the main system through the Android app.' : 'Enter the 6 letters and numbers shown on the main system.';
       if (ok) $('#sync-pair-code').value = '';
     });
     const paint = st => {
